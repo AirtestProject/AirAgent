@@ -1,0 +1,96 @@
+<section class="plugin-host" aria-label="Web 插件">
+
+  <!-- 页头：标题 + 下划线标签页 -->
+  <header class="plugin-host__header">
+    <div class="plugin-host__title-area">
+      <svg class="plugin-host__header-icon" width="18" height="19" viewBox="0 0 18 19" fill="none"
+        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path
+          d="M7.50405 0.871529C7.93359 -0.289295 9.57544 -0.289297 10.005 0.871527L11.7004 5.4534C11.8311 5.80643 12.1048 6.08779 12.4542 6.22803L16.6724 7.92151C17.7879 8.36932 17.7879 9.94839 16.6724 10.3962L12.4542 12.0897C12.1048 12.2299 11.8311 12.5113 11.7004 12.8643L10.005 17.4462C9.57544 18.607 7.93359 18.607 7.50405 17.4462L5.8086 12.8643C5.67797 12.5113 5.4042 12.2299 5.05488 12.0897L0.836605 10.3962C-0.278843 9.94839 -0.278844 8.36932 0.836603 7.92151L5.05488 6.22803C5.4042 6.08779 5.67797 5.80643 5.8086 5.4534L7.50405 0.871529Z"
+          fill="url(#plugin-grad)" />
+        <defs>
+          <linearGradient id="plugin-grad" x1="13.4212" y1="4.49219" x2="2.42118" y2="16.1589"
+            gradientUnits="userSpaceOnUse">
+            <stop stop-color="#46B8FF" />
+            <stop offset="1" stop-color="#A96CFF" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <h1 class="plugin-host__title">Web 插件</h1>
+    </div>
+
+    <!-- 下划线标签页：SDK 插件 + iframe 插件 -->
+    <nav class="plugin-host__tabs" role="tablist" aria-label="插件切换">
+      <button
+        *ngFor="let p of sdkPlugins; trackBy: trackById"
+        type="button"
+        role="tab"
+        class="plugin-host__tab"
+        [class.plugin-host__tab--active]="activePluginId === p.id"
+        [attr.aria-selected]="activePluginId === p.id"
+        (click)="selectPlugin(p.id)">
+        <span *ngIf="p.icon" class="plugin-host__tab-icon" aria-hidden="true">{{ p.icon }}</span>
+        {{ p.name }}
+      </button>
+      <button
+        *ngFor="let p of iframePlugins; trackBy: trackById"
+        type="button"
+        role="tab"
+        class="plugin-host__tab"
+        [class.plugin-host__tab--active]="activePluginId === p.id"
+        [attr.aria-selected]="activePluginId === p.id"
+        (click)="selectPlugin(p.id)">
+        <span *ngIf="p.icon" class="plugin-host__tab-icon" aria-hidden="true">{{ p.icon }}</span>
+        {{ p.name }}
+      </button>
+    </nav>
+  </header>
+
+  <div class="plugin-host__body">
+
+    <!-- SDK 插件容器 -->
+    <div class="plugin-host__sdk" *ngIf="isSdkTabActive">
+      <div *ngIf="sdkMounting" class="plugin-host__loading">
+        <nz-spin nzSimple></nz-spin>
+        <span>正在挂载 SDK…</span>
+      </div>
+      <div *ngIf="!sdkMounting && sdkError" class="plugin-host__empty">
+        <app-agno-empty-state plain [text]="'SDK 加载失败：' + sdkError">
+        </app-agno-empty-state>
+      </div>
+      <div #sdkHost class="plugin-host__sdk-host" [hidden]="sdkMounting"></div>
+    </div>
+
+    <!-- iframe 插件 -->
+    <ng-container *ngIf="!isSdkTabActive">
+      <div *ngIf="pluginsLoading" class="plugin-host__loading">
+        <nz-spin nzSimple></nz-spin>
+        <span>加载插件...</span>
+      </div>
+
+      <div *ngIf="!pluginsLoading && pluginsError" class="plugin-host__empty">
+        <app-agno-empty-state plain [text]="pluginsError + '，请稍后重试或在资源中心登记 Web 插件'">
+        </app-agno-empty-state>
+      </div>
+
+      <div *ngIf="!pluginsLoading && !pluginsError && iframePlugins.length === 0 && sdkPlugins.length === 0" class="plugin-host__empty">
+        <app-agno-empty-state plain text="暂无插件，请在资源中心登记 Web 插件">
+        </app-agno-empty-state>
+      </div>
+
+      <ng-container *ngFor="let p of iframePlugins; trackBy: trackById">
+        <iframe
+          #iframeEl
+          class="plugin-host__iframe"
+          *ngIf="activePluginId === p.id"
+          [src]="safeUrls.get(p.id)"
+          sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-modals"
+          referrerpolicy="no-referrer"
+          [title]="p.name"
+          (load)="onIframeLoad(p, iframeEl)">
+        </iframe>
+      </ng-container>
+    </ng-container>
+
+  </div>
+</section>

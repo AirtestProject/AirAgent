@@ -1,0 +1,724 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.task-hitl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  padding-bottom: 52px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  cursor: default;
+  user-select: text;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  justify-content: flex-start;
+}
+
+/* footer 整体隐藏时撤销给 absolute footer 预留的 52px 底部内边距，
+   让面板内容区上移、不占空间，避免空白尾巴。 */
+.task-hitl--no-footer {
+  padding-bottom: 16px;
+}
+
+/* 表单容器：纵向 flex，撑满 task-hitl 减去 footer 后的空间；超出纵向滚动 */
+.task-hitl__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: 2px;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--agent-border);
+    border-radius: 2px;
+
+    &:hover {
+      background: var(--agent-attention);
+    }
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* --- 填空题 --- */
+.task-hitl__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-hitl__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--agent-text-secondary);
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* 题干前的 Agent 机器人图标（填空 / 选择 / 确认 / 输出审核 通用） */
+.task-hitl__q-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.task-hitl__textarea {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+  border-radius: 10px;
+  resize: none;
+  background: var(--agent-bg);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover:not(:focus):not([disabled]) {
+    border-color: var(--agent-attention);
+  }
+
+  &:focus {
+    border-color: var(--agent-attention);
+    box-shadow: var(--agent-attention-ring);
+  }
+}
+
+/* --- 选择题 --- */
+.task-hitl__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.task-hitl__group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.task-hitl__group-header,
+.task-hitl__group-question,
+.task-hitl__group-hint {
+  color: var(--agent-text-secondary);
+}
+
+.task-hitl__group-question {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--agent-primary);
+  flex: 1;
+  min-width: 0;
+}
+
+.task-hitl__group-hint {
+  font-size: 11px;
+  flex-shrink: 0;
+  color: var(--agent-muted);
+}
+
+/* 选项容器：按内容自然撑高，滚动由外层 .task-hitl__form 统一处理 */
+.task-hitl__options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+/* 选项：两行排列 (label 在上，描述独立一行) */
+.task-hitl__option {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 4px 8px;
+  min-height: 24px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+  cursor: pointer;
+
+  &:hover {
+    background: #fff;
+  }
+
+  // &:active {
+  //   transform: scale(0.995);
+  // }
+
+  /* 选中态：nz-radio/nz-checkbox 都把 *-wrapper-checked 加在宿主 <label> 上，
+     可直接 .task-hitl__option.ant-radio-wrapper-checked 命中，无需 ::ng-deep。 */
+  &.ant-radio-wrapper-checked,
+  &.ant-checkbox-wrapper-checked {
+    background: rgba(255, 110, 32, 0.08);
+  }
+
+  /* 覆盖 NG-ZORRO 的默认内部布局：
+     - 把内部包裹 <span> 改成横向 flex（label + 描述同行展示，描述超出省略）
+     - radio/checkbox 主色从 antd 蓝改成 attention 橙
+     这里不得不用 ::ng-deep 是因为 .ant-radio-inner / .ant-checkbox-inner 是
+     antd 内部生成的子节点，被 Angular 的视图封装隔离在外。 */
+  ::ng-deep {
+    .ant-radio,
+    .ant-checkbox {
+      align-self: center;
+    }
+
+    .ant-radio + span,
+    .ant-checkbox + span {
+      display: flex;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 6px;
+      padding-left: 6px;
+      padding-right: 0;
+      min-width: 0;
+      flex: 1;
+    }
+
+    /* --- Radio --- */
+    .ant-radio:hover .ant-radio-inner,
+    .ant-radio-input:focus + .ant-radio-inner {
+      border-color: var(--agent-attention);
+    }
+
+    .ant-radio-input:focus + .ant-radio-inner {
+      box-shadow: var(--agent-attention-ring);
+    }
+
+    .ant-radio-checked {
+      .ant-radio-inner {
+        border-color: var(--agent-attention);
+        background-color: #fff;
+
+        &::after {
+          background-color: var(--agent-attention);
+        }
+      }
+
+      &::after {
+        border-color: var(--agent-attention);
+      }
+    }
+
+    /* --- Checkbox --- */
+    .ant-checkbox:hover .ant-checkbox-inner,
+    .ant-checkbox-input:focus + .ant-checkbox-inner {
+      border-color: var(--agent-attention);
+    }
+
+    .ant-checkbox-input:focus + .ant-checkbox-inner {
+      box-shadow: var(--agent-attention-ring);
+    }
+
+    .ant-checkbox-checked {
+      .ant-checkbox-inner {
+        background-color: var(--agent-attention);
+        border-color: var(--agent-attention);
+      }
+
+      &::after {
+        border-color: var(--agent-attention);
+      }
+    }
+  }
+}
+
+.task-hitl__option-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--agent-primary);
+  line-height: 1.4;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.task-hitl__option-desc {
+  font-size: 12px;
+  color: var(--agent-muted);
+  line-height: 1.4;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ========== 创建Im群按钮（HITL 面板右上角，与首行标题同一行，所有类型通用） ==========
+.task-hitl__im-bar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-hitl__redmine-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid #d6e4ff;
+  background: #f0f7ff;
+  color: #1677ff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  img {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    background: #e6f0ff;
+    border-color: #adc6ff;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.task-hitl__im-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #d6e4ff;
+  background: #f0f7ff;
+  color: #1677ff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: #e6f0ff;
+    border-color: #adc6ff;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* ============== "其他"自由输入框 ============== */
+.task-hitl__other-input-area {
+  margin-top: 6px;
+  animation: task-hitl-other-slide 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.task-hitl__other-input {
+  width: 100%;
+  font-size: 13px;
+  border-radius: 6px;
+  line-height: 1.5;
+  padding: 6px 10px;
+  resize: none;
+
+  &:focus {
+    border-color: var(--agent-primary, #1677ff);
+    box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+  }
+}
+
+@keyframes task-hitl-other-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============== 二次确认 confirmation_requests ============== */
+.task-hitl__confirmations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.task-hitl__confirm-card {
+  flex: 0 0 calc(50% - 4px);
+  max-width: calc(50% - 4px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+}
+
+.task-hitl__confirm-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.task-hitl__confirm-tool {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--agent-text-secondary, #555);
+  flex-shrink: 0;
+}
+
+.task-hitl__confirm-question {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--agent-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.task-hitl__confirm-message,
+.task-hitl__confirm-note {
+  font-size: 12px;
+  color: var(--agent-text-secondary, #555);
+  line-height: 1.4;
+  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-hitl__confirm-note {
+  color: var(--agent-muted, #999);
+}
+
+.task-hitl__source-tool {
+  font-size: 12px;
+  color: var(--agent-muted, #999);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-hitl__tool-args {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  font-family: var(--agent-font-mono, 'Menlo', 'Consolas', monospace);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--agent-text-secondary, #555);
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: break-word;
+  max-height: 120px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.task-hitl__confirm-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.task-hitl__confirm-btn {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 999px;
+  background: transparent;
+  border: 1.5px solid;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease,
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.01em;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &.is-dimmed {
+    opacity: 0.3;
+  }
+}
+
+.task-hitl__confirm-btn--confirm {
+  border-color: var(--agent-success);
+  color: var(--agent-success);
+
+  &:hover:not(:disabled):not(.is-active) {
+    background: rgba(34, 197, 94, 0.08);
+  }
+
+  &.is-active {
+    background: var(--agent-success);
+    border-color: var(--agent-success);
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+  }
+}
+
+.task-hitl__confirm-btn--reject {
+  border-color: var(--agent-destructive);
+  color: var(--agent-destructive);
+
+  &:hover:not(:disabled):not(.is-active) {
+    background: rgba(220, 38, 38, 0.08);
+  }
+
+  &.is-active {
+    background: var(--agent-destructive);
+    border-color: var(--agent-destructive);
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  }
+}
+
+.task-hitl__confirm-reject-area {
+  margin-top: 4px;
+  animation: task-hitl-reject-slide 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.task-hitl__confirm-reject-input {
+  font-size: 13px;
+  border-radius: 10px;
+  border-color: rgba(220, 38, 38, 0.3);
+
+  &:focus {
+    border-color: var(--agent-destructive);
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+  }
+}
+
+@keyframes task-hitl-reject-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============== 外部审核等待态 ============== */
+.task-hitl__external {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--agent-accent-soft);
+}
+
+.task-hitl__external-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--agent-accent);
+  flex-shrink: 0;
+  animation: task-hitl-external-pulse 1.5s ease-in-out infinite;
+}
+
+.task-hitl__external-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--agent-accent);
+}
+
+@keyframes task-hitl-external-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+
+/* ============== 底部操作栏 ============== */
+.task-hitl__footer {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.task-hitl__error {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--agent-destructive);
+  line-height: 1.5;
+  /* 直接透传后端原文，可能含长 JSON / URL，强制换行防止撑破卡片 */
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 36px;
+  overflow: hidden;
+
+  i {
+    font-size: 13px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+}
+
+.task-hitl__waiting {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--agent-muted);
+  line-height: 1.4;
+}
+
+.task-hitl__submit {
+  margin-left: auto;
+  flex-shrink: 0;
+  align-self: flex-start;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.1s ease;
+
+  &.ant-btn {
+    min-width: 88px;
+    height: 32px;
+    padding: 0 18px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 999px;
+  }
+
+  &.ant-btn-primary {
+    background: var(--agent-attention);
+    border-color: var(--agent-attention);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(255, 110, 32, 0.2);
+
+    &:hover:not([disabled]) {
+      background: var(--agent-attention-hover);
+      border-color: var(--agent-attention-hover);
+      color: #fff;
+    }
+
+    &:focus:not([disabled]) {
+      background: var(--agent-attention);
+      border-color: var(--agent-attention);
+      color: #fff;
+      box-shadow: var(--agent-attention-ring);
+    }
+
+    &:active:not([disabled]) {
+      background: var(--agent-attention-active);
+      border-color: var(--agent-attention-active);
+      box-shadow: none;
+    }
+  }
+
+  &.ant-btn-primary[disabled],
+  &.ant-btn-primary[disabled]:hover,
+  &.ant-btn-primary[disabled]:focus {
+    background: rgba(255, 110, 32, 0.42);
+    border: none;
+    color: #fff;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* loading 态由 antd 控制 spinner，这里只需保留按钮主色感 */
+  &.ant-btn-loading {
+    background: var(--agent-attention);
+    border-color: var(--agent-attention);
+    color: #fff;
+    opacity: 0.85;
+  }
+
+  &:not([disabled]):not(.ant-btn-loading):active {
+    transform: scale(0.97);
+  }
+}
+
+// ==================== 手机端：创建Im群单独一行 ====================
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  .task-hitl__im-bar {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+}

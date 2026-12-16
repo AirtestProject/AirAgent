@@ -1,0 +1,853 @@
+:host {
+  display: block;
+  font-family: var(--agent-font-body);
+}
+
+.device-plan {
+  display: flex;
+  flex-direction: column;
+  height: 720px;
+  max-height: 80vh;
+  background: var(--agent-bg);
+  color: var(--agent-primary);
+  border-radius: 12px;
+  overflow: hidden;
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.15);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* ============== 头部 ============== */
+  &__header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--agent-border-light);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--agent-primary);
+    letter-spacing: 0.2px;
+  }
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px; /* pill */
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--agent-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.1s ease;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.04);
+      color: var(--agent-primary);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    i {
+      font-size: 12px;
+    }
+  }
+
+  &__breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__breadcrumb-root {
+    color: var(--agent-primary);
+    font-weight: 600;
+  }
+
+  &__breadcrumb-sep {
+    color: var(--agent-muted);
+  }
+
+  &__breadcrumb-current {
+    color: var(--agent-accent);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__close {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--agent-muted);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.1s ease;
+    flex-shrink: 0;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--agent-primary);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    i {
+      font-size: 14px;
+    }
+  }
+
+  /* 全屏切换按钮（详情视图）：与关闭按钮同款 ghost 圆形 */
+  &__fullscreen {
+    margin-left: auto; /* 推到右侧 */
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--agent-muted);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.1s ease;
+    flex-shrink: 0;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--agent-accent);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    i {
+      font-size: 14px;
+    }
+  }
+
+  /* 全屏按钮存在时，close 紧跟其后，不再独占 margin-left:auto */
+  &__fullscreen + &__close {
+    margin-left: 0;
+  }
+
+  /* ============== 视图 1：列表 ============== */
+  &__list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 28px 32px 36px;
+  }
+
+  &__device-group {
+    margin-bottom: 28px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__device-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--agent-primary);
+    letter-spacing: 0.1px;
+  }
+
+  &__device-icon {
+    font-size: 16px;
+    color: var(--agent-accent);
+    &--ios {
+      color: var(--agent-primary);
+    }
+
+    &--android {
+      color: #3ddc84; /* Android 官方品牌绿 */
+    }
+  }
+
+  &__case-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  &__case-card {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 22px;
+    min-width: 124px;
+    min-height: 56px;
+    background: var(--agent-bg);
+    /* 比 --agent-border (#e5e5e5) 更明显，又克制 */
+    border: 1px solid #d6dde4;
+    border-radius: 10px; /* content card 矩形（10-12px 范围） */
+    color: var(--agent-primary);
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.18s ease,
+      transform 0.1s ease,
+      background-color 0.15s ease;
+
+    &:hover {
+      border-color: var(--agent-accent);
+      box-shadow: 0 6px 24px rgba(63, 111, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.98);
+      box-shadow: none;
+    }
+
+    &--pending {
+      /* 默认灰边框卡片，无状态徽标 */
+    }
+
+    &--running {
+      border-color: var(--agent-accent);
+    }
+
+    &--passed {
+      border-color: var(--agent-success);
+      background: rgba(34, 197, 94, 0.06);
+      color: var(--agent-positive);
+
+      &:hover {
+        border-color: var(--agent-success);
+        box-shadow: 0 6px 24px rgba(34, 197, 94, 0.14);
+      }
+    }
+
+    &--failed {
+      border-color: var(--agent-destructive);
+      background: rgba(220, 38, 38, 0.1);
+      color: var(--agent-destructive);
+
+      &:hover {
+        border-color: var(--agent-destructive);
+        box-shadow: 0 6px 24px rgba(220, 38, 38, 0.2);
+      }
+    }
+  }
+
+  /* 状态徽标：左上角小角标，不与文字争位 */
+  &__case-status {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  &__case-card--passed .device-plan__case-status {
+    color: var(--agent-success);
+  }
+
+  &__case-card--failed .device-plan__case-status {
+    color: #ef4444;
+
+    [nz-icon] {
+      font-size: 13px;
+      font-weight: 700;
+    }
+  }
+
+  &__case-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--agent-accent);
+    display: inline-block;
+    /* 呼吸：内核 scale + opacity 同步循环 */
+    animation: device-plan-dot-breath 1.6s ease-in-out infinite;
+
+    /* 外圈脉冲扩散，叠加呼吸感 */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: inherit;
+      animation: device-plan-dot-pulse 1.6s ease-out infinite;
+      pointer-events: none;
+    }
+  }
+
+  &__case-name {
+    font-weight: 400;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* 跳转 testagent 详情图标 */
+  &__case-jump {
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    color: var(--agent-muted);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+    cursor: pointer;
+    z-index: 1;
+
+    i {
+      font-size: 11px;
+    }
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--agent-accent);
+    }
+  }
+
+  /* ============== 视图 2：详情 ============== */
+  &__detail {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    /* 让 zoom-bar 用 absolute 锚到 detail 右下角（不被 detail-main 内部滚动带跑）*/
+    position: relative;
+  }
+
+  /* 左侧 sidebar */
+  &__sidebar {
+    border-right: 1px solid var(--agent-border-light);
+    overflow-y: auto;
+    padding: 12px 0;
+    background: var(--agent-bg);
+  }
+
+  &__sidebar-group {
+    margin-bottom: 4px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__sidebar-device {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 24px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: #0a0a0a;
+    text-transform: uppercase;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.03);
+    }
+  }
+
+  &__sidebar-device-icon {
+    font-size: 14px;
+    color: var(--agent-accent);
+    flex-shrink: 0;
+
+    &--ios {
+      color: var(--agent-primary);
+    }
+
+    &--android {
+      color: #3ddc84;
+    }
+  }
+
+  &__sidebar-device-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__sidebar-device-caret {
+    font-size: 10px;
+    color: var(--agent-muted);
+    transition: transform 0.2s ease;
+
+    &--collapsed {
+      transform: rotate(-90deg);
+    }
+  }
+
+  &__sidebar-cases {
+    list-style: none;
+    margin: 0;
+    padding: 2px 0 6px;
+  }
+
+  &__sidebar-case {
+    width: 100%;
+    /* flex 布局：用例名占左 + 状态徽标右对齐 */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 24px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    color: var(--agent-text-secondary);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.04);
+      color: var(--agent-primary);
+    }
+
+    &--active {
+      background: var(--agent-accent);
+      color: #fff;
+      font-weight: 500;
+
+      &:hover {
+        background: var(--agent-accent);
+        color: #fff;
+      }
+    }
+
+    /* 失败用例文字标红（醒目，但 active 时仍由 active 样式覆盖） */
+    &--failed:not(&--active) {
+      color: var(--agent-destructive);
+    }
+
+    /* 通过用例文字保持次级灰，仅徽标变绿（避免列表通篇绿色） */
+  }
+
+  /* 用例名：左对齐 + 单行省略，避免长名称撑开 sidebar */
+  &__sidebar-case-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 状态徽标容器：右对齐，固定不被挤压 */
+  &__sidebar-case-status {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    font-size: 12px;
+    color: var(--agent-muted);
+  }
+
+  /* 非 active 时，按状态着色徽标 */
+  &__sidebar-case--passed:not(&__sidebar-case--active) &__sidebar-case-status {
+    color: var(--agent-success);
+  }
+
+  &__sidebar-case--failed:not(&__sidebar-case--active) &__sidebar-case-status {
+    color: #ef4444;
+    font-weight: 700;
+  }
+
+  /* active 时所有状态徽标变白（保证在蓝底上可见） */
+  &__sidebar-case--active &__sidebar-case-status {
+    color: #fff;
+  }
+
+  /* sidebar 用例项内的 running 呼吸点（与列表卡片同款动画，尺寸略小） */
+  &__sidebar-case-dot {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--agent-accent);
+    display: inline-block;
+    animation: device-plan-dot-breath 1.6s ease-in-out infinite;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: inherit;
+      animation: device-plan-dot-pulse 1.6s ease-out infinite;
+      pointer-events: none;
+    }
+  }
+
+  /* active 时 running 点变白（在蓝底上可见，呼吸效果保留） */
+  &__sidebar-case--active &__sidebar-case-dot {
+    background: #fff;
+  }
+
+  /* 右侧主区 — viewport，承担可滚动 + 拖拽 */
+  &__detail-main {
+    position: relative;
+    overflow: auto;
+    /* 内层 wrapper 自己撑空间，viewport 自己不留 padding */
+    padding: 0;
+    background: var(--agent-bg);
+    cursor: grab;
+    scroll-behavior: smooth;
+
+    &.is-panning {
+      cursor: grabbing;
+      user-select: none;
+      scroll-behavior: auto;
+    }
+  }
+
+  /* 缩放包装层 —— width/height 由 JS 维护 = 内容自然尺寸 × zoom */
+  &__mindmap-wrapper {
+    position: relative;
+    /* width/height 通过 [style] 注入 */
+  }
+
+  &__mindmap {
+    /* 应用 transform: scale + transform-origin 0 0；不影响 layout，
+       wrapper 用 JS 计算的尺寸来撑开 viewport scrollWidth/Height */
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    /* 画布留白（缩放时随 transform 一起缩放，xmind 行为） */
+    padding: 80px 120px;
+    box-sizing: border-box;
+    /* 让 mindmap 自然按内容宽度，不强加 100% */
+    width: max-content;
+  }
+
+  /* ============== 浮动缩放控制条（xmind 风格 pill） ============== */
+  &__zoom-bar {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--agent-bg, #fff);
+    /* 软发光：低饱和蓝灰，符合 qa-agent 设计语言 */
+    box-shadow:
+      0 8px 24px rgba(15, 23, 42, 0.08),
+      0 2px 6px rgba(15, 23, 42, 0.04),
+      0 0 0 1px rgba(15, 23, 42, 0.06);
+    /* 不被画布的 cursor: grab 干扰 */
+    cursor: default;
+    user-select: none;
+  }
+
+  &__zoom-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--agent-muted);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.1s ease;
+    flex-shrink: 0;
+
+    &:hover:not(:disabled) {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--agent-accent);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    i {
+      font-size: 12px;
+    }
+  }
+
+  &__zoom-percent {
+    min-width: 56px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--agent-primary);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--agent-accent);
+    }
+  }
+
+  &__zoom-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--agent-border-light, rgba(0, 0, 0, 0.08));
+    margin: 0 2px;
+  }
+
+  &__detail-empty {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ============== 状态：列表 / 详情 加载 / 错误 / 空 ============== */
+
+  &__list-state {
+    height: 100%;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 60px 32px;
+    color: var(--agent-text-secondary);
+
+    &--loading {
+      /* 仅一个 nz-spin，无图标无重试 */
+      gap: 0;
+    }
+  }
+
+  &__list-state-icon {
+    font-size: 32px;
+    color: var(--agent-destructive);
+  }
+
+  &__list-state-msg {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--agent-text-secondary);
+    text-align: center;
+    max-width: 360px;
+  }
+
+  /* pill 重试按钮 — qa-agent 设计语言：radius 999px、soft glow on hover */
+  &__retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--agent-primary, #0a0a0a);
+    color: #fff;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      box-shadow 0.2s ease,
+      transform 0.1s ease;
+
+    &:hover {
+      background: var(--agent-primary, #0a0a0a);
+      /* soft glow，非硬阴影 */
+      box-shadow: 0 8px 24px rgba(10, 10, 10, 0.18);
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.97);
+      box-shadow: none;
+    }
+
+    i {
+      font-size: 12px;
+    }
+  }
+
+  /* 详情视图右侧主区的状态展示（沿用列表状态样式 + 居中） */
+  &__detail-state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--agent-text-secondary);
+
+    &--error {
+      gap: 14px;
+    }
+  }
+
+  /* 设备名 count 徽标：小 pill，二级层次 */
+  &__device-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 8px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--agent-text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  /* 面包屑设备节点（中间层） */
+  &__breadcrumb-device {
+    color: var(--agent-text-secondary);
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 160px;
+  }
+}
+
+/* ==========================================================================
+   全屏态（用例详情）
+   --------------------------------------------------------------------------
+   使用浏览器原生 Fullscreen API：requestFullscreen() 让 .ant-modal 进入全屏
+   :fullscreen 伪类自动匹配该元素；:host-context(:fullscreen) 让组件内部
+   感知祖先全屏状态，从而隐藏 sidebar / 重排布局
+   .ant-modal 自身（width/bg/边距）由全局 LESS 处理（视图封装无法触达）
+   ========================================================================== */
+:host-context(:fullscreen) {
+  .device-plan {
+    height: 100vh;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .device-plan__detail {
+    /* sidebar 隐藏，主区独占全部宽度 */
+    grid-template-columns: 1fr;
+  }
+
+  .device-plan__sidebar {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   呼吸灯 keyframes —— running 状态（列表卡片 / sidebar 用例项）
+   - breath: 内核 scale + opacity，1.6s ease-in-out infinite
+   - pulse:  外圈扩散，1.6s ease-out infinite
+   ========================================================================== */
+@keyframes device-plan-dot-breath {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes device-plan-dot-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}

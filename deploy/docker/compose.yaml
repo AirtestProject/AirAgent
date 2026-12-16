@@ -1,0 +1,396 @@
+# Full-stack, single-node deployment for QA Agent.
+#
+# The community quick start lives at the repository root (compose.yaml). This file
+# is the production-shaped variation: PostgreSQL, Redis, Consul, and nginx, with
+# the unified application image running application and maintenance roles.
+#
+# Quick start:
+#   sh deploy/docker/build.sh
+#   cd deploy/docker
+#   for f in envs/*.env.example; do cp "$f" "${f%.example}"; done
+#   $EDITOR envs/*.env
+#   docker compose up -d
+#
+# Only nginx publishes a host port. Every other service is reachable only on the
+# private Compose networks. Orchestration ports are never published; the backend
+# roles on "edge" are the only configured clients of the nginx:8000 gateway, and
+# the orchestration roles are its upstreams, not clients.
+#
+# One image serves every application role; the ROLE variable selects the
+# component and its virtualenv. See README.md for the image contract and the
+# build instructions.
+
+name: qa-agent
+
+x-app-image: &app-image "${QA_AGENT_IMAGE:-qa-agent}:${QA_AGENT_VERSION:-latest}"
+
+# PostgreSQL, Redis, and Consul come from Docker Hub. Their repository prefix is
+# configurable, so the stack can pull them through a Docker Hub mirror:
+#
+#   DOCKERHUB_MIRROR=mirror.example.com docker compose up -d
+#
+# The value is a repository prefix, not only a registry host, because the template
+# appends the upstream path ("/library/<image>" for official images,
+# "/<owner>/<image>" otherwise). Give it without a scheme or a trailing slash. The
+# default "docker.io" yields the canonical references and still honors daemon-level
+# registry-mirrors in /etc/docker/daemon.json. A mirror that keeps the upstream
+# host in its path takes the host as part of the prefix, for example
+# "mirror.example.com/docker.io". The application image is not affected:
+# QA_AGENT_IMAGE already accepts a full registry-qualified repository.
+
+services:
+  # Joined to both data networks: backend roles use PostgreSQL through
+  # "backend-data" and orchestration roles use it through "orchestration-data".
+  postgres:
+    image: "${DOCKERHUB_MIRROR:-docker.io}/library/postgres:15-alpine"
+    env_file:
+      - ./envs/databases.env
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Creates both application databases (backend and orchestration). The
+      # postgres image also creates POSTGRES_DB itself; the script is idempotent.
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    shm_size: "256mb"
+    restart: unless-stopped
+    networks:
+      - backend-data
+      - orchestration-data
+
+  # Joined to both data networks, like PostgreSQL: backend roles and
+  # orchestration roles each reach Redis over their own data network.
+  redis:
+    image: "${DOCKERHUB_MIRROR:-docker.io}/library/redis:8-alpine"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - backend-data
+      - orchestration-data
+
+  # Attached only to "consul-data" with the backend roles. Orchestration,
+  # PostgreSQL, and Redis cannot reach Consul. The network is a normal bridge
+  # network (not "internal"), so Consul can also initiate outbound connections to
+  # external endpoints for its own checks and discovery.
+  #
+  # ACLs are intentionally disabled in this single-node template: there is no
+  # bootstrap token, no ACL policy provisioning, and CONSUL_TOKEN stays empty.
+  # Enable ACLs explicitly for production; see README.md.
+  consul:
+    image: "${DOCKERHUB_MIRROR:-docker.io}/hashicorp/consul:1.22"
+    # The image entrypoint turns CONSUL_BIND_INTERFACE into a reachable -bind and
+    # -advertise address, which is required for a single-node server.
+    environment:
+      CONSUL_BIND_INTERFACE: eth0
+    command:
+      - agent
+      - -server
+      - -bootstrap-expect=1
+      - -node=consul
+      - -client=0.0.0.0
+      - -data-dir=/consul/data
+      - -ui
+    volumes:
+      - consul-data:/consul/data
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - consul-data
+
+  # ROLE=web: Django API, Channels WebSocket endpoint, and the built SPA.
+  #
+  # The image entrypoint is expected to run `python manage.py migrate --noinput`
+  # for this role before executing the command below. The orchestration database
+  # is provisioned by the orchestration service, not by Django migrations (the
+  # Django router deliberately blocks migrations on that database).
+  #
+  # Networks: edge (nginx gateway client), backend-data (PostgreSQL/Redis), and
+  # consul-data (Consul). This role is deliberately not attached to the
+  # orchestration network.
+  backend:
+    image: *app-image
+    working_dir: /app/backend
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        exec uvicorn aiplatform.asgi:application
+        --host 0.0.0.0 --port 8000
+        --workers "$${WEB_CONCURRENCY:-4}"
+        --proxy-headers --forwarded-allow-ips="*"
+        --timeout-keep-alive 75 --timeout-graceful-shutdown 30
+    env_file:
+      - ./envs/common.env
+      - ./envs/databases.env
+      - ./envs/backend.env
+      - ./envs/platform-auth.env
+    environment:
+      ROLE: web
+      PYTHONPATH: /app/backend
+      DJANGO_SETTINGS_MODULE: aiplatform.settings
+      AI_PLATFORM_NO_DOTENV: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    healthcheck:
+      # The backend has no dedicated health endpoint. Any HTTP status below 500
+      # (including 401/404) proves the ASGI application is serving requests.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import http.client; c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=3); c.request('GET', '/'); r = c.getresponse(); r.read(); c.close(); raise SystemExit(0 if r.status < 500 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    stop_grace_period: 40s
+    restart: unless-stopped
+    networks:
+      - edge
+      - backend-data
+      - consul-data
+
+  # ROLE=celery: Celery worker plus the database-backed beat scheduler in one
+  # container. Beat is embedded because this deployment is single-node; scale it
+  # out into a separate role before running multiple replicas.
+  #
+  # Celery tasks call the orchestration gateway through AGNO_BASE_URL, so this
+  # role also joins edge. It joins backend-data for PostgreSQL/Redis and
+  # consul-data for Consul. It never joins the orchestration network.
+  backend-celery:
+    image: *app-image
+    working_dir: /app/backend
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        exec celery -A aiplatform worker --beat --loglevel=INFO
+        --concurrency="$${CELERY_CONCURRENCY:-4}"
+    env_file:
+      - ./envs/common.env
+      - ./envs/databases.env
+      - ./envs/backend.env
+      - ./envs/platform-auth.env
+    environment:
+      ROLE: celery
+      PYTHONPATH: /app/backend
+      DJANGO_SETTINGS_MODULE: aiplatform.settings
+      AI_PLATFORM_NO_DOTENV: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A aiplatform inspect ping --timeout 10 >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    restart: unless-stopped
+    networks:
+      - edge
+      - backend-data
+      - consul-data
+
+  # ROLE=orchestration, RUN_MODE=full: all orchestration, run, HITL, mailbox, and
+  # webhook capabilities. It owns database DDL for the orchestration database.
+  #
+  # Networks: orchestration (nginx only) and orchestration-data (PostgreSQL and
+  # Redis). Platform API calls leave through nginx:80, never directly to backend.
+  orchestration-service:
+    image: *app-image
+    working_dir: /app/orchestration_service
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        exec uvicorn src.agentos_main:app
+        --host 0.0.0.0 --port 8000
+        --workers 1
+        --proxy-headers --forwarded-allow-ips="*"
+        --timeout-keep-alive 75 --timeout-graceful-shutdown 25
+    env_file:
+      - ./envs/common.env
+      - ./envs/databases.env
+      - ./envs/orchestration.env
+      - ./envs/orchestration-full.env
+      - ./envs/platform-auth.env
+    environment:
+      ROLE: orchestration
+      RUN_MODE: full
+      PYTHONPATH: /app/orchestration_service/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    stop_grace_period: 30s
+    restart: unless-stopped
+    networks:
+      - orchestration
+      - orchestration-data
+
+  # ROLE=orchestration, RUN_MODE=session-read-only: only the session read routes.
+  # The full role must become healthy first because it creates the schema that
+  # this role reads. The read-only role does not need model credentials.
+  #
+  # Same network boundary as the full role: nginx on "orchestration", PostgreSQL
+  # and Redis on "orchestration-data", and no edge network.
+  orchestration-service-read-only:
+    image: *app-image
+    working_dir: /app/orchestration_service
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        exec uvicorn src.agentos_main:app
+        --host 0.0.0.0 --port 8000
+        --workers 1
+        --proxy-headers --forwarded-allow-ips="*"
+        --timeout-keep-alive 75 --timeout-graceful-shutdown 25
+    env_file:
+      - ./envs/common.env
+      - ./envs/databases.env
+      - ./envs/orchestration.env
+      - ./envs/platform-auth.env
+    environment:
+      ROLE: orchestration
+      RUN_MODE: session-read-only
+      PYTHONPATH: /app/orchestration_service/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+      orchestration-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 30s
+    restart: unless-stopped
+    networks:
+      - orchestration
+      - orchestration-data
+
+  token-usage-daily:
+    image: *app-image
+    working_dir: /app/orchestration_service
+    command: ["python", "/usr/local/bin/token-usage-daily.py"]
+    env_file:
+      - ./envs/common.env
+      - ./envs/databases.env
+      - ./envs/orchestration.env
+      - ./envs/platform-auth.env
+    environment:
+      ROLE: orchestration
+      PYTHONPATH: /app/orchestration_service/src
+    volumes:
+      - ./token-usage-daily.py:/usr/local/bin/token-usage-daily.py:ro
+    depends_on:
+      orchestration-service:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    networks:
+      - orchestration
+      - orchestration-data
+
+  # ROLE=nginx: serves the SPA baked into the application image and proxies the
+  # Django API and the orchestration gateway. Because nginx, the SPA, and both
+  # Python services ship in one image, there is no host bind mount and no
+  # separate frontend build step at deployment time.
+  #
+  # Networks: edge (backend/celery clients) and orchestration (upstreams). This
+  # is the only service with a published port.
+  nginx:
+    image: *app-image
+    environment:
+      ROLE: nginx
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/index.html"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - edge
+      - orchestration
+
+# None of these networks is marked "internal": Consul must be able to initiate
+# outbound connections to external endpoints. No host port is published here.
+networks:
+  # Public edge + orchestration gateway. Members can reach nginx:8000; this set
+  # is intentionally limited to nginx and the two backend roles.
+  edge:
+    driver: bridge
+
+  # Nginx, the orchestration APIs, and the daily refresh. Orchestration is
+  # reachable from the edge only through the nginx gateway.
+  orchestration:
+    driver: bridge
+
+  # Backend web/celery and PostgreSQL/Redis only. Consul is kept off this network
+  # so the stateful dependencies cannot reach service discovery.
+  backend-data:
+    driver: bridge
+
+  # Backend web/celery and Consul only. Kept separate from backend-data so
+  # PostgreSQL and Redis cannot reach Consul. This is a normal bridge network
+  # (not "internal"), so Consul can initiate outbound connections.
+  consul-data:
+    driver: bridge
+
+  # Orchestration roles and their stateful dependencies. PostgreSQL and Redis
+  # join this network because orchestration needs them; neither is published.
+  orchestration-data:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+  consul-data:

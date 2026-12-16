@@ -1,0 +1,118 @@
+# Third-Party Notices
+
+QA Agent is distributed under the [Apache License 2.0](LICENSE). The software
+and assets listed here retain their own licenses. The upstream license texts and
+copyright notices apply to the copies distributed with QA Agent.
+
+## Web application
+
+Package names and licenses come from the public frontend manifest and lockfile.
+The Angular production build also extracts license notices from the compiled
+bundle into `3rdpartylicenses.txt`. The Angular build configuration enables this
+with `extractLicenses`. [Manifest](frontend/package.json) · [Lockfile](frontend/package-lock.json) · [Build configuration](frontend/angular.json)
+
+| Packages | License | Source |
+| --- | --- | --- |
+| `@angular/animations`, `@angular/common`, `@angular/compiler`, `@angular/core`, `@angular/forms`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/router`, `zone.js` | MIT | [Angular](https://github.com/angular/angular/blob/main/LICENSE) |
+| `@angular/cdk`, `ng-zorro-antd`, `@ctrl/tinycolor` | MIT | [Angular Components](https://github.com/angular/components/blob/main/LICENSE) · [NG-ZORRO](https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE) · [tinycolor](https://www.npmjs.com/package/@ctrl/tinycolor) |
+| `@ngrx/signals`, `@ngx-formly/bootstrap`, `@ngx-formly/core`, `bootstrap` | MIT | [NgRx](https://github.com/ngrx/platform) · [Formly](https://github.com/ngx-formly/ngx-formly) · [Bootstrap](https://github.com/twbs/bootstrap/blob/main/LICENSE) |
+| `@file-viewer/core`, `@file-viewer/docx`, `@file-viewer/pptx`, `@file-viewer/renderer-archive`, `@file-viewer/renderer-image`, `@file-viewer/renderer-pdf`, `@file-viewer/renderer-pptx`, `@file-viewer/renderer-spreadsheet`, `@file-viewer/renderer-text`, `@file-viewer/renderer-word`, `@file-viewer/web` | Apache-2.0 | [Package metadata](https://www.npmjs.com/package/@file-viewer/web) · [Lockfile](frontend/package-lock.json) |
+| `@file-viewer/doc` | MIT | [Package metadata](https://www.npmjs.com/package/@file-viewer/doc) |
+| `@phosphor-icons/web`, `jsrsasign`, `lodash`, `qrcode` | MIT | [Phosphor](https://github.com/phosphor-icons/web) · [jsrsasign](https://github.com/kjur/jsrsasign) · [Lodash](https://github.com/lodash/lodash) · [node-qrcode](https://github.com/soldair/node-qrcode) |
+| `marked`, `mermaid`, `ngx-editor`, `ngx-markdown`, `ngx-echarts` | MIT | [Marked](https://github.com/markedjs/marked) · [Mermaid](https://github.com/mermaid-js/mermaid) · [ngx-editor](https://github.com/sibiraj-s/ngx-editor) · [ngx-markdown](https://github.com/jfcere/ngx-markdown) · [ngx-echarts](https://github.com/xieziyu/ngx-echarts) |
+| `echarts`, `rxjs` | Apache-2.0 | [ECharts](https://github.com/apache/echarts/blob/master/LICENSE) · [RxJS](https://github.com/ReactiveX/rxjs/blob/master/LICENSE.txt) |
+| `tslib` | 0BSD | [TypeScript runtime helpers](https://github.com/microsoft/tslib/blob/main/LICENSE.txt) |
+| `elkjs`, `d3`, `khroma`, `robust-predicates` | EPL-2.0, ISC, MIT, and Unlicense, respectively | [ELK](https://github.com/kieler/elkjs) · [D3](https://github.com/d3/d3) · [khroma 2.1.0](https://github.com/fabiospampinato/khroma/blob/v2.1.0/license) · [robust-predicates](https://github.com/mourner/robust-predicates) |
+| `dompurify`, `highlight.js`, `katex`, `zrender` | MPL-2.0 OR Apache-2.0, BSD-3-Clause, MIT, and BSD-3-Clause, respectively | [DOMPurify](https://github.com/cure53/DOMPurify) · [highlight.js](https://github.com/highlightjs/highlight.js) · [KaTeX](https://github.com/KaTeX/KaTeX) · [ZRender](https://github.com/ecomfe/zrender) |
+
+### Bundled browser assets
+
+The file viewer ships worker scripts, WebAssembly files, fonts, and character
+maps as static assets. The asset manifest and the notices alongside the files
+identify this material separately from the Angular bundle. [Asset manifest](frontend/src/assets/file-viewer/file-viewer-copy-assets.manifest.json)
+
+| Asset | License | Attribution and license text |
+| --- | --- | --- |
+| PDF.js worker 5.4.624 | Apache-2.0 | Mozilla Foundation. [Worker notice](frontend/src/assets/file-viewer/vendor/pdf/pdf.worker.mjs) · [PDF.js 5.4.624](https://github.com/mozilla/pdf.js/tree/v5.4.624) |
+| PDF character maps | BSD-3-Clause | Adobe Systems Incorporated. [CMap license](frontend/src/assets/file-viewer/vendor/pdf/cmaps/LICENSE) |
+| Liberation Sans and Noto Sans SC | OFL-1.1 | Includes reserved font names where stated in the license. [Liberation license](frontend/src/assets/file-viewer/vendor/pdf/standard_fonts/LICENSE_LIBERATION) · [Noto license](frontend/src/assets/file-viewer/vendor/pdf/fonts/OFL-1.1.txt) |
+| PDFium font notices from the PDF.js asset distribution | BSD-3-Clause | PDFium authors. [Font notice](frontend/src/assets/file-viewer/vendor/pdf/standard_fonts/LICENSE_FOXIT) |
+| qcms and the PDF.js qcms wrapper | MIT and BSD-2-Clause, respectively | [qcms notice](frontend/src/assets/file-viewer/vendor/pdf/wasm/LICENSE_QCMS) · [PDF.js wrapper notice](frontend/src/assets/file-viewer/vendor/pdf/wasm/LICENSE_PDFJS_QCMS) |
+| OpenJPEG and the PDF.js OpenJPEG wrapper | BSD-2-Clause | [OpenJPEG notice](frontend/src/assets/file-viewer/vendor/pdf/wasm/LICENSE_OPENJPEG) · [PDF.js wrapper notice](frontend/src/assets/file-viewer/vendor/pdf/wasm/LICENSE_PDFJS_OPENJPEG) |
+| JBIG2 decoder and the PDF.js JBIG2 wrapper | BSD-3-Clause and Apache-2.0 notices | [Decoder notices](frontend/src/assets/file-viewer/vendor/pdf/wasm/LICENSE_JBIG2) · [PDF.js wrapper notice](frontend/src/assets/file-viewer/vendor/pdf/wasm/LICENSE_PDFJS_JBIG2) |
+| JSZip 3.10.1 and bundled pako | JSZip offers MIT or GPLv3. The vendor script identifies pako under MIT. | Stuart Knightley and contributors. [Vendor script notice](frontend/src/assets/file-viewer/vendor/docx/jszip.min.js) · [JSZip 3.10.1 license](https://github.com/Stuk/jszip/blob/v3.10.1/LICENSE.markdown) · [pako](https://github.com/nodeca/pako) |
+| libarchive.js worker and libarchive WebAssembly | MIT for the JavaScript wrapper. Upstream libarchive uses BSD terms with additional file-level notices. | [libarchive.js license](https://github.com/nika-begiashvili/libarchivejs/blob/master/LICENSE) · [libarchive copyright summary](https://github.com/libarchive/libarchive/blob/master/COPYING) |
+| Word, PowerPoint, and spreadsheet workers | Apache-2.0 for the corresponding `@file-viewer` renderer packages. The copied bundles carry their upstream notices. | [Asset tree](frontend/src/assets/file-viewer/vendor) · [Copy manifest](frontend/src/assets/file-viewer/file-viewer-copy-assets.manifest.json) |
+
+## Python services
+
+The unified image combines the backend requirements and the orchestration runtime
+dependencies. The orchestration lockfile supplies resolved versions and the image
+overrides file selects shared versions. The table names direct packages and
+common transitive libraries. Python package metadata and the license files in the
+resolved distributions identify the terms for each installed version. [Backend requirements](backend/requirements.txt) · [Orchestration lockfile](orchestration_service/uv.lock) · [Image overrides](deploy/docker/python-overrides.txt)
+
+| Packages | License | Source |
+| --- | --- | --- |
+| `agno`, `a2a-sdk`, `openai`, `opensandbox`, `minio`, `kubernetes`, `tokenizers` | Apache-2.0 | [Agno 3.1.2](https://pypi.org/project/agno/3.1.2/) · [A2A SDK](https://pypi.org/project/a2a-sdk/) · [OpenAI Python SDK](https://pypi.org/project/openai/) · [OpenSandbox](https://pypi.org/project/opensandbox/) · [MinIO Python SDK](https://pypi.org/project/minio/) · [Kubernetes Python client](https://pypi.org/project/kubernetes/) · [Tokenizers](https://pypi.org/project/tokenizers/) |
+| `django`, `djangorestframework`, `django-filter`, `drf-yasg`, `daphne`, `channels`, `channels-redis`, `asgiref`, `sqlparse` | BSD-3-Clause | [Django 4.2.23](https://pypi.org/project/Django/4.2.23/) · [Django REST framework](https://www.django-rest-framework.org/#license) · [Django Channels](https://github.com/django/channels/blob/main/LICENSE) |
+| `celery`, `django-celery-beat`, `billiard`, `kombu`, `vine`, `pika` | BSD-3-Clause | [Celery 5.5.3](https://pypi.org/project/celery/5.5.3/) · [Celery project](https://github.com/celery) · [Pika](https://pypi.org/project/pika/) |
+| `social-auth-app-django`, `social-auth-core`, `python-dotenv` | BSD-3-Clause | [Python Social Auth](https://github.com/python-social-auth) · [python-dotenv](https://pypi.org/project/python-dotenv/) |
+| `fastapi`, `pydantic`, `pydantic-core`, `pydantic-settings`, `mcp`, `langfuse`, `anyio` | MIT | [FastAPI 0.128.5](https://pypi.org/project/fastapi/0.128.5/) · [Pydantic](https://github.com/pydantic/pydantic) · [MCP Python SDK](https://pypi.org/project/mcp/) · [Langfuse Python SDK](https://pypi.org/project/langfuse/) |
+| `uvicorn`, `starlette`, `httpx`, `websockets`, `protobuf` | BSD-3-Clause | [Uvicorn](https://pypi.org/project/uvicorn/) · [Starlette](https://pypi.org/project/starlette/) · [HTTPX](https://pypi.org/project/httpx/) · [websockets](https://pypi.org/project/websockets/) · [Protobuf](https://pypi.org/project/protobuf/) |
+| `opentelemetry-api`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp`, `openinference-instrumentation-agno` | Apache-2.0 | [OpenTelemetry Python](https://github.com/open-telemetry/opentelemetry-python) · [OpenInference](https://pypi.org/project/openinference-instrumentation-agno/) |
+| `boto3`, `botocore`, `s3transfer`, `concurrent-log-handler`, `requests` | Apache-2.0 | [AWS SDK for Python](https://github.com/boto/boto3) · [concurrent-log-handler](https://pypi.org/project/concurrent-log-handler/) · [Requests](https://pypi.org/project/requests/) |
+| `redis` (redis-py), `sqlalchemy`, `urllib3`, `pyyaml`, `python-jose`, `pydash`, `pytz`, `openpyxl` | MIT | [redis-py](https://pypi.org/project/redis/) · [SQLAlchemy](https://pypi.org/project/SQLAlchemy/) · [urllib3](https://pypi.org/project/urllib3/) · [PyYAML](https://pypi.org/project/PyYAML/) |
+| `markdownify`, `beautifulsoup4`, `tavily-python`, `wikipedia`, `py-spy`, `watchfiles` | MIT | [markdownify](https://pypi.org/project/markdownify/) · [Beautiful Soup](https://pypi.org/project/beautifulsoup4/) · [Tavily Python](https://pypi.org/project/tavily-python/) · [py-spy](https://github.com/benfred/py-spy/blob/v0.4.2/LICENSE) |
+| `setuptools` | MIT for setuptools. Vendored modules retain their individual licenses. | [setuptools 79.0.1](https://pypi.org/project/setuptools/79.0.1/) |
+| `cryptography`, `structlog`, `python-dateutil`, `sniffio` | Apache-2.0 OR BSD-3-Clause for `cryptography` and `python-dateutil`. MIT OR Apache-2.0 for `structlog` and `sniffio`. | [cryptography](https://pypi.org/project/cryptography/) · [structlog](https://pypi.org/project/structlog/) · [python-dateutil](https://github.com/dateutil/dateutil/blob/master/LICENSE) · [sniffio](https://pypi.org/project/sniffio/) |
+| `uvloop` | MIT with additional MIT and Apache-2.0 notices in the distribution | [uvloop 0.22.1](https://github.com/MagicStack/uvloop/tree/v0.22.1) |
+| `certifi`, `orjson` | MPL-2.0 for `certifi`. MPL-2.0 AND (Apache-2.0 OR MIT) for `orjson` 3.13.0. | [certifi](https://pypi.org/project/certifi/) · [orjson 3.13.0](https://pypi.org/project/orjson/3.13.0/) |
+| `psycopg`, `psycopg-binary`, `psycopg2` | LGPL-3.0-only for `psycopg` and `psycopg-binary` 3.3.3. `psycopg2` 2.9.9 uses LGPL-3.0-or-later with an OpenSSL linking exception and alternative terms for named files. | [psycopg 3.3.3](https://pypi.org/project/psycopg/3.3.3/) · [psycopg-binary 3.3.3](https://pypi.org/project/psycopg-binary/3.3.3/) · [psycopg2 2.9.9 distribution](https://pypi.org/project/psycopg2/2.9.9/#files) |
+| `pycryptodome` | BSD-2-Clause and public-domain portions, as described in the 3.23.0 license | [PyCryptodome 3.23.0 license](https://github.com/Legrandin/pycryptodome/blob/v3.23.0/LICENSE.rst) |
+| `tblib`, `wrapt` | BSD-2-Clause | [tblib](https://pypi.org/project/tblib/) · [wrapt](https://pypi.org/project/wrapt/) |
+| `tiktoken` 0.12.0 and the cached `o200k_base` vocabulary | MIT for the tiktoken package. The cached vocabulary is the upstream data file referenced by tiktoken. | Copyright (c) 2022 OpenAI, Shantanu Jain. [tiktoken license](https://github.com/openai/tiktoken/blob/main/LICENSE) · [Vocabulary file](https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken) · [Cached file and checksum](orchestration_service/assets/tiktoken_cache/README.md) |
+
+## Container images
+
+The QA Agent application image includes Python and Debian runtime packages.
+Docker Compose also pulls three service images from their upstream repositories.
+Each image contains its own base system and package notices. [Application Dockerfile](deploy/docker/Dockerfile) · [Compose file](deploy/docker/compose.yaml)
+
+| Component | License | Source |
+| --- | --- | --- |
+| Python 3.12 | PSF-2.0 and historical and third-party notices | [Python licensing](https://docs.python.org/3.12/license.html) |
+| Debian packages, including nginx, `libpq5`, and `curl` | nginx is BSD-2-Clause. Debian records applicable notices per package in `/usr/share/doc/<package>/copyright`. | [nginx license](https://github.com/nginx/nginx/blob/master/LICENSE) · [Debian copyright format](https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/) |
+| PostgreSQL 15, `postgres:15-alpine` | PostgreSQL License | [PostgreSQL 15 copyright](https://github.com/postgres/postgres/blob/REL_15_0/COPYRIGHT) · [Container image](https://hub.docker.com/_/postgres) |
+| Redis 8, `redis:8-alpine` | Choice of RSALv2, SSPLv1, or AGPLv3 | [Redis 8 license](https://github.com/redis/redis/blob/8.0.0/LICENSE.txt) · [Container image](https://hub.docker.com/_/redis) |
+| Consul 1.22, `hashicorp/consul:1.22` | BUSL-1.1 with the additional use grant in its license | [Consul 1.22 license](https://github.com/hashicorp/consul/blob/v1.22.0/LICENSE) · [Container image](https://hub.docker.com/r/hashicorp/consul) |
+
+For a binary release, the final image digest and frontend output determine the
+complete inventory. Retain the Angular license extract, the vendored asset
+notices, Python distribution license files, and the OS package notices with the
+release. When repackaging an upstream image or vendored binary, follow its
+applicable notice and source-distribution terms.
+
+## tiktoken License Text
+
+MIT License
+
+Copyright (c) 2022 OpenAI, Shantanu Jain
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

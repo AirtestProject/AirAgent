@@ -1,0 +1,345 @@
+<div class="st-form">
+  <!-- 名称 -->
+  <div class="st-form__field">
+    <label class="st-form__label">名称 <span class="st-form__required">*</span></label>
+    <input nz-input [(ngModel)]="form.name" placeholder="如：每日 5 个英语单词" />
+  </div>
+
+  <!-- 提示词 -->
+  <div class="st-form__field">
+    <label class="st-form__label">提示词 <span class="st-form__required">*</span></label>
+    <div class="st-form__prompt-wrap">
+      <textarea nz-input [(ngModel)]="form.prompt" [nzAutosize]="{ minRows: 4, maxRows: 8 }"
+        placeholder="请输入任务提示词..."></textarea>
+
+      <!-- 工具栏 -->
+      <div class="st-form__toolbar">
+        <!-- 模型选择 -->
+        <div nz-dropdown nzTrigger="click" [nzDropdownMenu]="llmMenu" [(nzVisible)]="llmVisible">
+          <button type="button" class="st-form__toolbar-btn">
+            <i class="ph ph-robot"></i>
+            {{ selectedModelName }}
+            <i class="ph ph-caret-down st-form__toolbar-btn-caret"></i>
+          </button>
+        </div>
+        <nz-dropdown-menu #llmMenu>
+          <div class="st-tool-menu">
+            <div class="st-tool-menu__item" [class.st-tool-menu__item--active]="!form.model"
+              (click)="clearModel($event)">
+              Auto
+            </div>
+            <div *ngFor="let m of llmModels" class="st-tool-menu__item"
+              [class.st-tool-menu__item--active]="form.model === m.id" (click)="selectModel(m.id, $event)">
+              {{ m.name }}
+            </div>
+            <app-agno-empty-state *ngIf="!llmModels.length" text="暂无可用模型" inline></app-agno-empty-state>
+          </div>
+        </nz-dropdown-menu>
+
+        <!-- Skills -->
+        <div nz-dropdown nzTrigger="click" [nzDropdownMenu]="skillMenu" [(nzVisible)]="skillVisible">
+          <button type="button" class="st-form__toolbar-btn"
+            [class.st-form__toolbar-btn--active]="selectedSkillCount > 0">
+            <i class="ph ph-lightning"></i>
+            Skills
+            <span *ngIf="selectedSkillCount > 0" class="st-form__toolbar-badge">{{ selectedSkillCount }}</span>
+          </button>
+        </div>
+        <nz-dropdown-menu #skillMenu>
+          <div class="st-tool-menu st-tool-menu--searchable">
+            <div class="st-tool-menu__search">
+              <input nz-input nzSize="small" placeholder="搜索技能..." [ngModel]="skillSearch"
+                (ngModelChange)="onSkillSearch($event)" (click)="$event.stopPropagation()" />
+            </div>
+            <div class="st-tool-menu__list">
+              <div *ngFor="let skill of filteredSkills; trackBy: trackBySkillId" class="st-tool-menu__item"
+                (click)="toggleSkill(skill.skillId, $event)">
+                <span class="st-tool-menu__checkbox"
+                  [class.st-tool-menu__checkbox--checked]="skillCheckedMap[skill.skillId]">
+                  <i *ngIf="skillCheckedMap[skill.skillId]" class="ph ph-check"></i>
+                </span>
+                {{ skill.displayName || skill.skillName }}
+              </div>
+              <app-agno-empty-state *ngIf="!filteredSkills.length" text="暂无可用技能" inline></app-agno-empty-state>
+            </div>
+          </div>
+        </nz-dropdown-menu>
+
+        <!-- KB Docsets -->
+        <div nz-dropdown nzTrigger="click" [nzDropdownMenu]="docsetMenu" [(nzVisible)]="docsetVisible">
+          <button type="button" class="st-form__toolbar-btn"
+            [class.st-form__toolbar-btn--active]="selectedDocsetCount > 0">
+            <i class="ph ph-books"></i>
+            Docsets
+            <span *ngIf="selectedDocsetCount > 0" class="st-form__toolbar-badge">{{ selectedDocsetCount }}</span>
+          </button>
+        </div>
+        <nz-dropdown-menu #docsetMenu>
+          <div class="st-tool-menu st-tool-menu--searchable">
+            <div class="st-tool-menu__search">
+              <input nz-input nzSize="small" placeholder="搜索知识库..." [ngModel]="docsetSearch"
+                (ngModelChange)="onDocsetSearch($event)" (click)="$event.stopPropagation()" />
+            </div>
+            <div class="st-tool-menu__list">
+              <div *ngFor="let d of filteredDocsets; trackBy: trackByDocsetId" class="st-tool-menu__item"
+                (click)="toggleDocset(d, $event)">
+                <span class="st-tool-menu__checkbox"
+                  [class.st-tool-menu__checkbox--checked]="docsetCheckedMap[d.docsetId || d.docset_id]">
+                  <i *ngIf="docsetCheckedMap[d.docsetId || d.docset_id]" class="ph ph-check"></i>
+                </span>
+                {{ d.name }}
+              </div>
+              <app-agno-empty-state *ngIf="!filteredDocsets.length" text="暂无可用知识库" inline></app-agno-empty-state>
+            </div>
+          </div>
+        </nz-dropdown-menu>
+
+        <!-- Workers -->
+        <div nz-dropdown nzTrigger="click" [nzDropdownMenu]="workerMenu" [(nzVisible)]="workerVisible">
+          <button type="button" class="st-form__toolbar-btn"
+            [class.st-form__toolbar-btn--active]="selectedWorkerCount > 0">
+            <i class="ph ph-users"></i>
+            Workers
+            <span *ngIf="selectedWorkerCount > 0" class="st-form__toolbar-badge">{{ selectedWorkerCount }}</span>
+          </button>
+        </div>
+        <nz-dropdown-menu #workerMenu>
+          <div class="st-tool-menu st-tool-menu--searchable">
+            <div class="st-tool-menu__search">
+              <input nz-input nzSize="small" placeholder="搜索数字员工..." [ngModel]="workerSearch"
+                (ngModelChange)="onWorkerSearch($event)" (click)="$event.stopPropagation()" />
+            </div>
+            <div class="st-tool-menu__list">
+              <div *ngFor="let w of filteredWorkers; trackBy: trackByWorkerId" class="st-tool-menu__item"
+                (click)="toggleWorker(w, $event)">
+                <span class="st-tool-menu__checkbox" [class.st-tool-menu__checkbox--checked]="workerCheckedMap[w.name]">
+                  <i *ngIf="workerCheckedMap[w.name]" class="ph ph-check"></i>
+                </span>
+                <span class="st-tool-menu__item-name">{{ w.displayName || w.name }}</span>
+                <span class="st-tool-menu__item-meta" *ngIf="w.description">{{ w.description }}</span>
+              </div>
+              <app-agno-empty-state *ngIf="!filteredWorkers.length" text="暂无可用数字员工" inline></app-agno-empty-state>
+            </div>
+          </div>
+        </nz-dropdown-menu>
+
+        <!-- Worker groups -->
+        <div nz-dropdown nzTrigger="click" [nzDropdownMenu]="groupMenu" [(nzVisible)]="groupVisible">
+          <button type="button" class="st-form__toolbar-btn"
+            [class.st-form__toolbar-btn--active]="selectedGroupCount > 0">
+            <i class="ph ph-users-three"></i>
+            Worker groups
+            <span *ngIf="selectedGroupCount > 0" class="st-form__toolbar-badge">{{ selectedGroupCount }}</span>
+          </button>
+        </div>
+        <nz-dropdown-menu #groupMenu>
+          <div class="st-tool-menu st-tool-menu--searchable">
+            <div class="st-tool-menu__search">
+              <input nz-input nzSize="small" placeholder="搜索数字员工组..." [ngModel]="groupSearch"
+                (ngModelChange)="onGroupSearch($event)" (click)="$event.stopPropagation()" />
+            </div>
+            <div class="st-tool-menu__list">
+              <div *ngFor="let g of filteredGroups; trackBy: trackByTeamId" class="st-tool-menu__item"
+                (click)="toggleGroupOption(g, $event)">
+                <span class="st-tool-menu__checkbox" [class.st-tool-menu__checkbox--checked]="groupCheckedMap[g.teamId]">
+                  <i *ngIf="groupCheckedMap[g.teamId]" class="ph ph-check"></i>
+                </span>
+                <span class="st-tool-menu__item-name">{{ g.title }}</span>
+                <span class="st-tool-menu__item-meta" *ngIf="g.description">{{ g.description }}</span>
+              </div>
+              <app-agno-empty-state *ngIf="!filteredGroups.length" text="暂无可用数字员工组" inline></app-agno-empty-state>
+            </div>
+          </div>
+        </nz-dropdown-menu>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可见范围 -->
+  <div class="st-form__field">
+    <label class="st-form__label">可见范围</label>
+    <nz-radio-group [(ngModel)]="form.scope" class="st-form__scope-radio">
+      <label nz-radio nzValue="private">
+        <span class="st-form__scope-label">
+          <i class="ph ph-user"></i> 仅自己可见
+        </span>
+      </label>
+      <label nz-radio nzValue="project">
+        <span class="st-form__scope-label">
+          <i class="ph ph-users-three"></i> 全组可见</span>
+      </label>
+    </nz-radio-group>
+  </div>
+
+  <!-- 执行频率 -->
+  <div class="st-form__field">
+    <label class="st-form__label">执行频率</label>
+    <div class="st-form__freq-box">
+      <div class="st-form__tabs">
+        <button type="button" class="st-form__tab" [class.st-form__tab--active]="form.frequencyType === 'daily'"
+          (click)="form.frequencyType = 'daily'">每天</button>
+        <button type="button" class="st-form__tab" [class.st-form__tab--active]="form.frequencyType === 'interval'"
+          (click)="form.frequencyType = 'interval'">按间隔</button>
+        <button type="button" class="st-form__tab" [class.st-form__tab--active]="form.frequencyType === 'once'"
+          (click)="form.frequencyType = 'once'">单次</button>
+        <button *ngIf="canUseVersionDay" type="button" class="st-form__tab" [class.st-form__tab--active]="form.frequencyType === 'version_day'"
+          (click)="form.frequencyType = 'version_day'">版本日</button>
+      </div>
+
+      <!-- 每天 -->
+      <div *ngIf="form.frequencyType === 'daily'" class="st-form__freq-content">
+        <div class="st-form__time-picker" (click)="openTimePicker($event)">
+          <i class="ph ph-clock st-form__time-picker-icon"></i>
+          <input type="time" class="st-form__time-input" [(ngModel)]="form.execTime" />
+        </div>
+        <div class="st-form__weekdays">
+          <button *ngFor="let day of weekdayOptions" type="button" class="st-form__weekday-btn"
+            [class.st-form__weekday-btn--active]="weekdayCheckedMap[day.value]" (click)="toggleWeekday(day.value)">
+            {{ day.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 按间隔 -->
+      <div *ngIf="form.frequencyType === 'interval'" class="st-form__freq-content st-form__freq-content--inline">
+        <span class="st-form__freq-label">每</span>
+        <nz-input-number [(ngModel)]="form.intervalValue" [nzMin]="1" [nzStep]="1" style="width: 80px;">
+        </nz-input-number>
+        <nz-select [(ngModel)]="form.intervalUnit" style="width: 90px;">
+          <nz-option *ngFor="let u of intervalUnits" [nzValue]="u.value" [nzLabel]="u.label"></nz-option>
+        </nz-select>
+        <span class="st-form__freq-label">执行一次</span>
+      </div>
+
+      <!-- 单次 -->
+      <div *ngIf="form.frequencyType === 'once'" class="st-form__freq-content">
+        <input type="datetime-local" class="st-form__datetime-input" [(ngModel)]="form.execTime" />
+      </div>
+
+      <!-- 按版本日 -->
+      <div *ngIf="form.frequencyType === 'version_day'" class="st-form__freq-content">
+        <!-- 版本日字段 -->
+        <div class="st-vd-row">
+          <span class="st-vd-label">版本日字段</span>
+          <div class="st-vd-body">
+            <div class="st-vd-field-row">
+              <nz-select [(ngModel)]="form.versionDayFieldId" nzPlaceHolder="请选择版本日字段" nzAllowClear
+                [nzLoading]="versionDateFieldsLoading" (ngModelChange)="onVersionDayFieldChange($event)"
+                style="flex: 1; min-width: 0;">
+                <nz-option *ngFor="let f of versionDateFields; let i = index" [nzValue]="f.fieldKey"
+                  [nzLabel]="f.versionId < 0 ? f.versionName + (f.value ? ' · ' + f.value : '') : f.versionName">
+                </nz-option>
+              </nz-select>
+              <button type="button" class="st-vd-refresh-btn" nz-tooltip nzTooltipTitle="刷新候选集"
+                [disabled]="versionDateFieldsRefreshing" (click)="loadVersionDateFields(true)">
+                <i nz-icon nzType="reload" nzTheme="outline"
+                  [class.st-vd-refresh-btn--spinning]="versionDateFieldsRefreshing"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 触发时间 -->
+        <div class="st-vd-row">
+          <span class="st-vd-label">触发时间</span>
+          <div class="st-vd-body">
+            <div class="st-vd-triggers">
+              <div class="st-vd-trigger"
+                *ngFor="let trigger of form.versionDayTriggers; let i = index; trackBy: trackByVersionDayTriggerId">
+                <span class="st-vd-trigger__idx">{{ i + 1 }}.</span>
+                <nz-select [(ngModel)]="trigger.direction" (ngModelChange)="onVersionDayTriggerDirectionChange(trigger)"
+                  style="width: 110px; flex-shrink: 0;">
+                  <nz-option *ngFor="let opt of versionDayDirectionOptions" [nzValue]="opt.value"
+                    [nzLabel]="opt.label"></nz-option>
+                </nz-select>
+                <nz-input-number [(ngModel)]="trigger.days" [nzMin]="0" [nzMax]="90" [nzStep]="1"
+                  [nzDisabled]="trigger.direction === 'on'" (ngModelChange)="refreshVersionDayPreview()"
+                  style="width: 64px; flex-shrink: 0;">
+                </nz-input-number>
+                <span class="st-vd-trigger__unit">天 的</span>
+                <nz-time-picker [(ngModel)]="trigger.time" nzFormat="HH:mm" [nzAllowEmpty]="false"
+                  (ngModelChange)="refreshVersionDayPreview()" style="width: 108px; flex-shrink: 0;">
+                </nz-time-picker>
+                <button type="button" class="st-vd-trigger__del" [disabled]="form.versionDayTriggers.length <= 1"
+                  (click)="removeVersionDayTrigger(trigger.id)">
+                  <i nz-icon nzType="close" nzTheme="outline"></i>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="st-vd-add-btn" [disabled]="form.versionDayTriggers.length >= 5"
+              (click)="addVersionDayTrigger()">
+              <i nz-icon nzType="plus" nzTheme="outline"></i>
+              添加触发时间
+            </button>
+          </div>
+        </div>
+
+        <!-- 实时预览 -->
+        <div class="st-vd-row" *ngIf="versionDayPreviewLines.length > 0">
+          <span class="st-vd-label">预览</span>
+          <div class="st-vd-body">
+            <div class="st-vd-preview" [class.st-vd-preview--past]="versionDayHasAnyPast">
+              <div class="st-vd-preview__head">版本日 {{ versionDayPreviewDate }}</div>
+              <div class="st-vd-preview__lines">
+                <div class="st-vd-preview__line" *ngFor="let line of versionDayPreviewLines">
+                  <span class="st-vd-preview__offset">{{ line.label }}</span>
+                  <span class="st-vd-preview__when">{{ line.datetime }}</span>
+                  <span class="st-vd-preview__past-tip" *ngIf="line.isPast">本轮版本日已过，将在版本日更新后重新计算</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 生效日期区间 -->
+      <div class="st-form__date-field" *ngIf="form.frequencyType !== 'version_day'">
+        <label class="st-form__label">
+          生效日期区间
+          <span class="st-form__label-hint">（可选，留空表示始终生效）</span>
+        </label>
+        <nz-range-picker class="st-form__date-range" [(ngModel)]="dateRange" (ngModelChange)="onDateRangeChange($event)"
+          nzFormat="yyyy.MM.dd" nzSeparator="→" nzAllowClear [nzPlaceHolder]="['开始日期', '结束日期']">
+        </nz-range-picker>
+      </div>
+    </div>
+  </div>
+
+  <!-- 任务结果推送 -->
+  <div class="st-form__section" *ngIf="canNotifyResult">
+    <div class="st-form__section-title">任务结果推送</div>
+    <app-result-notify-config [groupName]="groupName" [(value)]="form.resultNotifyConfig">
+    </app-result-notify-config>
+  </div>
+
+  <!-- 任务超时提醒 -->
+  <div class="st-form__section">
+    <div class="st-form__section-title">任务超时提醒</div>
+    <app-task-notify-config [groupName]="groupName" [showModeSelector]="true" [(value)]="form.notifyConfig">
+    </app-task-notify-config>
+  </div>
+
+  <!-- 人工审核 -->
+  <div class="st-form__section">
+    <div class="st-form__section-title">人工介入（HITL）</div>
+    <div class="st-form__hitl-toggle">
+      <div class="st-form__hitl-toggle-info">
+        <span class="st-form__hitl-toggle-label">需要人工介入（HITL）
+          <span nz-icon nzType="question-circle" nzTheme="outline" class="st-form__hitl-toggle-help" nz-tooltip
+            [nzTooltipTitle]="'开启后，任务执行到关键节点会暂停并等待人工介入处理（HITL，Human In The Loop）；关闭后全程自动执行，适合流程非常确定的任务。未设置时按来源决定：' + imName + ' 任务默认关闭，其余默认开启。'"></span>
+        </span>
+        <span class="st-form__hitl-toggle-sub">{{ form.disableHitl ? '已关闭' : '已开启' }}</span>
+      </div>
+      <nz-switch [ngModel]="!form.disableHitl" (ngModelChange)="form.disableHitl = !$event"></nz-switch>
+    </div>
+  </div>
+
+
+  <!-- 底部操作 -->
+  <div class="st-form__footer">
+    <button type="button" nz-button (click)="cancelled.emit()">取消</button>
+    <button type="button" nz-button nzType="primary" [nzLoading]="saving" (click)="save()">
+      {{ task ? '保存' : '添加' }}
+    </button>
+  </div>
+</div>

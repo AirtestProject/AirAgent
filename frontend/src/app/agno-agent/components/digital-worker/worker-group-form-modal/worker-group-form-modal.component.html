@@ -1,0 +1,58 @@
+<!-- 数字员工组 新建/编辑 弹窗 -->
+<nz-modal [nzVisible]="visible" [nzTitle]="formMode === 'create' ? '新建数字员工组' : '编辑数字员工组'"
+  [nzOkText]="formMode === 'create' ? '创建' : '保存'" nzCancelText="取消" [nzOkLoading]="saving" nzWidth="560px"
+  nzClassName="wk-worker-modal wg-form-modal" [nzMaskClosable]="false" [nzKeyboard]="false" (nzOnCancel)="close()"
+  (nzOnOk)="save()" nzCentered>
+  <ng-container *nzModalContent>
+    <div class="wg-form">
+      <!-- 标题 -->
+      <div class="wg-form__field">
+        <label class="wg-form__label" for="wg-form-title">标题<span class="wg-form__required">*</span></label>
+        <input #titleInput id="wg-form-title" class="wg-form__control"
+          [class.wg-form__control--error]="errors.title" nz-input [maxlength]="titleMaxLength"
+          placeholder="如：需求评审组" [(ngModel)]="title" (ngModelChange)="onFieldChange()"
+          [attr.aria-invalid]="errors.title || null" aria-describedby="wg-form-title-error" />
+        <p class="wg-form__error" id="wg-form-title-error" *ngIf="errors.title">请填写标题</p>
+      </div>
+
+      <!-- 描述 -->
+      <div class="wg-form__field">
+        <label class="wg-form__label" for="wg-form-description">描述<span class="wg-form__optional">选填</span></label>
+        <textarea id="wg-form-description" class="wg-form__control" nz-input [maxlength]="descriptionMaxLength"
+          placeholder="简要说明这个员工组的用途" [nzAutosize]="{ minRows: 2, maxRows: 4 }"
+          [(ngModel)]="description" (ngModelChange)="onFieldChange()"></textarea>
+      </div>
+
+      <!-- 团队成员 -->
+      <div class="wg-form__field">
+        <label class="wg-form__label" for="wg-form-members">团队成员<span class="wg-form__required">*</span></label>
+        <nz-select #memberSelect="nzSelect" nzId="wg-form-members" class="wg-form__members" nzMode="multiple"
+          nzPlaceHolder="搜索并选择数字员工" [nzShowSearch]="true" [nzFilterOption]="filterMemberOption"
+          [nzLoading]="memberOptionsLoading" [nzOpen]="memberSelectOpen" [nzStatus]="errors.members ? 'error' : ''"
+          [nzNotFoundContent]="noResultTpl" [attr.aria-invalid]="errors.members || null"
+          aria-describedby="wg-form-members-error" (nzOnSearch)="onMemberSearch($event)"
+          (nzOpenChange)="onMemberOpenChange($event)" [(ngModel)]="memberIds" (ngModelChange)="onFieldChange()">
+          <nz-option *ngFor="let option of memberOptions; trackBy: trackByMemberId" [nzValue]="option.member.id"
+            [nzLabel]="option.member.displayName" nzCustomContent>
+            <div class="wg-member-option">
+              <img class="wg-member-option__avatar" [src]="option.avatarSrc" alt="" loading="lazy" decoding="async" />
+              <span class="wg-member-option__name">{{ option.member.displayName }}</span>
+              <span class="wg-member-option__category" *ngIf="option.member.categoryName">{{ option.member.categoryName
+                }}</span>
+            </div>
+          </nz-option>
+        </nz-select>
+        <ng-template #noResultTpl>
+          <app-agno-empty-state inline
+            [text]="searchTerm ? '未找到匹配的数字员工' : '当前项目组暂无数字员工'"></app-agno-empty-state>
+        </ng-template>
+        <p class="wg-form__error" id="wg-form-members-error" *ngIf="errors.members">请至少选择 1 名数字员工</p>
+        <p class="wg-form__hint" *ngIf="memberOptionsError">
+          <i class="ph ph-warning-circle" aria-hidden="true"></i>
+          <span>数字员工列表加载失败</span>
+          <button type="button" class="wg-form__retry" (click)="retryLoad()">重试</button>
+        </p>
+      </div>
+    </div>
+  </ng-container>
+</nz-modal>

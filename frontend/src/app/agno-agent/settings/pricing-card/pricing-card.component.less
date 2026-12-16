@@ -1,0 +1,111 @@
+:host {
+  display: block;
+}
+
+.pricing-card {
+  background: #f8f9fb;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 10px;
+  padding: 0 0 4px;
+  overflow: hidden;
+
+  &__header {
+    display: grid;
+    grid-template-columns: 1fr 1fr 32px;
+    gap: 0 8px;
+    padding: 10px 14px 6px;
+    background: #f0f2f5;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  &__col-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.4);
+    letter-spacing: 0.01em;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 32px;
+    gap: 0 8px;
+    align-items: center;
+    padding: 6px 14px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    &:last-of-type { border-bottom: none; }
+
+    &:hover .pricing-card__remove-btn {
+      opacity: 1;
+    }
+  }
+
+  &__input {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 7px;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.85);
+    background: #fff;
+    outline: 0;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+
+    &:focus {
+      border-color: #759FF7;
+      box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.15);
+    }
+
+    &--price {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: 12.5px;
+    }
+  }
+
+  &__remove-btn {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.3;
+    cursor: pointer;
+    border-radius: 6px;
+    color: rgba(0, 0, 0, 0.45);
+    transition: color 0.15s, opacity 0.15s, background 0.15s;
+    font-size: 18px;
+
+    &:hover:not(:disabled) {
+      color: #dc2626;
+      opacity: 1;
+      background: rgba(220, 38, 38, 0.06);
+    }
+
+    &:disabled {
+      opacity: 0.15;
+      cursor: not-allowed;
+    }
+  }
+
+  &__add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 14px 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 13px;
+    color: #759FF7;
+    cursor: pointer;
+    font-weight: 500;
+    transition: color 0.15s;
+
+    i { font-size: 17px; }
+
+    &:hover { color: #5a8bea; }
+  }
+}

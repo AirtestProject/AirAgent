@@ -1,0 +1,2346 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.agno-kbpilot-config {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--agent-font-body);
+}
+
+// ============================================================
+// 顶部标题区（沿用既有结构，调整文案到正式 UI）
+// ============================================================
+.agno-kbpilot-config__header-wrap {
+  flex: 0 0 auto;
+  padding: 0 24px 8px;
+  //border-bottom: 1px solid var(--agent-border-light, #f1f5f9);
+}
+
+.agno-kbpilot-config__header {
+  h3 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--agent-primary, #0f172a);
+    font-weight: 600;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: var(--agent-muted, #64748b);
+    font-size: 14px;
+  }
+}
+
+// ============================================================
+// 内容区
+// ============================================================
+.agno-kbpilot-config__content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ----- 空态：未选 group -----
+// ----- 整体加载失败 -----
+.agno-kbpilot-config__load-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--agent-destructive, #ef4444) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--agent-destructive, #ef4444) 32%, transparent);
+  color: var(--agent-destructive, #b91c1c);
+}
+
+.agno-kbpilot-config__load-error-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+}
+
+.agno-kbpilot-config__load-error-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 12.5px;
+    opacity: 0.85;
+    word-break: break-all;
+  }
+}
+
+.agno-kbpilot-config__load-error-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--agent-destructive, #ef4444) 40%, transparent);
+  background: var(--agent-bg, #ffffff);
+  color: var(--agent-destructive, #b91c1c);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background: color-mix(in srgb, var(--agent-destructive, #ef4444) 8%, transparent);
+    border-color: var(--agent-destructive, #ef4444);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-destructive, #ef4444) 32%, transparent);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// ============================================================
+// 顶部 stepper：3 步配置导航（__content 的上方兄弟节点，不需要 sticky）
+// ============================================================
+.agno-kbpilot-config__stepper {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 8px 16px;
+  background: var(--agent-bg, #ffffff);
+  border-bottom: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+}
+
+.agno-kbpilot-config__step {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--agent-font-body);
+  text-align: left;
+  transition:
+    background-color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover:not(.agno-kbpilot-config__step--active) {
+    background: color-mix(in srgb, var(--agent-accent, #629bfd) 5%, transparent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 28%, transparent);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+// 序号圆（inactive：灰底）
+.agno-kbpilot-config__step-index {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--agent-surface-subtle, #f4f4f4);
+  color: var(--agent-muted, #78716c);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 220ms;
+}
+
+// 文字块（标题 + 副标题，竖向堆叠）
+.agno-kbpilot-config__step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agno-kbpilot-config__step-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--agent-text-secondary, #57534e);
+  line-height: 1.3;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  transition:
+    color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    font-weight 0ms;
+}
+
+.agno-kbpilot-config__step-desc {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--agent-muted, #94a3b8);
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// active：accent-soft 蓝底圆角矩形，序号蓝圆，文字加深
+.agno-kbpilot-config__step--active {
+  background: var(--agent-accent-soft, rgba(63, 111, 255, 0.1));
+
+  &:hover {
+    background: color-mix(in srgb, var(--agent-accent, #629bfd) 13%, transparent);
+  }
+
+  .agno-kbpilot-config__step-index {
+    background: var(--agent-accent, #629bfd);
+    color: #ffffff;
+  }
+
+  .agno-kbpilot-config__step-name {
+    color: var(--agent-primary, #0f172a);
+    font-weight: 600;
+  }
+
+  .agno-kbpilot-config__step-desc {
+    color: var(--agent-text-secondary, #57534e);
+  }
+}
+
+// 连接符 › 字符
+.agno-kbpilot-config__step-connector {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  font-size: 20px;
+  font-weight: 300;
+  color: var(--agent-muted, #78716c);
+  line-height: 1;
+  user-select: none;
+}
+
+// 让分组 title 对齐 stepper 高度的偏移
+.agno-kbpilot-config__section-title {
+  scroll-margin-top: 20px;
+}
+
+// ============================================================
+// 分组标题行（知识来源 / 知识管理 等）
+// ============================================================
+.agno-kbpilot-config__section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
+.agno-kbpilot-config__section-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--agent-accent, #629bfd);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.agno-kbpilot-config__section-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--agent-primary, #0f172a);
+  letter-spacing: 0.2px;
+}
+
+.agno-kbpilot-config__section-desc {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--agent-muted, #78716c);
+}
+
+// ============================================================
+// 卡片
+// ============================================================
+.agno-kbpilot-config__card {
+  background: var(--agent-bg, #ffffff);
+  border-radius: 10px;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+  // 弥散柔光（design philosophy: glow, not hard shadow）
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.agno-kbpilot-config__card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+// 信源卡 head：title + 副文案纵向堆叠在左，switch 顶端右对齐
+.agno-kbpilot-config__card-head--source {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+
+  .agno-kbpilot-config__switch {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+}
+
+.agno-kbpilot-config__source-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+// 双开关行：用于一张卡里并列两个独立开关（如「知识库生成内容审核」+「个人知识推送审核」）
+.agno-kbpilot-config__switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: nowrap;
+
+  &+.agno-kbpilot-config__switch-row {
+    // 多行时上行留出呼吸空间，与 card-body gap 协同
+    margin-top: 4px;
+  }
+
+  .agno-kbpilot-config__switch {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+}
+
+.agno-kbpilot-config__switch-row-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+
+  .agno-kbpilot-config__switch-row-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--agent-primary, #0f172a);
+    letter-spacing: 0.2px;
+  }
+}
+
+.agno-kbpilot-config__card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--agent-primary, #0f172a);
+  letter-spacing: 0.2px;
+}
+
+.agno-kbpilot-config__divider {
+  width: 100%;
+  height: 0;
+  margin: 0;
+  outline: 1px rgba(0, 0, 0, 0.1) solid;
+}
+
+// ----- 状态徽标（pill） -----
+.agno-kbpilot-config__status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.2px;
+  background: var(--agent-surface-subtle, #f1f5f9);
+  color: var(--agent-muted, #64748b);
+  transition:
+    background-color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 200ms,
+    border-color 200ms;
+
+  &--connected {
+    background: color-mix(in srgb, var(--agent-success, #08a700) 10%, transparent);
+    border-color: var(--agent-success, #08a700);
+    color: var(--agent-success, #08a700);
+  }
+
+  // 信源「已联通」专用蓝色变体（与 git「已连接」绿色刻意区分）
+  &--linked {
+    background: color-mix(in srgb, var(--agent-positive, #1491cf) 10%, transparent);
+    border-color: var(--agent-positive, #1491cf);
+    color: var(--agent-positive, #1491cf);
+  }
+
+  &--loading {
+    background: color-mix(in srgb, var(--agent-warning, #f59e0b) 12%, transparent);
+    border-color: color-mix(in srgb, var(--agent-warning, #f59e0b) 60%, transparent);
+    color: var(--agent-warning, #b45309);
+  }
+
+  &--error {
+    background: color-mix(in srgb, var(--agent-destructive, #ef4444) 10%, transparent);
+    border-color: color-mix(in srgb, var(--agent-destructive, #ef4444) 60%, transparent);
+    color: var(--agent-destructive, #b91c1c);
+  }
+
+  &--disconnected,
+  &--idle {
+    background: var(--agent-surface-subtle, #f1f5f9);
+    border-color: var(--agent-border-light, rgba(0, 0, 0, 0.08));
+    color: var(--agent-muted, #64748b);
+  }
+}
+
+// ----- 卡片正文（字段堆叠） -----
+.agno-kbpilot-config__card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ----- Info 提示条（蓝底软色，圆角矩形） -----
+.agno-kbpilot-config__info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  background-color: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--agent-primary, #0f172a);
+  line-height: 1.5;
+}
+
+.agno-kbpilot-config__info-banner-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px; // 垂直微调与文字首行对齐
+  fill: none;
+  stroke: var(--agent-accent, #629bfd);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.agno-kbpilot-config__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: clamp(200px, 28%, 280px);
+
+  &--full {
+    width: 100%;
+  }
+
+  // 卡 3「知识审核」段：根目录字段是树形管理员表的入口，
+  // 给一档稍宽 + 底部呼吸，与下方 dir-table 拉开节奏。
+  &--in-review {
+    width: clamp(240px, 32%, 360px);
+    margin-bottom: 3px;
+  }
+}
+
+.agno-kbpilot-config__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  line-height: 1.4;
+  user-select: none;
+}
+
+.agno-kbpilot-config__required {
+  margin-left: 2px;
+  color: var(--agent-destructive, #ff0000);
+  font-weight: 500;
+}
+
+// ----- 输入框 -----
+.agno-kbpilot-config__input {
+  width: 100%;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+  background: var(--agent-bg, #ffffff);
+  color: var(--agent-primary, #000000);
+  font-size: 14px;
+  font-family: var(--agent-font-body);
+  line-height: 1.4;
+  box-sizing: border-box;
+  transition:
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &::placeholder {
+    color: var(--agent-muted, #94a3b8);
+    opacity: 0.85;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--agent-accent, #629bfd) 50%, var(--agent-border-light, #d1d5db));
+  }
+
+  // 焦点用 glow ring，不加粗边
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    border-color: var(--agent-accent, #629bfd);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 28%, transparent);
+  }
+
+  &:disabled {
+    background: var(--agent-surface-subtle, #f8fafc);
+    color: var(--agent-muted, #94a3b8);
+    cursor: not-allowed;
+    border-color: var(--agent-border-light, rgba(0, 0, 0, 0.06));
+  }
+}
+
+// ============================================================
+// 信源配置卡（知识库）
+// ============================================================
+
+// ----- 自定义开关（38×20，对应设计） -----
+.agno-kbpilot-config__switch {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  margin-left: auto; // 右对齐到 card-head 末端
+  flex: 0 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--agent-border, #d3d3d3);
+  cursor: pointer;
+  transition: background-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 32%, transparent);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &--on {
+    background: var(--agent-accent, #759ff7);
+  }
+}
+
+.agno-kbpilot-config__switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--agent-bg, #fcfcfc);
+  // 极轻微高光，与设计 #FCFCFC 一致
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition:
+    left 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agno-kbpilot-config__switch--on .agno-kbpilot-config__switch-knob {
+  left: 20px; // 38 - 16 - 2 = 20
+}
+
+.agno-kbpilot-config__switch:not(:disabled):active .agno-kbpilot-config__switch-knob {
+  // 触觉反馈：按下瞬间稍微压扁
+  transform: scale(0.92);
+}
+
+// ----- 信源副文案（"请前往知识库管理相关源数据"） -----
+.agno-kbpilot-config__source-desc {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  line-height: 1.5;
+}
+
+// 作用范围行：caption 层（12px / muted），比 source-desc 更轻，作为卡片 meta
+.agno-kbpilot-config__source-scope {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--agent-muted, #78716c);
+  line-height: 1.4;
+}
+
+.agno-kbpilot-config__source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--agent-accent, #629bfd);
+  text-decoration: none;
+  transition: color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    color: #3f6fff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+    border-radius: 2px;
+  }
+}
+
+.agno-kbpilot-config__source-link-icon {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+// ----- 展开内容（仅在 bmSyncEnabled 时显示） -----
+.agno-kbpilot-config__source-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  // 展开淡入（避免突兀切换）
+  animation: agno-kbpilot-config-fade-in 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes agno-kbpilot-config-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ----- 字段两列布局 -----
+.agno-kbpilot-config__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+// 环境字段（设计：210px 固定宽，下拉选择） / docset 字段（占剩余）
+.agno-kbpilot-config__field--env {
+  width: 210px;
+  flex: 0 0 210px;
+}
+
+.agno-kbpilot-config__field--docset {
+  flex: 1 1 320px;
+  width: auto;
+  min-width: 0;
+}
+
+// label 内联辅助说明（tertiary 层级，字号比 label 小一档）
+.agno-kbpilot-config__label-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--agent-muted, #78716c);
+}
+
+// ====== 即将上线卡片（占位：整体置灰，无展开体） ======
+.agno-kbpilot-config__card--soon {
+  opacity: 0.55;
+  pointer-events: none; // 整卡不可交互
+
+  // 开关强制 off 态（灰底 + 旋钮靠左）
+  .agno-kbpilot-config__switch {
+    background-color: var(--agent-border, #e5e5e5);
+    cursor: not-allowed;
+
+    .agno-kbpilot-config__switch-knob {
+      transform: translateX(0);
+    }
+  }
+}
+
+// "即将上线" 标签：inline pill，灰底灰字
+.agno-kbpilot-config__soon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--agent-muted, #78716c);
+  background-color: rgba(0, 0, 0, 0.07);
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+// ============================================================
+// nz-select 适配：让外观对齐自定义 input（38px 高 / 4px radius / glow focus）
+// 仅作用于本组件 cdk-overlay 之外的部分，下拉面板暂不动
+// ============================================================
+::ng-deep .agno-kbpilot-config__select.ant-select {
+  width: 100%;
+
+  .ant-select-selector {
+    height: 38px !important;
+    padding: 0 12px !important;
+    border-radius: 4px !important;
+    border-color: var(--agent-border-light, rgba(0, 0, 0, 0.1)) !important;
+    background: var(--agent-bg, #ffffff) !important;
+    transition:
+      border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .ant-select-selection-item,
+  .ant-select-selection-placeholder {
+    line-height: 36px !important; // 38 - 2 边框 = 36
+    font-size: 14px;
+    color: var(--agent-primary, #000000);
+  }
+
+  .ant-select-selection-placeholder {
+    color: var(--agent-muted, #94a3b8);
+  }
+
+  .ant-select-arrow {
+    color: var(--agent-muted, #6a7282);
+  }
+
+  &:hover:not(.ant-select-disabled) .ant-select-selector {
+    border-color: color-mix(in srgb, var(--agent-accent, #629bfd) 50%, var(--agent-border-light, #d1d5db)) !important;
+  }
+
+  &.ant-select-focused:not(.ant-select-disabled) .ant-select-selector,
+  &.ant-select-open:not(.ant-select-disabled) .ant-select-selector {
+    border-color: var(--agent-accent, #629bfd) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 28%, transparent) !important;
+  }
+
+  &.ant-select-disabled .ant-select-selector {
+    background: var(--agent-surface-subtle, #f8fafc) !important;
+    color: var(--agent-muted, #94a3b8);
+  }
+}
+
+// ============================================================
+// 知识审核配置卡（Knowledge Review）
+// ============================================================
+
+// ----- 审核流向图（个人知识库 → 预收录文件夹 → 组知识库） -----
+// 设计语言：Digital Workers 面——compact geometry（8/10px）、border for grouping、
+// 状态语义色（蓝 accent / 黄 warning 虚线 / 绿 positive）。文字用点缀色×深主色混合，
+// 保证浅底 ≥4.5:1。字号对齐 design language 的 --label（11px）层，杜绝低于 11px 的可读文字。
+.agno-kbpilot-config__flow-diagram {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 16px 20px;
+  background: var(--agent-bg-secondary, #f5f5f5);
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+  border-radius: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.agno-kbpilot-config__flow-node {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.agno-kbpilot-config__flow-node-box {
+  border-radius: 8px;
+  border: 1.5px solid var(--agent-border, #e5e5e5);
+  padding: 8px 14px;
+  text-align: center;
+  min-width: 76px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--agent-bg, #ffffff);
+  color: var(--agent-text-secondary, #57534e);
+
+  // 个人知识库：蓝（accent / digital-workers 主点缀色）
+  &--personal {
+    background: color-mix(in srgb, var(--agent-accent, #629bfd) 14%, transparent);
+    border-color: var(--agent-accent, #629bfd);
+    color: color-mix(in srgb, var(--agent-accent, #629bfd) 50%, var(--agent-primary, #0f172a));
+  }
+
+  // 预收录文件夹：黄（warning，虚线表“暂存 / 待审”）
+  &--pending {
+    background: color-mix(in srgb, var(--agent-warning, #f59e0b) 14%, transparent);
+    border-color: var(--agent-warning, #f59e0b);
+    border-style: dashed;
+    color: color-mix(in srgb, var(--agent-warning, #f59e0b) 48%, var(--agent-primary, #0f172a));
+  }
+
+  // 组知识库：绿（positive）
+  &--group {
+    background: color-mix(in srgb, var(--agent-positive, #16a34a) 14%, transparent);
+    border-color: var(--agent-positive, #16a34a);
+    color: color-mix(in srgb, var(--agent-positive, #16a34a) 45%, var(--agent-primary, #0f172a));
+  }
+}
+
+.agno-kbpilot-config__flow-node-sub {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  color: var(--agent-muted, #78716c);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.agno-kbpilot-config__flow-conn {
+  flex: 1 1 0;
+  min-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  // 把箭头上抬到节点 box 视觉中线，标签下移对齐 box-sub
+  // padding-bottom: 24px;
+}
+
+.agno-kbpilot-config__flow-arrow {
+  width: 90%;
+  display: flex;
+  align-items: center;
+}
+
+// 箭头线：border×muted 混合，比 --agent-border 更可见，避免在 #f5f5f5 底上消失
+.agno-kbpilot-config__flow-arrow-line {
+  flex: 1;
+  height: 2px;
+  background: color-mix(in srgb, var(--agent-border, #e5e5e5) 45%, var(--agent-muted, #78716c));
+}
+
+.agno-kbpilot-config__flow-arrow-head {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid color-mix(in srgb, var(--agent-border, #e5e5e5) 45%, var(--agent-muted, #78716c));
+  flex-shrink: 0;
+}
+
+// 开关标签：默认灰（off），开启变蓝（on）——绑定两个审核开关状态，色变 220ms
+.agno-kbpilot-config__flow-switch-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 5px;
+  border-radius: 10px;
+  border: 1px solid var(--agent-border, #e5e5e5);
+  background: var(--agent-bg, #ffffff);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--agent-muted, #78716c);
+  white-space: nowrap;
+  transition:
+    border-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 220ms;
+
+  &--on {
+    border-color: var(--agent-accent, #629bfd);
+    background: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+    color: color-mix(in srgb, var(--agent-accent, #629bfd) 52%, var(--agent-primary, #0f172a));
+  }
+}
+
+.agno-kbpilot-config__flow-switch-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--agent-border, #e5e5e5);
+  color: var(--agent-text-secondary, #57534e);
+  font-size: 9px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition:
+    background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 220ms;
+}
+
+.agno-kbpilot-config__flow-switch-tag--on .agno-kbpilot-config__flow-switch-num {
+  background: var(--agent-accent, #629bfd);
+  color: #ffffff;
+}
+
+// ----- 子段：sub-label + sub-desc -----
+.agno-kbpilot-config__sub-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// sub-section 小标题：与 switch-row-title 同款排版（14px/500/primary）+ 副文案
+.agno-kbpilot-config__sub-section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agno-kbpilot-config__sub-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--agent-primary, #0f172a);
+  letter-spacing: 0.2px;
+}
+
+// sub-section 脚注：12px muted，用于 "* ..." 形式的补充说明
+.agno-kbpilot-config__sub-section-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--agent-muted, #78716c);
+  line-height: 1.5;
+}
+
+.agno-kbpilot-config__sub-label {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  line-height: 1.4;
+}
+
+.agno-kbpilot-config__sub-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-primary, #000000);
+  line-height: 1.5;
+}
+
+// ----- 目录管理员表 -----
+.agno-kbpilot-config__dir-table {
+  border-radius: 6px;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.agno-kbpilot-config__dir-thead {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  height: 42px;
+  padding: 0 22px;
+  background: var(--agent-surface-subtle, #fbfbfb);
+  border-bottom: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+}
+
+.agno-kbpilot-config__dir-th {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+}
+
+.agno-kbpilot-config__dir-th--admins {
+  text-align: right;
+}
+
+.agno-kbpilot-config__dir-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 42px;
+  padding: 6px 22px;
+  border-bottom: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+  transition: background-color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--agent-accent, #629bfd) 4%, transparent);
+  }
+
+  // 子行：左侧加缩进列（树形线占位）
+  &--child {
+    grid-template-columns: 44px 1fr auto;
+    padding-left: 0;
+    background: var(--agent-bg, #ffffff);
+  }
+}
+
+// 树形线缩进（伪元素绘制竖线 + 横线）
+.agno-kbpilot-config__dir-indent {
+  width: 44px;
+  align-self: stretch;
+  flex-shrink: 0;
+  position: relative;
+
+  // 竖线：从顶部到行中心
+  &::before {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 0;
+    bottom: 50%;
+    width: 1px;
+    background: var(--agent-border, rgba(0, 0, 0, 0.15));
+  }
+
+  // 横线：从竖线到右侧
+  &::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    width: 16px;
+    height: 1px;
+    background: var(--agent-border, rgba(0, 0, 0, 0.15));
+  }
+}
+
+// 最后一个子行：竖线不延伸到行底部（到中心即止）
+.agno-kbpilot-config__dir-row--last .agno-kbpilot-config__dir-indent::before {
+  bottom: 50%;
+}
+
+.agno-kbpilot-config__dir-cell--name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+// 黄色文件夹图标（设计：暖黄 #FFCA28，无对应 token，硬编 + 注释说明）
+.agno-kbpilot-config__dir-folder-icon {
+  font-size: 18px;
+  color: #ffca28;
+  flex: 0 0 auto;
+  line-height: 1;
+
+  // 子行图标稍小，颜色稍淡以体现层级
+  &--sub {
+    font-size: 15px;
+    color: color-mix(in srgb, #ffca28 70%, #888);
+  }
+}
+
+.agno-kbpilot-config__dir-name {
+  font-size: 14px;
+  color: var(--agent-primary, #000000);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+
+  // 子行名称用 secondary 色 + 稍小字号
+  &--sub {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  }
+}
+
+.agno-kbpilot-config__dir-cell--admins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  position: relative;
+}
+
+// 行内错误（删除失败时的内联红字）
+.agno-kbpilot-config__dir-row-error {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--agent-destructive, #b91c1c);
+}
+
+// 表为空 placeholder
+.agno-kbpilot-config__dir-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--agent-muted, #94a3b8);
+  text-align: center;
+
+  [nz-icon] {
+    font-size: 28px;
+    opacity: 0.7;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+.agno-kbpilot-config__dir-empty-hint {
+  font-size: 12.5px;
+  opacity: 0.85;
+  max-width: 420px;
+  line-height: 1.5;
+}
+
+// ============================================================
+// 管理员 chip（::ng-deep — 既用于行内，也用于 modal 内）
+// ============================================================
+::ng-deep .agno-kbpilot-config__admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--agent-accent-soft, #ebf3ff);
+  color: var(--agent-accent, #6e93ff);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: var(--agent-font-body);
+  flex: 0 0 auto;
+  transition: opacity 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+::ng-deep .agno-kbpilot-config__admin-chip-name {
+  line-height: 1.2;
+  user-select: none;
+}
+
+::ng-deep .agno-kbpilot-config__admin-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--agent-accent, #6e93ff) 22%, transparent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #6e93ff) 32%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+::ng-deep .agno-kbpilot-config__admin-chip-x {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+// ============================================================
+// 添加按钮（管理员 / Im 群 共用样式）
+// ============================================================
+.agno-kbpilot-config__add-admin-btn,
+.agno-kbpilot-config__add-group-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+  background: transparent;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  font-size: 14px;
+  font-family: var(--agent-font-body);
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--agent-accent, #629bfd) 5%, transparent);
+    border-color: color-mix(in srgb, var(--agent-accent, #629bfd) 35%, var(--agent-border-light, #e2e8f0));
+    color: var(--agent-primary, #0f172a);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 28%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.agno-kbpilot-config__add-admin-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+// ============================================================
+// 管理员编辑器 modal（投到 cdk-overlay，需 ::ng-deep）
+// ============================================================
+::ng-deep .agno-kbpilot-admin-modal {
+  .ant-modal-content {
+    border-radius: 12px;
+    // overflow: hidden;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.18);
+  }
+
+  .ant-modal-body {
+    padding: 0;
+  }
+}
+
+::ng-deep .agno-kbpilot-admin-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 35px;
+  font-family: var(--agent-font-body);
+}
+
+::ng-deep .agno-kbpilot-admin-modal__path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--agent-surface-subtle, #f8fafc);
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.06));
+  font-size: 13px;
+  min-width: 0;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__path-label {
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  flex: 0 0 auto;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__path-val {
+  font-family: var(--agent-font-mono, ui-monospace, Menlo, monospace);
+  color: var(--agent-primary, #0f172a);
+  font-size: 12.5px;
+  word-break: break-all;
+  background: transparent;
+  padding: 0;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__section-head {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--agent-primary, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__count {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  background: var(--agent-surface-subtle, #f1f5f9);
+  color: var(--agent-muted, #64748b);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__search {
+  position: relative;
+  display: flex;
+
+  .agno-kbpilot-admin-modal__search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    // 给左侧 icon 让位（icon 14px + 14px padding 起 + 8px gap ≈ 38px）
+    padding-left: 38px;
+  }
+}
+
+// 输入框内左侧的搜索/loading 图标（绝对定位，不破坏输入交互区）
+::ng-deep .agno-kbpilot-admin-modal__search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--agent-muted, #94a3b8);
+  pointer-events: none;
+  // loading 图标用 ng-zorro 自带 spin；search → loading 切换瞬时即可，无需额外动画
+}
+
+::ng-deep .agno-kbpilot-admin-modal__search-btn {
+  // 已下线：搜索按钮替换为「输入即搜（防抖 280ms）」+ 输入框内嵌 search/loading 图标。
+  // 类名暂留以兼容外部历史模板引用，但样式置空，不再渲染。
+  display: none;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+  border-radius: 10px;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background: color-mix(in srgb, var(--agent-accent, #629bfd) 6%, transparent);
+  }
+}
+
+::ng-deep .agno-kbpilot-admin-modal__result-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__result-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--agent-primary, #0f172a);
+}
+
+::ng-deep .agno-kbpilot-admin-modal__result-meta {
+  font-size: 12.5px;
+  color: var(--agent-muted, #64748b);
+  word-break: break-all;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__result-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--agent-accent, #629bfd);
+  font-size: 12.5px;
+  flex: 0 0 auto;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__no-result {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--agent-muted, #94a3b8);
+}
+
+::ng-deep .agno-kbpilot-admin-modal__error {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--agent-destructive, #b91c1c);
+}
+
+::ng-deep .agno-kbpilot-admin-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+::ng-deep .agno-kbpilot-admin-modal__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: var(--agent-font-body);
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 28%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &--cancel {
+    background: var(--agent-bg, #ffffff);
+    border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+    color: var(--agent-primary, #0f172a);
+
+    &:hover:not(:disabled) {
+      background: var(--agent-surface-subtle, #f8fafc);
+      border-color: color-mix(in srgb, var(--agent-primary, #0f172a) 20%, var(--agent-border-light, #e2e8f0));
+    }
+  }
+
+  &--primary {
+    background: var(--agent-primary, #0f172a);
+    border: 1px solid var(--agent-primary, #0f172a);
+    color: var(--agent-bg, #ffffff);
+
+    &:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+  }
+}
+
+// ============================================================
+// Im 通知群列表
+// ============================================================
+.agno-kbpilot-config__im-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.agno-kbpilot-config__im-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  line-height: 1.5;
+}
+
+.agno-kbpilot-config__im-hint-icon {
+  font-size: 16px;
+  color: var(--agent-muted, #94a3b8);
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+.agno-kbpilot-config__im-error {
+  margin: 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--agent-destructive, #b91c1c);
+}
+
+// ============================================================
+// Im 群通知卡片 — 字段提示 + 通知预览
+// ============================================================
+
+// 字段下方提示文字
+.agno-kbpilot-config__field-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--agent-muted, #94a3b8);
+  line-height: 1.5;
+}
+
+// 预览区外层
+.agno-kbpilot-config__im-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+// 预览标签
+.agno-kbpilot-config__im-preview-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--agent-primary, #0f172a);
+}
+
+// 预览卡
+.agno-kbpilot-config__im-preview-card {
+  border-radius: 8px;
+  border: 1px solid var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+  background: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// 预览卡 header 行
+.agno-kbpilot-config__im-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// info svg 图标
+.agno-kbpilot-config__im-preview-info-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--agent-accent, #629bfd);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// emoji 工具图标
+.agno-kbpilot-config__im-preview-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+// 预览标题
+.agno-kbpilot-config__im-preview-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--agent-primary, #0f172a);
+}
+
+// 预览列表
+.agno-kbpilot-config__im-preview-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  line-height: 1.6;
+}
+
+// 预览中的链接样式
+.agno-kbpilot-config__im-preview-link {
+  color: var(--agent-accent, #629bfd);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+// ============================================================
+// 字段必填校验错误提示
+// ============================================================
+
+// 字段下方红色小字（保存前校验失败时展示）
+.agno-kbpilot-config__field-error-msg {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--agent-destructive, #dc2626);
+  line-height: 1.4;
+}
+
+// input 红框错误态
+.agno-kbpilot-config__input--error {
+  border-color: var(--agent-destructive, #dc2626) !important;
+
+  &:focus,
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18) !important;
+  }
+}
+
+// nz-select 错误态（通过父级 class 覆盖 ant-select-selector 边框）
+.agno-kbpilot-config__field--error-active {
+  ::ng-deep .ant-select-selector {
+    border-color: var(--agent-destructive, #dc2626) !important;
+  }
+}
+
+// ============================================================
+// 字段错误（dropdown 加载失败时的小红字提示）
+// ============================================================
+.agno-kbpilot-config__field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--agent-destructive, #b91c1c);
+}
+
+// ============================================================
+// 目录管理员表 · loading / error 行
+// ============================================================
+.agno-kbpilot-config__dir-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  font-size: 13.5px;
+  color: var(--agent-muted, #94a3b8);
+
+  [nz-icon] {
+    font-size: 16px;
+  }
+}
+
+.agno-kbpilot-config__dir-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  background: color-mix(in srgb, var(--agent-destructive, #ef4444) 6%, transparent);
+  color: var(--agent-destructive, #b91c1c);
+  font-size: 13px;
+
+  [nz-icon] {
+    flex: 0 0 auto;
+    font-size: 16px;
+  }
+}
+
+.agno-kbpilot-config__dir-error-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-all;
+}
+
+.agno-kbpilot-config__dir-error-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--agent-destructive, #ef4444) 40%, transparent);
+  background: var(--agent-bg, #ffffff);
+  color: var(--agent-destructive, #b91c1c);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-family: var(--agent-font-body);
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--agent-destructive, #ef4444) 8%, transparent);
+    border-color: var(--agent-destructive, #ef4444);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-destructive, #ef4444) 28%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+// ============================================================
+// 知识库更新方式 · option-card 多选卡片
+// ============================================================
+
+.agno-kbpilot-config__option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+// 整张可点的选项卡（label 包裹 hidden checkbox + 视觉层）
+.agno-kbpilot-config__option-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px;
+  background: var(--agent-bg, #ffffff);
+  border-radius: 10px;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.1));
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--agent-accent, #759ff7) 35%, var(--agent-border-light, #e2e8f0));
+    background: color-mix(in srgb, var(--agent-accent, #759ff7) 3%, transparent);
+  }
+
+  &--checked {
+    background: color-mix(in srgb, var(--agent-accent, #759ff7) 8%, transparent);
+    border-color: var(--agent-accent, #759ff7);
+
+    &:hover {
+      background: color-mix(in srgb, var(--agent-accent, #759ff7) 11%, transparent);
+    }
+  }
+}
+
+// 视觉隐藏 native checkbox（保留 a11y / 键盘导航 / label 自动 toggle）
+.agno-kbpilot-config__option-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+
+  // 当 native checkbox 获焦时，给 option-card 加焦点环
+  &:focus-visible+.agno-kbpilot-config__option-check {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #759ff7) 32%, transparent);
+  }
+}
+
+// 自绘 check 框（16×16）
+.agno-kbpilot-config__option-check {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--agent-bg, #ffffff);
+  border: 1.5px solid var(--agent-border, #d1d5db);
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  svg {
+    width: 11px;
+    height: 11px;
+    fill: none;
+    stroke: transparent;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+.agno-kbpilot-config__option-card--checked .agno-kbpilot-config__option-check {
+  background: var(--agent-accent, #759ff7);
+  border-color: var(--agent-accent, #759ff7);
+
+  svg {
+    stroke: #ffffff;
+  }
+}
+
+// 选项正文（标题 + 描述 + 子表单）
+.agno-kbpilot-config__option-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agno-kbpilot-config__option-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--agent-primary, #000000);
+  line-height: 1.4;
+}
+
+.agno-kbpilot-config__option-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  line-height: 1.6;
+}
+
+// 子表单（仅 checked 时显示，淡入避免突兀）
+.agno-kbpilot-config__option-form {
+  margin-top: 12px;
+  padding: 18px;
+  background: var(--agent-bg, #ffffff);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  cursor: default;
+  animation: agno-kbpilot-config-fade-in 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agno-kbpilot-config__option-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.agno-kbpilot-config__field--cron {
+  width: 210px;
+  flex: 0 0 210px;
+}
+
+// 调度提示（暖色 banner）
+.agno-kbpilot-config__option-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 7px 14px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--agent-warning, #ffa321) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--agent-warning, #ffa321) 24%, transparent);
+  color: var(--agent-warning, #ffa321);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.agno-kbpilot-config__option-warning-icon {
+  font-size: 16px;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+// ============================================================
+// 目录管理员表 · 面包屑（嵌入 thead）+ 滚动壳 + 下钻按钮 + 子目录缩进
+// （hierarchical drill-down: 根 → 子目录 → 孙目录…）
+// ============================================================
+
+// ----- thead 名称列（无面包屑变体已下线 — 树形展开/折叠取代了路径导航） -----
+
+// ----- 滚动壳：固定高度，超出滚动；loading/error/rows/empty 都在容器内 -----
+.agno-kbpilot-config__dir-body {
+  position: relative;
+  // 文件可能很多 — 不再随行数无限拉长，超出后滚动
+  max-height: 360px;
+  overflow-y: auto;
+  // 设计语言：scrollbar 极细，悬浮，不抢戏
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.25);
+  }
+}
+
+// ----- 子目录缩进改由模板内联 [style.padding-left.px]="row.depth * 20 + 8" 控制 -----
+// （树形展开后任意深度都要按层级缩进，不再硬编码 24px）
+
+// folder 图标 loading 态：覆盖默认黄色，让 spinner 用 muted 灰
+.agno-kbpilot-config__dir-folder-icon--loading {
+  color: var(--agent-muted, #94a3b8);
+}
+
+// ----- 目录名容器（单层模式，不可点击） -----
+.agno-kbpilot-config__dir-name-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  color: var(--agent-primary, #000000);
+  font-size: 14px;
+  font-family: var(--agent-font-body);
+  min-width: 0;
+  max-width: 100%;
+}
+
+// ----- 默认合成目录说明图标（? badge） -----
+.agno-kbpilot-config__dir-default-hint {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  cursor: default;
+}
+
+.agno-kbpilot-config__dir-default-hint-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--agent-muted, #94a3b8);
+  stroke-width: 1.5;
+  color: var(--agent-muted, #94a3b8);
+  transition:
+    stroke 160ms ease,
+    color 160ms ease;
+
+  text {
+    fill: var(--agent-muted, #94a3b8);
+    stroke: none;
+  }
+
+  .agno-kbpilot-config__dir-default-hint:hover & {
+    stroke: var(--agent-accent, #629bfd);
+
+    text {
+      fill: var(--agent-accent, #629bfd);
+    }
+  }
+}
+
+// 树形 chevron：折叠时朝右，展开时旋转 90° 朝下；常驻不淡出（树形 UI 标准约定）
+.agno-kbpilot-config__dir-name-chevron {
+  font-size: 10px;
+  color: var(--agent-muted, #94a3b8);
+  flex: 0 0 auto;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition:
+    transform 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agno-kbpilot-config__dir-name-chevron--open {
+  transform: rotate(90deg);
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+}
+
+// 行内 children 加载错误的「重试」内联按钮
+.agno-kbpilot-config__dir-row-retry {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  margin-left: 6px;
+  border: 1px solid color-mix(in srgb, var(--agent-destructive, #ef4444) 40%, transparent);
+  border-radius: 999px;
+  background: var(--agent-bg, #ffffff);
+  color: var(--agent-destructive, #b91c1c);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-family: var(--agent-font-body);
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background: color-mix(in srgb, var(--agent-destructive, #ef4444) 6%, transparent);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// ============================================================
+// 全局保存条 · 常驻底部 flex sibling（在 __content 之外，不参与滚动）
+// dirty 时左侧 hint 淡入 + 按钮可点；clean 时 hint 切换为「全部修改已保存」+ 双按钮 disable
+// ============================================================
+.agno-kbpilot-config__save-bar {
+  // 作为 .agno-kbpilot-config（flex column）的最后一个 sibling，不被压缩、不被滚动
+  flex: 0 0 auto;
+  padding: 12px 24px;
+  background: var(--agent-bg, #ffffff);
+  border-top: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  // 软质蓝灰光晕（设计语言：no hard shadow，spread 大、低不透明度）
+  box-shadow:
+    0 -1px 0 rgba(0, 0, 0, 0.02),
+    0 -10px 32px rgba(99, 155, 253, 0.08);
+}
+
+@keyframes agno-kbpilot-config-save-bar-hint-in {
+  from {
+    transform: translateY(-2px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+// ============================================================
+// 同步周期卡片
+// ============================================================
+
+// 执行时间行
+.agno-kbpilot-config__sync-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.agno-kbpilot-config__sync-freq-label,
+.agno-kbpilot-config__sync-once-label {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--agent-text-secondary, #57534e);
+  white-space: nowrap;
+}
+
+.agno-kbpilot-config__sync-time-picker {
+  height: 38px;
+  width: 115px;
+
+  ::ng-deep .ant-picker {
+    width: 100%;
+    height: 100%;
+    padding: 0 12px;
+    font-size: 14px;
+    border: 1px solid var(--agent-border, #e5e5e5);
+    border-radius: 8px;
+  }
+
+  ::ng-deep .ant-picker-input {
+    color: var(--agent-primary, #0f172a);
+    font-family: var(--agent-font-body);
+  }
+
+  ::ng-deep .ant-picker-input::placeholder {
+    color: var(--agent-muted, #94a3b8);
+  }
+
+  ::ng-deep .ant-picker:hover:not(.ant-picker-disabled) {
+    border-color: color-mix(in srgb, var(--agent-accent, #629bfd) 50%, var(--agent-border-light, #d1d5db));
+  }
+
+  ::ng-deep .ant-picker-focused {
+    border-color: var(--agent-accent, #629bfd);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 28%, transparent);
+  }
+}
+
+.agno-kbpilot-config__sync-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--agent-muted, #78716c);
+  line-height: 1.5;
+}
+
+.agno-kbpilot-config__save-bar-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+  font-size: 13.5px;
+  font-family: var(--agent-font-body);
+  letter-spacing: 0.2px;
+  // 切换 dirty/clean 时轻量淡入，避免突兀
+  animation: agno-kbpilot-config-save-bar-hint-in 180ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  [nz-icon] {
+    color: var(--agent-warning, #ffa321);
+    font-size: 16px;
+    flex: 0 0 auto;
+  }
+
+  // 干净状态：温和的「已保存」提示（success 绿 icon + muted 文案，不抢戏）
+  &--clean {
+    color: var(--agent-muted, #94a3b8);
+
+    [nz-icon] {
+      color: var(--agent-success, #22c55e);
+    }
+  }
+}
+
+.agno-kbpilot-config__save-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+// pill 按钮：34px 高 / 18px 横 padding / 999px radius
+//
+// 注意：全局 `agno-agent-theme.css` 有裸 `button { background: none }` reset，
+// 在某些 specificity 边界场景会反扑回来把 hover 背景重置为透明。
+// 解法：用 `:host` 包裹（Angular emulated encapsulation 下额外一层 host 属性
+// 选择器，specificity (0,1,1) 稳赢全局裸 `button` (0,0,1)），并把所有
+// background/border 都显式声明，避免靠未明确的 cascade 状态。
+:host .agno-kbpilot-config__save-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: var(--agent-font-body);
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 100ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-accent, #629bfd) 32%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  [nz-icon] {
+    font-size: 14px;
+    flex: 0 0 auto;
+  }
+
+  // 次要：透明底 + 灰边 ghost
+  &.agno-kbpilot-config__save-bar-btn--ghost {
+    background: transparent;
+    border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.12));
+    color: var(--agent-text-secondary, rgba(0, 0, 0, 0.6));
+
+    &:hover:not(:disabled) {
+      border-color: var(--agent-border, rgba(0, 0, 0, 0.2));
+      color: var(--agent-primary, #0f172a);
+      background: var(--agent-surface-subtle, #f1f5f9);
+    }
+  }
+
+  // 主要：近黑填充 pill（设计语言：primary = near-black on pill）
+  // hover 不用 --agent-primary-accent（项目当前值 #fafaf9 接近白色，会变白）；
+  // 改用 color-mix 在 primary 上叠 14% 白，得到柔和「primary 上浮」效果，且与 token 无关。
+  &.agno-kbpilot-config__save-bar-btn--primary {
+    background: var(--agent-primary, #0f172a);
+    border: 1px solid var(--agent-primary, #0f172a);
+    color: var(--agent-bg, #ffffff);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--agent-primary, #0f172a) 86%, #ffffff);
+      border-color: color-mix(in srgb, var(--agent-primary, #0f172a) 86%, #ffffff);
+    }
+  }
+}
+
+// ── 知识发布：双仓库行布局 ──────────────────────────────────────────────────────
+
+.agno-kbpilot-config__repo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--agent-accent, #629bfd);
+    flex-shrink: 0;
+  }
+}
+
+.agno-kbpilot-config__repo-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--agent-primary, #0f172a);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.agno-kbpilot-config__repo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  height: 18px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  // accent-soft-08 背景 + accent 文字 — 与项目 token 语义对齐
+  background: var(--agent-accent-soft, rgba(63, 111, 255, 0.08));
+  color: var(--agent-accent, #629bfd);
+  border: 1px solid var(--agent-accent-soft, rgba(63, 111, 255, 0.15));
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.agno-kbpilot-config__repo-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+.agno-kbpilot-config__repo-desc {
+  font-size: 12px;
+  color: var(--agent-muted, rgba(0, 0, 0, 0.38));
+  line-height: 1.5;
+}
+
+.agno-kbpilot-config__fields-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+// 地址列：撑满剩余空间
+.agno-kbpilot-config__field--addr {
+  flex: 1;
+  min-width: 0;
+  width: auto; // 覆盖 __field 默认的 clamp 宽度
+}
+
+// 分支列：固定宽
+.agno-kbpilot-config__field--branch {
+  flex: 0 0 120px;
+  width: auto; // 覆盖 __field 默认的 clamp 宽度
+}
+
+// flush 变体：去掉 card-body 内圆角，作为卡片底部整行提示条
+// 与卡片边缘齐平，仅保留顶部分割线，padding 与卡片内边距对齐
+.agno-kbpilot-config__info-banner--flush {
+  border-radius: 0;
+  border-top: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.06));
+  padding-left: 20px;
+  padding-right: 20px;
+}

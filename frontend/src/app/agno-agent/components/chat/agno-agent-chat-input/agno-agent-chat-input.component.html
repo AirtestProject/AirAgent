@@ -1,0 +1,65 @@
+<div class="flex items-end w-full gap-2 agno-input" [class.agno-input--blank]="isBlankState">
+  <div class="agno-input__editor-container agno-upload-drag-container"
+    [class.agno-upload-drag-container--dragover]="isDragOver" (click)="onContainerClick($event)"
+    (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+    <input #fileInput type="file" multiple class="hidden" (change)="onFileSelected($event)" accept="*/*" />
+    <div #editor class="agno-input__field" contenteditable="true" data-placeholder="今天想测什么…" role="textbox"
+      (input)="onEditorInput()" (keydown)="onKeyDown($event)" (compositionstart)="onCompositionStart()"
+      (compositionend)="onCompositionEnd()" (blur)="onEditorBlur()" (paste)="onPaste($event)"></div>
+  </div>
+</div>
+
+<!-- / Skill 下拉菜单 -->
+<div #slashMenuRef *ngIf="slashMenu.visible && filteredSkills.length > 0" class="slash-menu"
+  [ngStyle]="{'top.px': slashMenu.top, 'left.px': slashMenu.left}">
+  <div *ngFor="let skill of filteredSkills; let i = index" class="slash-menu__item"
+    [class.slash-menu__item--active]="i === slashMenu.activeIndex"
+    (mousedown)="$event.preventDefault(); onSlashMenuClick(skill)">
+    <span class="slash-menu__item-name">/{{ skill.skillName }}</span>
+    <span class="slash-menu__item-display">{{ skill.displayName }}</span>
+  </div>
+</div>
+
+<!-- @ Worker 下拉菜单 -->
+<div #atMenuRef *ngIf="atMenu.visible" class="at-menu" [ngStyle]="{'top.px': atMenu.top, 'left.px': atMenu.left}">
+  <ng-container *ngFor="let item of filteredAtSuggest; let i = index">
+    <div *ngIf="showAtMenuDividerBefore(i)" class="at-menu__divider"></div>
+    <div class="at-menu__item"
+      [class.at-menu__item--active]="i === atMenu.activeIndex"
+      [class.at-menu__item--prioritized]="item.section === 'prioritized'"
+      (mousedown)="$event.preventDefault(); onAtMenuClick(item)">
+      <div class="at-menu__item-avatar">
+        <img *ngIf="item.avatar" [src]="item.avatar" [alt]="item.displayName" class="at-menu__item-avatar-img" />
+        <span *ngIf="!item.avatar" class="at-menu__item-avatar-placeholder">
+          {{ item.displayName?.charAt(0) || '@' }}
+        </span>
+      </div>
+      <div class="at-menu__item-content">
+        <span class="at-menu__item-name">{{ item.displayName }}</span>
+        <span class="at-menu__item-desc">{{ item.description }}</span>
+      </div>
+      <span class="at-menu__item-fav" *ngIf="item.isFavorited" title="已收藏">★</span>
+    </div>
+  </ng-container>
+  <div class="at-menu__empty" *ngIf="filteredAtSuggest.length === 0">
+    <app-agno-empty-state text="暂无可用专家" inline></app-agno-empty-state>
+  </div>
+</div>
+
+<ng-template #workerUnavailableTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="info-circle" nzTheme="outline"></span>
+      </span>
+      数字员工不可用
+    </h3>
+    <p class="agno-confirm-modal__text">当前数字员工不可用，请稍后再试</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="ref.close()">
+        知道了
+      </button>
+    </div>
+  </div>
+</ng-template>

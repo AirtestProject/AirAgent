@@ -1,0 +1,43 @@
+<div class="login-page agno-agent-root">
+  <main class="login-page__card" role="main">
+    <img class="login-page__logo" src="assets/logo.svg" alt="" width="48" height="48" />
+    <h1 class="login-page__title">登录 QA Agent</h1>
+    <p class="login-page__subtitle">选择一种登录方式以继续</p>
+    <p *ngIf="tokenAuthFailed" class="login-page__alert" role="alert">
+      当前为 token 模式，token 鉴权异常
+    </p>
+
+    <div class="login-page__actions" role="list">
+      <button
+        *ngFor="let provider of visibleProviders"
+        type="button"
+        class="login-page__btn"
+        [class.login-page__btn--primary]="provider.id === 'oidc'"
+        role="listitem"
+        (click)="onSelectProvider(provider)">
+        <i [class]="provider.iconClass" aria-hidden="true"></i>
+        <span>使用 {{ provider.label }} 登录</span>
+      </button>
+    </div>
+  </main>
+</div>
+
+<ng-template #providerUnavailableTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="info-circle" nzTheme="outline"></span>
+      </span>
+      登录方式未配置
+    </h3>
+    <p class="agno-confirm-modal__text">该登录方式尚未配置登录地址，请使用其他方式登录，或联系管理员开通。</p>
+    <div class="agno-confirm-modal__footer">
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="ref.close()">
+        知道了
+      </button>
+    </div>
+  </div>
+</ng-template>

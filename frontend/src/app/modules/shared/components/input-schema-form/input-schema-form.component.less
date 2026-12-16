@@ -1,0 +1,188 @@
+:host {
+  display: block;
+}
+
+.schema-form {
+  padding: 0;
+  width: 100%;
+  animation: schemaFormSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  &__worker-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--agent-chip-worker-bg, rgba(167, 230, 210, 0.25));
+    color: var(--agent-chip-worker-text, #16a06e);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  &__worker-at {
+    margin-right: 1px;
+    opacity: 0.7;
+  }
+
+  &__dismiss {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--agent-muted, #78716c);
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s, background-color 0.15s;
+
+    &:hover {
+      color: var(--agent-destructive, #dc2626);
+      background: rgba(220, 38, 38, 0.06);
+    }
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+
+  &__refresh {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-muted, #78716c);
+    cursor: pointer;
+    padding: 0;
+    margin-right: 2px;
+    transition: color 0.15s, background-color 0.15s;
+
+    &:hover:not(:disabled) {
+      color: var(--agent-primary, #3c83f6);
+      background-color: rgba(59, 130, 246, 0.08);
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__switch-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-muted, #78716c);
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s, background-color 0.15s;
+
+    &:hover {
+      color: var(--agent-accent, #629bfd);
+      background: var(--agent-accent-soft, rgba(63, 111, 255, 0.08));
+    }
+  }
+
+  &__scroll {
+    max-height: 166px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+/* input 样式 */
+:host ::ng-deep {
+  .form-control {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--agent-border, #e5e5e5);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--agent-primary, #0f172a);
+    background: var(--agent-bg, #fff);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: none;
+
+    &:focus {
+      border-color: var(--agent-accent, #629bfd);
+      box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+      outline: none;
+    }
+
+    &::placeholder {
+      color: var(--text-default-quaternary, rgba(23, 23, 23, 0.25));
+    }
+
+    &.is-invalid {
+      border-color: var(--agent-destructive, #dc2626);
+    }
+  }
+
+  /* 隐藏 form-field wrapper 渲染的 label 和 description（row wrapper 已处理） */
+  .mb-3 {
+    margin: 0 !important;
+  }
+
+  .mb-3 > .form-label {
+    display: none;
+  }
+
+  .form-text {
+    display: none;
+  }
+
+  /* error 提示：红字小字体 */
+  .invalid-feedback {
+    display: block !important;
+    font-size: 10px;
+    color: var(--agent-destructive, #dc2626);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  /* repeat 内部 .mb-3 清除所有 margin */
+  app-shared-formly-repeat .mb-3 {
+    margin: 0 !important;
+  }
+}
+
+@keyframes schemaFormSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

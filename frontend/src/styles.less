@@ -1,0 +1,1761 @@
+@import '../node_modules/ng-zorro-antd/ng-zorro-antd.less';
+@import '../node_modules/@phosphor-icons/web/src/regular/style.css';
+@import './global-confirm-modal.less';
+@import './scheduled-task-modal.less';
+@import './redmine-fields-modal.less';
+@import './l3-phase-tip.less';
+@import './dd-report-history-modal.less';
+
+// The prefix to use on all css classes from ant.
+@ant-prefix: ant;
+
+// An override for the html selector for theme prefixes
+@html-selector: html;
+
+// -------- Colors -----------
+@primary-color: @blue-6;
+@info-color: @blue-6;
+@success-color: @green-6;
+@processing-color: @blue-6;
+@error-color: @red-6;
+@highlight-color: @red-6;
+@warning-color: @gold-6;
+@normal-color: #d9d9d9;
+@white: #fff;
+@black: #000;
+
+// Color used by default to control hover and active backgrounds and for
+// alert info backgrounds.
+@primary-1: color(~`colorPalette('@{primary-color}', 1) `); // replace tint(@primary-color, 90%)
+@primary-2: color(~`colorPalette('@{primary-color}', 2) `); // replace tint(@primary-color, 80%)
+@primary-3: color(~`colorPalette('@{primary-color}', 3) `); // unused
+@primary-4: color(~`colorPalette('@{primary-color}', 4) `); // unused
+@primary-5: color(~`colorPalette('@{primary-color}', 5) `); // color used to control the text color in many active and hover states, replace tint(@primary-color, 20%)
+@primary-6: @primary-color; // color used to control the text color of active buttons, don't use, use @primary-color
+@primary-7: color(~`colorPalette('@{primary-color}', 7) `); // replace shade(@primary-color, 5%)
+@primary-8: color(~`colorPalette('@{primary-color}', 8) `); // unused
+@primary-9: color(~`colorPalette('@{primary-color}', 9) `); // unused
+@primary-10: color(~`colorPalette('@{primary-color}', 10) `); // unused
+
+// Base Scaffolding Variables
+// ---
+
+// Background color for `<body>`
+@body-background: #fff;
+// Base background color for most components
+@component-background: #fff;
+@font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
+  'Segoe UI Emoji', 'Segoe UI Symbol';
+@code-family: @font-family;
+@text-color: fade(@black, 65%);
+@text-color-secondary: fade(@black, 45%);
+@text-color-inverse: @white;
+@icon-color: inherit;
+@icon-color-hover: fade(@black, 75%);
+@heading-color: fade(#000, 85%);
+@heading-color-dark: fade(@white, 100%);
+@text-color-dark: fade(@white, 85%);
+@text-color-secondary-dark: fade(@white, 65%);
+@text-selection-bg: @primary-color;
+@font-variant-base: tabular-nums;
+@font-feature-settings-base: 'tnum';
+@font-size-base: 14px;
+@font-size-lg: @font-size-base + 2px;
+@font-size-sm: 12px;
+@heading-1-size: ceil(@font-size-base * 2.71);
+@heading-2-size: ceil(@font-size-base * 2.14);
+@heading-3-size: ceil(@font-size-base * 1.71);
+@heading-4-size: ceil(@font-size-base * 1.42);
+@line-height-base: 1.5;
+@border-radius-base: 4px;
+@border-radius-sm: 2px;
+
+// vertical paddings
+@padding-lg: 24px; // containers
+@padding-md: 16px; // small containers and buttons
+@padding-sm: 12px; // Form controls and items
+@padding-xs: 8px; // small items
+
+// vertical padding for all form controls
+@control-padding-horizontal: @padding-sm;
+@control-padding-horizontal-sm: @padding-xs;
+
+// The background colors for active and hover states for things like
+// list items or table cells.
+@item-active-bg: @primary-1;
+@item-hover-bg: @primary-1;
+
+// ICONFONT
+@iconfont-css-prefix: anticon;
+
+// LINK
+@link-color: @primary-color;
+@link-hover-color: color(~`colorPalette('@{link-color}', 5) `);
+@link-active-color: color(~`colorPalette('@{link-color}', 7) `);
+@link-decoration: none;
+@link-hover-decoration: none;
+
+// Animation
+@ease-base-out: cubic-bezier(0.7, 0.3, 0.1, 1);
+@ease-base-in: cubic-bezier(0.9, 0, 0.3, 0.7);
+@ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+@ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+@ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+@ease-out-back: cubic-bezier(0.12, 0.4, 0.29, 1.46);
+@ease-in-back: cubic-bezier(0.71, -0.46, 0.88, 0.6);
+@ease-in-out-back: cubic-bezier(0.71, -0.46, 0.29, 1.46);
+@ease-out-circ: cubic-bezier(0.08, 0.82, 0.17, 1);
+@ease-in-circ: cubic-bezier(0.6, 0.04, 0.98, 0.34);
+@ease-in-out-circ: cubic-bezier(0.78, 0.14, 0.15, 0.86);
+@ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+@ease-in-quint: cubic-bezier(0.755, 0.05, 0.855, 0.06);
+@ease-in-out-quint: cubic-bezier(0.86, 0, 0.07, 1);
+
+// Border color
+@border-color-base: hsv(0, 0, 85%); // base border outline a component
+@border-color-split: hsv(0, 0, 91%); // split border inside a component
+@border-color-inverse: @white;
+@border-width-base: 1px; // width of the border for a component
+@border-style-base: solid; // style of a components border
+
+// Outline
+@outline-blur-size: 0;
+@outline-width: 2px;
+@outline-color: @primary-color;
+
+@background-color-light: hsv(0, 0, 98%); // background of header and selected item
+@background-color-base: hsv(0, 0, 96%); // Default grey background color
+
+// Disabled states
+@disabled-color: fade(#000, 25%);
+@disabled-bg: @background-color-base;
+@disabled-color-dark: fade(#fff, 35%);
+
+// Shadow
+@shadow-color: rgba(0, 0, 0, 0.15);
+@shadow-color-inverse: @component-background;
+@box-shadow-base: @shadow-1-down;
+@shadow-1-up: 0 -2px 8px @shadow-color;
+@shadow-1-down: 0 2px 8px @shadow-color;
+@shadow-1-left: -2px 0 8px @shadow-color;
+@shadow-1-right: 2px 0 8px @shadow-color;
+@shadow-2: 0 4px 12px @shadow-color;
+
+// Buttons
+@btn-font-weight: 400;
+@btn-border-radius-base: @border-radius-base;
+@btn-border-radius-sm: @border-radius-base;
+@btn-border-width: @border-width-base;
+@btn-border-style: @border-style-base;
+@btn-shadow: 0 2px 0 rgba(0, 0, 0, 0.015);
+@btn-primary-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
+@btn-text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.12);
+
+@btn-primary-color: #fff;
+@btn-primary-bg: @primary-color;
+
+@btn-default-color: @text-color;
+@btn-default-bg: @component-background;
+@btn-default-border: @border-color-base;
+
+@btn-danger-color: #fff;
+@btn-danger-bg: color(~`colorPalette('@{error-color}', 5) `);
+@btn-danger-border: color(~`colorPalette('@{error-color}', 5) `);
+
+@btn-disable-color: @disabled-color;
+@btn-disable-bg: @disabled-bg;
+@btn-disable-border: @border-color-base;
+
+@btn-padding-base: 0 @padding-md - 1px;
+@btn-font-size-lg: @font-size-lg;
+@btn-font-size-sm: @font-size-base;
+@btn-padding-lg: @btn-padding-base;
+@btn-padding-sm: 0 @padding-xs - 1px;
+
+@btn-height-base: 32px;
+@btn-height-lg: 40px;
+@btn-height-sm: 24px;
+
+@btn-circle-size: @btn-height-base;
+@btn-circle-size-lg: @btn-height-lg;
+@btn-circle-size-sm: @btn-height-sm;
+
+@btn-square-size: @btn-height-base;
+@btn-square-size-lg: @btn-height-lg;
+@btn-square-size-sm: @btn-height-sm;
+
+@btn-group-border: @primary-5;
+
+// Checkbox
+@checkbox-size: 16px;
+@checkbox-color: @primary-color;
+@checkbox-check-color: #fff;
+@checkbox-border-width: @border-width-base;
+
+// Descriptions
+@descriptions-bg: #fafafa;
+
+// Dropdown
+@dropdown-selected-color: @primary-color;
+
+// Empty
+@empty-font-size: @font-size-base;
+
+// Radio
+@radio-size: 16px;
+@radio-dot-color: @primary-color;
+
+// Radio buttons
+@radio-button-bg: @btn-default-bg;
+@radio-button-checked-bg: @btn-default-bg;
+@radio-button-color: @btn-default-color;
+@radio-button-hover-color: @primary-5;
+@radio-button-active-color: @primary-7;
+
+// Media queries breakpoints
+// Extra small screen / phone
+@screen-xs: 480px;
+@screen-xs-min: @screen-xs;
+
+// Small screen / tablet
+@screen-sm: 576px;
+@screen-sm-min: @screen-sm;
+
+// Medium screen / desktop
+@screen-md: 768px;
+@screen-md-min: @screen-md;
+
+// Large screen / wide desktop
+@screen-lg: 992px;
+@screen-lg-min: @screen-lg;
+
+// Extra large screen / full hd
+@screen-xl: 1200px;
+@screen-xl-min: @screen-xl;
+
+// Extra extra large screen / large desktop
+@screen-xxl: 1600px;
+@screen-xxl-min: @screen-xxl;
+
+// provide a maximum
+@screen-xs-max: (@screen-sm-min - 1px);
+@screen-sm-max: (@screen-md-min - 1px);
+@screen-md-max: (@screen-lg-min - 1px);
+@screen-lg-max: (@screen-xl-min - 1px);
+@screen-xl-max: (@screen-xxl-min - 1px);
+
+// Grid system
+@grid-columns: 24;
+@grid-gutter-width: 0;
+
+// Layout
+@layout-body-background: #f0f2f5;
+@layout-header-background: #001529;
+@layout-footer-background: @layout-body-background;
+@layout-header-height: 64px;
+@layout-header-padding: 0 50px;
+@layout-footer-padding: 24px 50px;
+@layout-sider-background: @layout-header-background;
+@layout-trigger-height: 48px;
+@layout-trigger-background: #002140;
+@layout-trigger-color: #fff;
+@layout-zero-trigger-width: 36px;
+@layout-zero-trigger-height: 42px;
+// Layout light theme
+@layout-sider-background-light: #fff;
+@layout-trigger-background-light: #fff;
+@layout-trigger-color-light: @text-color;
+
+// z-index list, order by `z-index`
+@zindex-table-fixed: auto;
+@zindex-affix: 10;
+@zindex-back-top: 10;
+@zindex-badge: 10;
+@zindex-picker-panel: 10;
+@zindex-popup-close: 10;
+@zindex-modal: 1000;
+@zindex-modal-mask: 1000;
+@zindex-message: 1010;
+@zindex-notification: 1010;
+@zindex-popover: 1030;
+@zindex-dropdown: 1050;
+@zindex-picker: 1050;
+@zindex-tooltip: 1060;
+
+// Animation
+@animation-duration-slow: 0.3s; // Modal
+@animation-duration-base: 0.2s;
+@animation-duration-fast: 0.1s; // Tooltip
+
+//CollapsePanel
+@collapse-panel-border-radius: @border-radius-base;
+
+//Dropdown
+@dropdown-vertical-padding: 5px;
+@dropdown-font-size: @font-size-base;
+@dropdown-line-height: 22px;
+
+// Form
+// ---
+@label-required-color: @highlight-color;
+@label-color: @heading-color;
+@form-warning-input-bg: @input-bg;
+@form-item-margin-bottom: 24px;
+@form-item-trailing-colon: true;
+@form-vertical-label-padding: 0 0 8px;
+@form-vertical-label-margin: 0;
+@form-error-input-bg: @input-bg;
+
+// Input
+// ---
+@input-height-base: 32px;
+@input-height-lg: 40px;
+@input-height-sm: 24px;
+@input-padding-horizontal: @control-padding-horizontal - 1px;
+@input-padding-horizontal-base: @input-padding-horizontal;
+@input-padding-horizontal-sm: @control-padding-horizontal-sm - 1px;
+@input-padding-horizontal-lg: @input-padding-horizontal;
+@input-padding-vertical-base: 4px;
+@input-padding-vertical-sm: 1px;
+@input-padding-vertical-lg: 6px;
+@input-placeholder-color: hsv(0, 0, 75%);
+@input-color: @text-color;
+@input-border-color: @border-color-base;
+@input-bg: @component-background;
+@input-number-handler-active-bg: #f4f4f4;
+@input-number-handler-hover-bg: @primary-5;
+@input-number-handler-bg: @component-background;
+@input-number-handler-border-color: @border-color-base;
+@input-addon-bg: @background-color-light;
+@input-hover-border-color: @primary-5;
+@input-disabled-bg: @disabled-bg;
+@input-outline-offset: 0 0;
+
+// Select
+// ---
+@select-border-color: @border-color-base;
+@select-item-selected-font-weight: 600;
+@select-dropdown-bg: @component-background;
+@select-item-selected-bg: @background-color-light;
+@select-item-active-bg: @item-active-bg;
+
+// Anchor
+// ---
+@anchor-border-color: @border-color-split;
+
+// Tooltip
+// ---
+// Tooltip max width
+@tooltip-max-width: 400px;
+// Tooltip text color
+@tooltip-color: #fff;
+// Tooltip background color
+@tooltip-bg: rgba(0, 0, 0, 0.75);
+// Tooltip arrow width
+@tooltip-arrow-width: 5px;
+// Tooltip distance with trigger
+@tooltip-distance: @tooltip-arrow-width - 1px + 4px;
+// Tooltip arrow color
+@tooltip-arrow-color: @tooltip-bg;
+
+// Popover
+// ---
+// Popover body background color
+@popover-bg: @component-background;
+// Popover text color
+@popover-color: @text-color;
+// Popover maximum width
+@popover-min-width: 177px;
+// Popover arrow width
+@popover-arrow-width: 6px;
+// Popover arrow color
+@popover-arrow-color: @popover-bg;
+// Popover outer arrow width
+// Popover outer arrow color
+@popover-arrow-outer-color: @popover-bg;
+// Popover distance with trigger
+@popover-distance: @popover-arrow-width + 4px;
+
+// Modal
+// --
+@modal-body-padding: 24px;
+@modal-header-bg: @component-background;
+@modal-footer-bg: transparent;
+@modal-footer-border-color-split: @border-color-split;
+@modal-mask-bg: fade(@black, 45%);
+
+// Progress
+// --
+@progress-default-color: @processing-color;
+@progress-remaining-color: @background-color-base;
+@progress-text-color: @text-color;
+@progress-radius: 100px;
+
+// Menu
+// ---
+@menu-inline-toplevel-item-height: 40px;
+@menu-item-height: 40px;
+@menu-collapsed-width: 80px;
+@menu-bg: @component-background;
+@menu-popup-bg: @component-background;
+@menu-item-color: @text-color;
+@menu-highlight-color: @primary-color;
+@menu-item-active-bg: @item-active-bg;
+@menu-item-active-border-width: 3px;
+@menu-item-group-title-color: @text-color-secondary;
+@menu-icon-size: @font-size-base;
+@menu-icon-size-lg: @font-size-lg;
+
+@menu-item-vertical-margin: 4px;
+@menu-item-font-size: @font-size-base;
+@menu-item-boundary-margin: 8px;
+@menu-icon-size: @font-size-base;
+@menu-icon-size-lg: @font-size-lg;
+@menu-dark-selected-item-icon-color: @white;
+@menu-dark-selected-item-text-color: @white;
+@dark-menu-item-hover-bg: transparent;
+
+// dark theme
+@menu-dark-color: @text-color-secondary-dark;
+@menu-dark-bg: @layout-header-background;
+@menu-dark-arrow-color: #fff;
+@menu-dark-submenu-bg: #000c17;
+@menu-dark-highlight-color: #fff;
+@menu-dark-item-active-bg: @primary-color;
+@menu-dark-selected-item-icon-color: @white;
+@menu-dark-selected-item-text-color: @white;
+@menu-dark-item-hover-bg: transparent;
+// Spin
+// ---
+@spin-dot-size-sm: 14px;
+@spin-dot-size: 20px;
+@spin-dot-size-lg: 32px;
+
+// Table
+// --
+@table-header-bg: @background-color-light;
+@table-header-color: @heading-color;
+@table-header-sort-bg: @background-color-base;
+@table-body-sort-bg: rgba(0, 0, 0, 0.01);
+@table-row-hover-bg: @primary-1;
+@table-selected-row-color: inherit;
+@table-selected-row-bg: #fafafa;
+@table-body-selected-sort-bg: @table-selected-row-bg;
+@table-selected-row-hover-bg: @table-selected-row-bg;
+@table-expanded-row-bg: #fbfbfb;
+@table-padding-vertical: 16px;
+@table-padding-horizontal: 16px;
+@table-border-radius-base: @border-radius-base;
+@table-footer-bg: @background-color-light;
+@table-footer-color: @heading-color;
+
+// Tag
+// --
+@tag-default-bg: @background-color-light;
+@tag-default-color: @text-color;
+@tag-font-size: @font-size-sm;
+
+// TimePicker
+// ---
+@time-picker-panel-column-width: 56px;
+@time-picker-panel-width: @time-picker-panel-column-width * 3;
+@time-picker-selected-bg: @background-color-base;
+
+// Carousel
+// ---
+@carousel-dot-width: 16px;
+@carousel-dot-height: 3px;
+@carousel-dot-active-width: 24px;
+
+// Badge
+// ---
+@badge-height: 20px;
+@badge-dot-size: 6px;
+@badge-font-size: @font-size-sm;
+@badge-font-weight: normal;
+@badge-status-size: 6px;
+@badge-text-color: @component-background;
+
+// Rate
+// ---
+@rate-star-color: @yellow-6;
+@rate-star-bg: @border-color-split;
+
+// Card
+// ---
+@card-head-color: @heading-color;
+@card-head-background: transparent;
+@card-head-padding: 16px;
+@card-inner-head-padding: 12px;
+@card-padding-base: 24px;
+@card-actions-background: @background-color-light;
+@card-skeleton-bg: #cfd8dc;
+@card-background: @component-background;
+@card-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+@card-radius: @border-radius-sm;
+
+// Comment
+// ---
+@comment-padding-base: 16px 0;
+@comment-nest-indent: 44px;
+@comment-font-size-base: @font-size-base;
+@comment-font-size-sm: @font-size-sm;
+@comment-author-name-color: @text-color-secondary;
+@comment-author-time-color: #ccc;
+@comment-action-color: @text-color-secondary;
+@comment-action-hover-color: #595959;
+
+// Tabs
+// ---
+@tabs-card-head-background: @background-color-light;
+@tabs-card-height: 40px;
+@tabs-card-active-color: @primary-color;
+@tabs-title-font-size: @font-size-base;
+@tabs-title-font-size-lg: @font-size-lg;
+@tabs-title-font-size-sm: @font-size-base;
+@tabs-ink-bar-color: @primary-color;
+@tabs-bar-margin: 0 0 16px 0;
+@tabs-horizontal-margin: 0 32px 0 0;
+@tabs-horizontal-padding: 12px 16px;
+@tabs-horizontal-padding-lg: 16px;
+@tabs-horizontal-padding-sm: 8px 16px;
+@tabs-vertical-padding: 8px 24px;
+@tabs-vertical-margin: 0 0 16px 0;
+@tabs-scrolling-size: 32px;
+@tabs-highlight-color: @primary-color;
+@tabs-hover-color: @primary-5;
+@tabs-active-color: @primary-7;
+@tabs-card-gutter: 2px;
+@tabs-card-tab-active-border-top: 2px solid transparent;
+
+// BackTop
+// ---
+@back-top-color: #fff;
+@back-top-bg: @text-color-secondary;
+@back-top-hover-bg: @text-color;
+
+// Avatar
+// ---
+@avatar-size-base: 32px;
+@avatar-size-lg: 40px;
+@avatar-size-sm: 24px;
+@avatar-font-size-base: 18px;
+@avatar-font-size-lg: 24px;
+@avatar-font-size-sm: 14px;
+@avatar-bg: #ccc;
+@avatar-color: #fff;
+@avatar-border-radius: @border-radius-base;
+
+// Switch
+// ---
+@switch-height: 22px;
+@switch-sm-height: 16px;
+@switch-sm-checked-margin-left: -(@switch-sm-height - 3px);
+@switch-disabled-opacity: 0.4;
+@switch-color: @primary-color;
+@switch-shadow-color: fade(#00230b, 20%);
+
+// Pagination
+// ---
+@pagination-item-size: 32px;
+@pagination-item-size-sm: 24px;
+@pagination-font-family: @font-family;
+@pagination-font-weight-active: 500;
+@pagination-item-bg-active: @component-background;
+
+// PageHeader
+// ---
+@page-header-padding: 24px;
+@page-header-padding-vertical: 16px;
+@page-header-padding-breadcrumb: 12px;
+@page-header-back-color: #000;
+
+// Breadcrumb
+// ---
+@breadcrumb-base-color: @text-color-secondary;
+@breadcrumb-last-item-color: @text-color;
+@breadcrumb-font-size: @font-size-base;
+@breadcrumb-icon-font-size: @font-size-base;
+@breadcrumb-link-color: @text-color-secondary;
+@breadcrumb-link-color-hover: @primary-5;
+@breadcrumb-separator-color: @text-color-secondary;
+@breadcrumb-separator-margin: 0 @padding-xs;
+
+// Slider
+// ---
+@slider-margin: 14px 6px 10px;
+@slider-rail-background-color: @background-color-base;
+@slider-rail-background-color-hover: #e1e1e1;
+@slider-track-background-color: @primary-3;
+@slider-track-background-color-hover: @primary-4;
+@slider-handle-border-width: 2px;
+@slider-handle-background-color: @component-background;
+@slider-handle-color: @primary-3;
+@slider-handle-color-hover: @primary-4;
+@slider-handle-color-focus: tint(@primary-color, 20%);
+@slider-handle-color-focus-shadow: fade(@primary-color, 20%);
+@slider-handle-color-tooltip-open: @primary-color;
+@slider-handle-shadow: 0;
+@slider-dot-border-color: @border-color-split;
+@slider-dot-border-color-active: tint(@primary-color, 50%);
+@slider-disabled-color: @disabled-color;
+@slider-disabled-background-color: @component-background;
+
+// Tree
+// ---
+@tree-title-height: 24px;
+@tree-child-padding: 18px;
+@tree-directory-selected-color: #fff;
+@tree-directory-selected-bg: @primary-color;
+@tree-node-hover-bg: @item-hover-bg;
+@tree-node-selected-bg: @primary-2;
+
+// Collapse
+// ---
+@collapse-header-padding: 12px 16px;
+@collapse-header-padding-extra: 40px;
+@collapse-header-bg: @background-color-light;
+@collapse-content-padding: @padding-md;
+@collapse-content-bg: @component-background;
+
+// Skeleton
+// ---
+@skeleton-color: #f2f2f2;
+
+// Transfer
+// ---
+@transfer-header-height: 40px;
+@transfer-disabled-bg: @disabled-bg;
+@transfer-list-height: 200px;
+
+// Message
+// ---
+@message-notice-content-padding: 10px 16px;
+
+// Motion
+// ---
+@wave-animation-width: 6px;
+
+// Alert
+// ---
+@alert-success-border-color: ~`colorPalette('@{success-color}', 3) `;
+@alert-success-bg-color: ~`colorPalette('@{success-color}', 1) `;
+@alert-success-icon-color: @success-color;
+@alert-info-border-color: ~`colorPalette('@{info-color}', 3) `;
+@alert-info-bg-color: ~`colorPalette('@{info-color}', 1) `;
+@alert-info-icon-color: @info-color;
+@alert-warning-border-color: ~`colorPalette('@{warning-color}', 3) `;
+@alert-warning-bg-color: ~`colorPalette('@{warning-color}', 1) `;
+@alert-warning-icon-color: @warning-color;
+@alert-error-border-color: ~`colorPalette('@{error-color}', 3) `;
+@alert-error-bg-color: ~`colorPalette('@{error-color}', 1) `;
+@alert-error-icon-color: @error-color;
+
+// List
+// ---
+@list-header-background: transparent;
+@list-footer-background: transparent;
+@list-empty-text-padding: @padding-md;
+@list-item-padding: @padding-sm 0;
+@list-item-meta-margin-bottom: @padding-md;
+@list-item-meta-avatar-margin-right: @padding-md;
+@list-item-meta-title-margin-bottom: @padding-sm;
+
+// Statistic
+// ---
+@statistic-title-font-size: @font-size-base;
+@statistic-content-font-size: 24px;
+@statistic-unit-font-size: 16px;
+@statistic-font-family: @font-family;
+
+// Drawer
+// ---
+@drawer-header-padding: 16px 24px;
+@drawer-body-padding: 24px;
+
+// Timeline
+// ---
+@timeline-width: 2px;
+@timeline-color: @border-color-split;
+@timeline-dot-border-width: 2px;
+@timeline-dot-color: @primary-color;
+@timeline-dot-bg: @component-background;
+
+// Typography
+// ---
+@typography-title-font-weight: 600;
+
+/* You can add global styles to this file, and also import other style files */
+
+:root {
+  --app-font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
+    'Segoe UI Emoji', 'Segoe UI Symbol';
+  --app-font-display:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
+    'Segoe UI Emoji', 'Segoe UI Symbol';
+  --app-bg: #ffffff;
+  --app-bg-elevated: #fff;
+  --app-text: #1a1a1a;
+  --app-text-muted: #5c5c5c;
+  --app-accent: #050956;
+  --app-accent-hover: #2f35a2;
+  --app-border: rgba(0, 0, 0, 0.08);
+  --app-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  --app-radius: 8px;
+  --app-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  /* 与 agno-agent 点缀 token 对齐，供全局或非 agno 根节点引用 */
+  --agent-accent: #629bfd;
+  --agent-accent-soft: rgba(10, 126, 243, 0.14);
+  --agent-success: #22c55e;
+  --agent-warning: #f59e0b;
+  --agent-warning-soft: rgba(245, 158, 11, 0.14);
+  --agent-focus-ring: 0 0 0 2px rgba(63, 111, 255, 0.28);
+}
+
+html {
+  font-family: var(--app-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  --agent-primary: #0f172a;
+  --agent-bg-secondary: #f5f5f5;
+  --agent-surface-subtle: #fafafa;
+  --agent-border: #e5e5e5;
+  --agent-text-secondary: #57534e;
+  --agent-muted: #78716c;
+  --agent-accent: #629bfd;
+  --agent-accent-soft: rgba(63, 111, 255, 0.14);
+  --agent-warning: #f59e0b;
+  --agent-destructive: #dc2626;
+}
+
+body {
+  margin: 0;
+  background: rgba(251, 251, 251, 1);
+  color: var(--app-text);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.ant-switch-checked {
+  background-color: #86c440 !important;
+}
+
+.user-preference-switch .ant-switch-checked {
+  background-color: @primary-color  !important;
+}
+
+/* 个人偏好集中设置窗：左右结构，body 无内边距由侧栏铺满 */
+.user-preference-modal {
+  .ant-modal-content {
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .ant-modal-header {
+    display: flex;
+    align-items: center;
+    height: 56px;
+    margin: 0;
+    padding: 0 56px 0 24px;
+    border-bottom: 1px solid #e5e5e5;
+  }
+
+  .ant-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: #0f172a;
+  }
+
+  .ant-modal-body {
+    padding: 0;
+  }
+
+  .ant-modal-close {
+    top: 0;
+    inset-inline-end: 0;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ant-modal-close-x {
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* 技能详情 markdown 代码块样式（全局书写避免 :deep 编译问题） */
+.skill-detail-body.markdown-content pre,
+.skill-detail-body.markdown-content markdown pre {
+  margin: 0.8em 0;
+  padding: 16px;
+  background: #1e1e1e;
+  border-radius: 8px;
+  overflow-x: auto;
+  border: 1px solid #333;
+}
+
+.skill-detail-body.markdown-content code {
+  font-family: var(--app-font-body);
+  font-size: 0.9em;
+}
+
+.skill-detail-body.markdown-content p code,
+.skill-detail-body.markdown-content li code,
+.skill-detail-body.markdown-content td code {
+  padding: 2px 6px;
+  background: #f3f4f6;
+  color: #1f2937;
+  border-radius: 4px;
+}
+
+.skill-detail-body.markdown-content pre code,
+.skill-detail-body.markdown-content markdown pre code {
+  background: none;
+  padding: 0;
+  color: #d4d4d4;
+}
+
+/* 技能详情 markdown 表格样式 */
+.skill-detail-body.markdown-content table,
+.skill-detail-body.markdown-content markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 1em 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.skill-detail-body.markdown-content thead,
+.skill-detail-body.markdown-content markdown thead {
+  background: #f9fafb;
+}
+
+.skill-detail-body.markdown-content th,
+.skill-detail-body.markdown-content markdown th {
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.skill-detail-body.markdown-content td,
+.skill-detail-body.markdown-content markdown td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f3f4f6;
+  color: #1f2937;
+  vertical-align: top;
+}
+
+.skill-detail-body.markdown-content tbody tr:last-child td,
+.skill-detail-body.markdown-content markdown tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.skill-detail-body.markdown-content tbody tr:hover,
+.skill-detail-body.markdown-content markdown tbody tr:hover {
+  background: #f9fafb;
+}
+
+/* Keep ng-zorro CDK overlay above custom settings modal (z-index: 1200). */
+.cdk-overlay-container {
+  z-index: 1300;
+}
+
+.agno-settings-kb-env-dropdown {
+  z-index: 1301;
+}
+
+.skill-mount-dropdown {
+  z-index: 1301;
+
+  .ant-select-item {
+    font-size: 12px;
+    min-height: 28px;
+    line-height: 28px;
+    padding: 0 10px;
+  }
+
+  .ant-select-item-option-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    .anticon {
+      font-size: 12px;
+      margin-right: 4px;
+    }
+  }
+
+  .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+    background: #f0f9ff;
+    font-weight: 500;
+    color: #0369a1;
+  }
+}
+
+/* 资源中心飞出菜单 —— overlay 渲染在组件外 (.agno-agent-root 之外)，
+   CSS 变量继承不到，故每个 var() 都带字面回退值 (QA Agent design) */
+.agno-resource-menu-overlay {
+  .ant-dropdown-menu {
+    min-width: 200px;
+    padding: 6px;
+    background: var(--agent-bg, #ffffff);
+    border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  .ant-dropdown-menu-item {
+    height: 40px;
+    margin: 2px 0;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: var(--text-default-primary, rgb(23, 23, 23));
+    font-size: 14px;
+    line-height: 1.5;
+    transition:
+      background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+      background-color: var(--agent-bg-secondary, #f5f5f5);
+      color: var(--agent-accent, #629bfd);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+    }
+  }
+
+  .ant-menu-title-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .agno-resource-menu__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--agent-muted, #78716c);
+    transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .ant-dropdown-menu-item:hover .agno-resource-menu__icon {
+    color: var(--agent-accent, #629bfd);
+  }
+
+  .agno-resource-menu__label {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Global markdown typography cap: prevent rendered markdown headings from exceeding 16px. */
+markdown h1,
+markdown h2,
+markdown h3,
+markdown h4,
+markdown h5,
+markdown h6 {
+  font-size: 16px !important;
+  line-height: 1.4;
+}
+
+/* Reasoning 窗口：markdown 走 innerHTML，必须全局压边距；列表需保留左侧缩进以免序号被裁切 */
+app-agno-agent-workflow-messages .workflow-reasoning,
+app-workflow-subtask-panel .resource-preview-window__reasoning {
+  line-height: 1.5;
+}
+
+app-agno-agent-workflow-messages .workflow-reasoning markdown,
+app-agno-agent-workflow-messages .workflow-reasoning .workflow-reasoning__md,
+app-workflow-subtask-panel .resource-preview-window__reasoning markdown,
+app-workflow-subtask-panel .resource-preview-window__reasoning .resource-preview-window__reasoning-md {
+  line-height: 1.5;
+}
+
+app-agno-agent-workflow-messages .workflow-reasoning p,
+app-agno-agent-workflow-messages .workflow-reasoning pre,
+app-agno-agent-workflow-messages .workflow-reasoning blockquote,
+app-agno-agent-workflow-messages .workflow-reasoning h1,
+app-agno-agent-workflow-messages .workflow-reasoning h2,
+app-agno-agent-workflow-messages .workflow-reasoning h3,
+app-agno-agent-workflow-messages .workflow-reasoning h4,
+app-agno-agent-workflow-messages .workflow-reasoning h5,
+app-agno-agent-workflow-messages .workflow-reasoning h6,
+app-workflow-subtask-panel .resource-preview-window__reasoning p,
+app-workflow-subtask-panel .resource-preview-window__reasoning pre,
+app-workflow-subtask-panel .resource-preview-window__reasoning blockquote,
+app-workflow-subtask-panel .resource-preview-window__reasoning h1,
+app-workflow-subtask-panel .resource-preview-window__reasoning h2,
+app-workflow-subtask-panel .resource-preview-window__reasoning h3,
+app-workflow-subtask-panel .resource-preview-window__reasoning h4,
+app-workflow-subtask-panel .resource-preview-window__reasoning h5,
+app-workflow-subtask-panel .resource-preview-window__reasoning h6 {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.5 !important;
+}
+
+app-agno-agent-workflow-messages .workflow-reasoning ul,
+app-agno-agent-workflow-messages .workflow-reasoning ol,
+app-workflow-subtask-panel .resource-preview-window__reasoning ul,
+app-workflow-subtask-panel .resource-preview-window__reasoning ol {
+  margin: 0 !important;
+  padding: 0 0 0 0.25em !important;
+  line-height: 1.5 !important;
+  // inside：序号落在内容流内，避免 overflow 裁掉 1. / 2.
+  list-style-position: inside;
+}
+
+app-agno-agent-workflow-messages .workflow-reasoning li,
+app-workflow-subtask-panel .resource-preview-window__reasoning li {
+  margin: 0 !important;
+  line-height: 1.5 !important;
+}
+
+app-agno-agent-workflow-messages .workflow-reasoning p + p,
+app-agno-agent-workflow-messages .workflow-reasoning ul + p,
+app-agno-agent-workflow-messages .workflow-reasoning ol + p,
+app-agno-agent-workflow-messages .workflow-reasoning p + ul,
+app-agno-agent-workflow-messages .workflow-reasoning p + ol,
+app-workflow-subtask-panel .resource-preview-window__reasoning p + p,
+app-workflow-subtask-panel .resource-preview-window__reasoning ul + p,
+app-workflow-subtask-panel .resource-preview-window__reasoning ol + p,
+app-workflow-subtask-panel .resource-preview-window__reasoning p + ul,
+app-workflow-subtask-panel .resource-preview-window__reasoning p + ol {
+  margin-top: 0.15em !important;
+}
+
+app-agno-agent-workflow-messages .workflow-reasoning p:empty,
+app-workflow-subtask-panel .resource-preview-window__reasoning p:empty {
+  display: none;
+}
+
+app-agno-agent-settings-modal .agno-help-docs__markdown img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Chat markdown table styles (global, because markdown innerHTML isn't component-scoped). */
+app-agno-agent-workflow-messages .workflow-step__markdown table,
+app-agno-agent-workflow-messages .workflow-final-content table,
+app-agno-agent-workflow-messages .workflow-fallback table,
+app-agno-agent-settings-modal .agno-help-docs__markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  table-layout: auto;
+  border: none;
+  border-radius: 8px;
+  //background: #fff;
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+app-agno-agent-workflow-messages .workflow-step__markdown thead,
+app-agno-agent-workflow-messages .workflow-final-content thead,
+app-agno-agent-workflow-messages .workflow-fallback thead,
+app-agno-agent-settings-modal .agno-help-docs__markdown thead {
+  background: #f8fafc;
+}
+
+app-agno-agent-workflow-messages .workflow-step__markdown th,
+app-agno-agent-workflow-messages .workflow-step__markdown td,
+app-agno-agent-workflow-messages .workflow-final-content th,
+app-agno-agent-workflow-messages .workflow-final-content td,
+app-agno-agent-workflow-messages .workflow-fallback th,
+app-agno-agent-workflow-messages .workflow-fallback td,
+app-agno-agent-settings-modal .agno-help-docs__markdown th,
+app-agno-agent-settings-modal .agno-help-docs__markdown td {
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  vertical-align: top;
+  text-align: left;
+  color: #1f2937;
+}
+
+app-agno-agent-workflow-messages .workflow-step__markdown th,
+app-agno-agent-workflow-messages .workflow-final-content th,
+app-agno-agent-workflow-messages .workflow-fallback th,
+app-agno-agent-settings-modal .agno-help-docs__markdown th {
+  font-weight: 600;
+}
+
+app-agno-agent-workflow-messages .workflow-step__markdown tbody tr:nth-child(even),
+app-agno-agent-workflow-messages .workflow-final-content tbody tr:nth-child(even),
+app-agno-agent-workflow-messages .workflow-fallback tbody tr:nth-child(even),
+app-agno-agent-settings-modal .agno-help-docs__markdown tbody tr:nth-child(even) {
+  background: #fcfcfd;
+}
+
+app-agno-agent-workflow-messages .workflow-step__markdown tbody tr:nth-child(odd),
+app-agno-agent-workflow-messages .workflow-final-content tbody tr:nth-child(odd),
+app-agno-agent-workflow-messages .workflow-fallback tbody tr:nth-child(odd),
+app-agno-agent-settings-modal .agno-help-docs__markdown tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+/* Task preview window markdown table styles (subtask panel). */
+app-resource-preview-window .resource-preview-window__tab-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  table-layout: auto;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+app-resource-preview-window .resource-preview-window__tab-content thead {
+  background: #f8fafc;
+}
+
+app-resource-preview-window .resource-preview-window__tab-content th,
+app-resource-preview-window .resource-preview-window__tab-content td {
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  vertical-align: top;
+  text-align: left;
+  color: #1f2937;
+}
+
+app-resource-preview-window .resource-preview-window__tab-content th {
+  font-weight: 600;
+}
+
+app-resource-preview-window .resource-preview-window__tab-content tbody tr:nth-child(even) {
+  background: #fcfcfd;
+}
+
+/* Markdown code block styles: dark background for chat + subtask preview */
+app-agno-agent-workflow-messages .workflow-step__markdown pre,
+app-agno-agent-workflow-messages .workflow-final-content pre,
+app-agno-agent-workflow-messages .workflow-fallback pre,
+app-agno-agent-workflow-messages .workflow-step__raw,
+app-resource-preview-window .resource-preview-window__tab-content pre,
+app-agno-agent-settings-modal .agno-help-docs__markdown pre {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #2f2f2f;
+  background: #111111;
+  color: #f5f5f5;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.55;
+}
+
+app-agno-agent-workflow-messages .workflow-step__markdown pre code,
+app-agno-agent-workflow-messages .workflow-final-content pre code,
+app-agno-agent-workflow-messages .workflow-fallback pre code,
+app-agno-agent-workflow-messages .workflow-step__raw code,
+app-resource-preview-window .resource-preview-window__tab-content pre code,
+app-agno-agent-settings-modal .agno-help-docs__markdown pre code {
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  white-space: inherit;
+}
+
+/* Markdown code block — QA Agent: light code surface + blue gradient header (chat + preview). */
+@md-code-surface-bg: #f4f4f5;
+@md-code-surface-fg: #18181b;
+@md-code-surface-border: rgba(0, 0, 0, 0.1);
+
+/* Collapsible markdown code block (default max 10 lines; expanded max 20 lines). */
+.md-code-block {
+  position: relative;
+  margin: 10px 0;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+  border-radius: 12px;
+  background: @md-code-surface-bg;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* 与动态上下文队列 header 同色底（纯色） */
+.md-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 12px 6px;
+  border-bottom: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+  background: rgba(117, 159, 247, 0.1);
+}
+
+.md-code-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--agent-accent, #629bfd);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.md-code-body {
+  transition: max-height 0.18s ease;
+  overflow: auto;
+  background: @md-code-surface-bg;
+}
+
+.md-code-body--collapsed {
+  max-height: calc(1.55em * 10 + 24px);
+}
+
+/* Stream-in-progress: same light code surface, no collapsible wrapper until run ends. */
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-step__markdown pre,
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-final-content pre,
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-fallback pre,
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-step__raw,
+app-resource-preview-window [data-preview-tab-running='1'] .resource-preview-window__tab-content pre,
+app-resource-preview-window [data-preview-tab-running='1'] .resource-preview-window__thinking-markdown pre {
+  background: @md-code-surface-bg;
+  color: @md-code-surface-fg;
+  border: 1px solid @md-code-surface-border;
+}
+
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-step__markdown pre code,
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-final-content pre code,
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-fallback pre code,
+app-agno-agent-workflow-messages .workflow-agent-block[data-workflow-running='1'] .workflow-step__raw code,
+app-resource-preview-window [data-preview-tab-running='1'] .resource-preview-window__tab-content pre code,
+app-resource-preview-window [data-preview-tab-running='1'] .resource-preview-window__thinking-markdown pre code {
+  background: transparent;
+  color: inherit;
+}
+
+app-agno-agent-workflow-messages .md-code-block pre.md-code-pre,
+app-resource-preview-window .md-code-block pre.md-code-pre {
+  background: @md-code-surface-bg  !important;
+  color: @md-code-surface-fg  !important;
+  border: none !important;
+}
+
+.md-code-body--expanded {
+  max-height: calc(1.55em * 20 + 24px);
+}
+
+.md-code-toggle {
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--agent-muted, rgba(0, 0, 0, 0.45));
+  font-size: 12px;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: color 120ms, background 120ms;
+
+  &:hover {
+    color: var(--agent-text-secondary, rgba(0, 0, 0, 0.65));
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+  }
+}
+
+.md-code-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.md-code-copy {
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--agent-muted, rgba(0, 0, 0, 0.45));
+  font-size: 12px;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: color 120ms, background 120ms;
+
+  &:hover {
+    color: var(--agent-text-secondary, rgba(0, 0, 0, 0.65));
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+  }
+}
+
+.md-code-pre {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.md-code-body code {
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  white-space: pre;
+}
+
+/* ── 数字员工新增/编辑弹框：内边距，内容区固定高度内部滚动 ── */
+.wk-worker-modal .ant-modal-body {
+  padding: 12px 24px !important;
+  max-height: min(72vh, 660px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 细滚动条（项目规范） */
+.wk-worker-modal .ant-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.wk-worker-modal .ant-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wk-worker-modal .ant-modal-body::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 2px;
+}
+
+.wk-worker-modal .ant-modal-footer {
+  padding: 8px 12px 12px !important;
+}
+
+/* ── 数字员工详情弹框：覆盖 ant-modal-body 默认 padding ── */
+.dw-detail-modal .ant-modal-body {
+  padding: 0 !important;
+}
+
+/* ── 数字员工组详情弹窗：圆角对齐设计规范（弹窗挂在 body 下的 overlay，组件内选择器不生效） ── */
+.wg-detail-modal .ant-modal-content {
+  border-radius: 1rem;
+}
+
+/* ── Workspace files 文件列表（LLM 输出解析，DOM 动态创建，需全局样式） ── */
+.workspace-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.workspace-file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--agent-border, #e5e7eb);
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.1s ease;
+  background: var(--agent-bg, #fff);
+
+  &:hover {
+    border-color: var(--agent-primary, #6366f1);
+    background: var(--agent-surface-subtle, #f8fafc);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &--static {
+    cursor: default;
+
+    &:hover {
+      border-color: var(--agent-border, #e5e7eb);
+      background: var(--agent-bg, #fff);
+    }
+
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+.workspace-file-icon {
+  flex-shrink: 0;
+  line-height: 1;
+
+  &--emoji {
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+  }
+}
+
+.workspace-file-path {
+  flex: 1;
+  font-size: 13px;
+  color: var(--agent-text, #1f2937);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.workspace-file-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+
+  &--group {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  &--personal {
+    background: #fef3c7;
+    color: #92400e;
+  }
+}
+
+// ── Plan 卡片 task_execute_tool 调用详情 Popover ──────────────────
+.workflow-plan-call-detail-popover {
+  .ant-popover-inner {
+    padding: 8px;
+    border-radius: 12px;
+    box-shadow: 0 0 50px -20px rgba(98, 155, 253, 0.25);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .ant-popover-inner-content {
+    padding: 0;
+  }
+
+  .workflow-plan-call-detail__list {
+    width: 520px;
+    max-height: 320px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px;
+
+    // 自定义滚动条：thin, transparent track
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 3px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+}
+
+.workflow-plan-call-detail .resource-preview-window__tool-call {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  background: #fff;
+
+  &-header {
+    border-radius: 8px;
+
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+
+  &-body {
+    background: #fafbfc;
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+}
+
+.monitor-config__channels-tooltip .ant-tooltip-inner {
+  white-space: normal;
+  padding: 10px 12px;
+}
+
+.workflow-flowchart-hitl-tip {
+  position: fixed;
+  z-index: 1400;
+  max-width: 480px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.workflow-flowchart-hitl-tip__label,
+.workflow-flowchart-hitl-tip__answer {
+  white-space: pre-wrap;
+}
+
+.workflow-flowchart-hitl-tip__answer {
+  margin-top: 6px;
+}
+
+.monitor-config__channels-tooltip-content {
+  min-width: 360px;
+  max-width: 620px;
+}
+
+.monitor-config__channels-tooltip-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: baseline;
+  line-height: 1.8;
+  white-space: nowrap;
+}
+
+.monitor-config__channels-tooltip-type {
+  color: rgba(255, 255, 255, 0.7);
+  text-align: right;
+}
+
+.monitor-config__channels-tooltip-target {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   全局手机端适配 ≤ 640px
+   ══════════════════════════════════════════════════════════════ */
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+
+  /* 防止 iOS Safari 在 font-size < 16px 的输入框获焦时 viewport zoom */
+  input,
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: 1rem;
+  }
+
+  /* ng-zorro 弹窗宽度不超出屏幕（适用所有页面） */
+  .ant-modal {
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+
+  /* 数字员工「本周评测」Popover 面板：挂在 body 下，需全局样式覆盖，跟随视口留两侧间距 */
+  .dw-weekly-score-popover {
+    max-width: calc(100vw - 32px) !important;
+    width: calc(100vw - 32px) !important;
+
+    &--sm {
+      max-width: calc(100vw - 92px) !important;
+      width: calc(100vw - 92px) !important;
+    }
+
+    .ant-popover-inner {
+      border-radius: 12px;
+      width: 100%;
+    }
+
+    .ant-popover-inner-content {
+      padding: 0;
+      width: 100%;
+    }
+
+    .dw-ws-panel {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      gap: 6px;
+    }
+
+    .dw-ws-panel__header {
+      height: 38px;
+      padding: 0 12px;
+    }
+
+    .dw-ws-panel__title {
+      font-size: 0.75rem;
+    }
+
+    .dw-ws-panel__score {
+      font-size: 1.25rem;
+    }
+
+    .dw-ws-panel__range {
+      font-size: 0.75rem;
+    }
+
+    .dw-ws-panel__chart {
+      height: 130px;
+    }
+
+    .dw-ws-panel__echarts {
+      height: 130px;
+    }
+  }
+
+  /* 日期区间选择：双月竖排 + 紧凑尺寸，超小屏也能看全 / 可滚 */
+  .ant-picker-dropdown {
+    max-width: calc(100vw - 1rem) !important;
+
+    .ant-picker-panel-container {
+      max-width: 100%;
+      max-height: min(70dvh, 70vh);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .ant-picker-panels {
+      flex-direction: column !important;
+    }
+
+    .ant-picker-panel {
+      width: 100%;
+      min-width: 0;
+      border-right: none;
+    }
+
+    .ant-picker-header {
+      height: 2rem;
+      line-height: 2rem;
+      padding: 0 0.375rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+
+      button {
+        min-width: 1.5rem;
+      }
+    }
+
+    .ant-picker-header-view {
+      font-size: 0.8125rem;
+      line-height: 2rem;
+    }
+
+    .ant-picker-body {
+      padding: 0.25rem 0.5rem 0.375rem;
+    }
+
+    .ant-picker-content {
+      width: 100%;
+      table-layout: fixed;
+
+      th {
+        height: 1.5rem;
+        padding: 0;
+        font-size: 0.75rem;
+        line-height: 1.5rem;
+      }
+    }
+
+    .ant-picker-cell {
+      padding: 1px 0;
+    }
+
+    .ant-picker-cell-inner {
+      min-width: 1.5rem !important;
+      height: 1.5rem !important;
+      line-height: 1.5rem !important;
+      font-size: 0.75rem;
+      border-radius: 0.25rem;
+    }
+
+    .ant-picker-footer {
+      padding: 0.25rem 0.5rem;
+    }
+
+    .ant-picker-ranges {
+      flex-wrap: wrap;
+      margin: 0;
+      padding: 0.25rem 0;
+      row-gap: 0.25rem;
+
+      .ant-picker-preset>.ant-tag {
+        font-size: 0.75rem;
+        line-height: 1.25rem;
+        padding: 0 0.375rem;
+      }
+    }
+  }
+
+  /* 数字员工组表单弹窗：nz-modal 默认底部按钮仅 32px，放大触控热区 */
+  .wg-form-modal .ant-modal-footer .ant-btn {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+
+  .user-preference-modal {
+    .ant-modal-header {
+      height: 3rem;
+      padding: 0 3rem 0 1rem;
+    }
+
+
+    .ant-modal-title {
+      font-size: 1rem;
+    }
+
+
+    .ant-modal-close {
+      width: 3rem;
+      height: 3rem;
+    }
+
+
+    .ant-modal-content {
+      max-height: min(88dvh, 88vh);
+    }
+  }
+}

@@ -1,0 +1,505 @@
+// 创建 Im 澄清群弹窗 —— digital-workers 设计语言
+// accent #759FF7 · 控件 8px · 卡片 12px · tag 999px
+
+:host {
+  display: block;
+}
+
+.im-modal__body {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 20px;
+}
+
+.im-modal__success {
+  align-items: center;
+  padding: 28px 24px 24px;
+}
+
+// ========== 加载视图 ==========
+.im-modal__loading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px;
+  color: #8c8c8c;
+  font-size: 13px;
+}
+
+.im-modal__loading-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #759ff7;
+  border-radius: 50%;
+  animation: im-modal-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes im-modal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ========== 表单 ==========
+.im-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.im-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.im-modal__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.im-modal__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  letter-spacing: 0.01em;
+}
+
+.im-modal__label-count {
+  font-size: 12px;
+  color: #759ff7;
+  font-weight: 500;
+}
+
+// ----- 需求管理系统 URL 行 -----
+.im-modal__url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.im-modal__url-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  border-radius: 8px;
+  height: 32px;
+
+  &:focus {
+    border-color: #759ff7;
+    box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.18);
+  }
+}
+
+.im-modal__refresh-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #d6e4ff;
+  background: #f0f7ff;
+  color: #1677ff;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  &:hover:not(:disabled) {
+    background: #e6f0ff;
+    border-color: #adc6ff;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.im-modal__refresh-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #adc6ff;
+  border-top-color: #1677ff;
+  border-radius: 50%;
+  animation: im-modal-spin 0.7s linear infinite;
+}
+
+// ----- 群名称只读框 -----
+.im-modal__readonly-box {
+  font-size: 13px;
+  color: #57534e;
+  background: #f5f5f4;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  padding: 8px 12px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+// ----- 澄清问题 -----
+.im-modal__questions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.im-modal__question {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: rgba(117, 159, 247, 0.25);
+  }
+}
+
+.im-modal__question-title {
+  font-size: 13px;
+  color: #0f172a;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.im-modal__question-desc {
+  font-size: 12px;
+  color: #78716c;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+// ----- 选中人员 tag -----
+.im-modal__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(117, 159, 247, 0.05);
+  border: 1px solid rgba(117, 159, 247, 0.16);
+  border-radius: 12px;
+  min-height: 36px;
+  align-content: flex-start;
+}
+
+.im-modal__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  background: rgba(117, 159, 247, 0.15);
+  color: #759ff7;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  animation: im-modal-chip-in 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.im-modal__chip--locked {
+  background: rgba(117, 159, 247, 0.22);
+  color: #4a7de0;
+  padding-right: 10px;
+}
+
+.im-modal__chip-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.im-modal__chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.3);
+    color: #4a7de0;
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes im-modal-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// ----- 成员列表 -----
+.im-modal__members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 208px;
+  overflow-y: auto;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.im-modal__members--loading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 4px;
+  color: #8c8c8c;
+  font-size: 12px;
+}
+
+.im-modal__members-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #d6d3d1;
+  border-top-color: #759ff7;
+  border-radius: 50%;
+  animation: im-modal-members-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes im-modal-members-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.im-modal__member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.08);
+  }
+
+  // 让 nz-checkbox 占满可点击区域
+  ::ng-deep .ant-checkbox-wrapper {
+    align-items: center;
+    width: 100%;
+  }
+}
+
+.im-modal__member--locked {
+  background: rgba(117, 159, 247, 0.06);
+}
+
+.im-modal__member-name {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.im-modal__member-email {
+  font-size: 12px;
+  color: #78716c;
+  margin-left: 4px;
+}
+
+.im-modal__member-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(117, 159, 247, 0.15);
+  color: #759ff7;
+  font-weight: 600;
+}
+
+// ========== footer ==========
+.im-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.im-modal__footer--center {
+  justify-content: center;
+}
+
+.im-modal__btn {
+  min-width: 76px;
+}
+
+// ========== nz-button 主题对齐 digital-workers #759FF7 ==========
+:host ::ng-deep {
+  .im-modal__btn.ant-btn {
+    border-radius: 8px;
+    font-weight: 500;
+  }
+
+  // 主按钮
+  .im-modal__btn--confirm.ant-btn-primary {
+    background: #759ff7;
+    border-color: #759ff7;
+    box-shadow: 0 6px 14px -6px rgba(117, 159, 247, 0.5);
+
+    &:hover,
+    &:focus {
+      background: #5d8ef5;
+      border-color: #5d8ef5;
+    }
+
+    &:active {
+      background: #4a7de0;
+      border-color: #4a7de0;
+    }
+
+    &[disabled] {
+      background: #c5d4fb;
+      border-color: #c5d4fb;
+      color: #ffffff;
+      box-shadow: none;
+    }
+  }
+
+  // 次按钮
+  .im-modal__btn--cancel.ant-btn:not(.ant-btn-primary) {
+    border-color: #e7e5e4;
+    color: #57534e;
+
+    &:hover {
+      border-color: #759ff7;
+      color: #759ff7;
+    }
+  }
+
+  // checkbox 选中态对齐 accent
+  .ant-checkbox-checked .ant-checkbox-inner {
+    background-color: #759ff7;
+    border-color: #759ff7;
+  }
+
+  .ant-checkbox-wrapper:hover .ant-checkbox-inner,
+  .ant-checkbox:hover .ant-checkbox-inner,
+  .ant-checkbox-input:focus + .ant-checkbox-inner {
+    border-color: #759ff7;
+  }
+}
+
+// ========== 成功视图 ==========
+.im-modal__success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #f0fdf4;
+  color: #22c55e;
+  margin-bottom: 14px;
+  animation: im-modal-success-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes im-modal-success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.im-modal__success-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.im-modal__success-text {
+  font-size: 13px;
+  color: #57534e;
+  margin-bottom: 20px;
+}
+
+// ========== 群已存在视图 ==========
+.im-modal__exists {
+  align-items: center;
+  padding: 28px 24px 24px;
+}
+
+.im-modal__exists-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(117, 159, 247, 0.12);
+  color: #759ff7;
+  margin-bottom: 14px;
+  animation: im-modal-success-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.im-modal__exists-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+
+.im-modal__exists-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+
+.im-modal__exists-label {
+  flex-shrink: 0;
+  color: #78716c;
+  width: 48px;
+}
+
+.im-modal__exists-value {
+  color: #0f172a;
+  word-break: break-word;
+  flex: 1;
+  text-align: left;
+}

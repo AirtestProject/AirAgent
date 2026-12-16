@@ -1,0 +1,42 @@
+<div class="workflow-checkpoint" [attr.data-status]="statusTone">
+  <div class="workflow-checkpoint__main">
+    <span class="workflow-checkpoint__icon" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+      </svg>
+    </span>
+
+    <div class="workflow-checkpoint__body">
+      <div class="workflow-checkpoint__title-row">
+        <span class="workflow-checkpoint__title">Checkpoint {{ item.index }}</span>
+        <span *ngIf="statusLabel" class="workflow-checkpoint__status" [attr.data-tone]="statusTone">
+          {{ statusLabel }}
+        </span>
+        <span *ngIf="formattedCreatedAt" class="workflow-checkpoint__time">{{ formattedCreatedAt }}</span>
+      </div>
+    </div>
+
+    <button
+      *ngIf="!readonly && !inputExpanded"
+      type="button"
+      class="workflow-checkpoint__continue-btn"
+      (click)="onContinue()">
+      从此处继续执行
+    </button>
+  </div>
+
+  <div *ngIf="!readonly && inputExpanded" class="workflow-checkpoint__resume">
+    <input
+      nz-input
+      nzSize="small"
+      class="workflow-checkpoint__resume-input"
+      type="text"
+      [(ngModel)]="continueInput"
+      placeholder="可选，追加新输入到上下文"
+      (keydown.enter)="onStartExecute()" />
+    <button type="button" class="workflow-checkpoint__start-btn" (click)="onStartExecute()">
+      开始执行
+    </button>
+  </div>
+</div>

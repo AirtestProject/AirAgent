@@ -1,0 +1,153 @@
+<div class="agno-hitl-config">
+  <div class="agno-hitl-config__header-wrap">
+    <div class="agno-hitl-config__header">
+      <p>配置 HITL 交互超时后的自动处理规则，避免流程卡在审核环节</p>
+    </div>
+    <button type="button" class="agno-hitl-config__add-btn" (click)="openAddModal()">
+      <i class="ph ph-plus" aria-hidden="true"></i>
+      添加配置
+    </button>
+  </div>
+
+  <div class="agno-hitl-config__content">
+    <div *ngIf="loading" class="agno-hitl-config__loading">
+      <nz-spin nzSimple></nz-spin>
+      <span>加载中...</span>
+    </div>
+    <div *ngIf="!loading && errorText" class="agno-hitl-config__error">{{ errorText }}</div>
+
+    <app-agno-empty-state *ngIf="!loading && !errorText && configs.length === 0" text="暂无 HITL 配置" plain size="large">
+    </app-agno-empty-state>
+
+    <div class="agno-hitl-config__card" *ngFor="let item of configs; trackBy: trackByConfigId">
+      <div class="agno-hitl-config__card-body">
+        <div class="agno-hitl-config__card-name">
+          <span class="agno-hitl-config__status-dot" [class.agno-hitl-config__status-dot--on]="item.enabled"></span>
+          <span class="agno-hitl-config__type-badge"
+            [class.agno-hitl-config__type-badge--choice]="item.matchOptionValues?.length"
+            [class.agno-hitl-config__type-badge--input]="!item.matchOptionValues?.length">
+            {{ item.matchOptionValues?.length ? '选择题' : '填空题' }}
+          </span>
+          {{ item.title ? item.title + ' · ' : '' }}超时 {{ item.timeoutHours }}h
+        </div>
+        <div class="agno-hitl-config__card-meta">
+          <ng-container *ngIf="item.matchOptionValues?.length">
+            匹配: [{{ item.matchOptionValues.join(', ') }}] → 默认: [{{ item.defaultOptionValues?.join(', ') }}]
+          </ng-container>
+          <ng-container *ngIf="!item.matchOptionValues?.length && item.matchInputDefaults">
+            字段: [{{ kvPreview(item.matchInputDefaults) }}]
+          </ng-container>
+        </div>
+      </div>
+      <div class="agno-hitl-config__card-actions">
+        <nz-switch [ngModel]="item.enabled" (ngModelChange)="toggleEnabled(item, $event)" nzSize="small"></nz-switch>
+        <button type="button" class="agno-hitl-config__icon-btn" aria-label="编辑" (click)="editConfig(item)">
+          <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="agno-hitl-config__icon-btn agno-hitl-config__icon-btn--danger" aria-label="删除"
+          (click)="deleteConfig(item.id)">
+          <i class="ph ph-trash" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="agno-hitl-config__pagination" *ngIf="total > 0">
+      <nz-pagination [nzPageIndex]="pageIndex" [nzTotal]="total" [nzPageSize]="pageSize" [nzShowSizeChanger]="false"
+        (nzPageIndexChange)="onPageChange($event)"></nz-pagination>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="agno-hitl-config__overlay" *ngIf="modalVisible" (click)="modalVisible = false">
+    <div class="agno-hitl-config__modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="agno-hitl-config__modal-header">
+        <h3 class="agno-hitl-config__modal-title">{{ modalTitle }}</h3>
+        <button type="button" class="agno-hitl-config__modal-close" aria-label="关闭" (click)="modalVisible = false">
+          <span nz-icon nzType="close" nzTheme="outline"></span>
+        </button>
+      </div>
+
+      <div class="agno-hitl-config__modal-body">
+        <label class="agno-hitl-config__form-label">标题</label>
+        <input type="text" class="agno-hitl-config__form-input" [(ngModel)]="formTitle" placeholder="如：自动通过确认" />
+
+        <label class="agno-hitl-config__form-label">启用</label>
+        <nz-switch [(ngModel)]="formEnabled" nzSize="small"></nz-switch>
+
+        <label class="agno-hitl-config__form-label">超时时间（小时）</label>
+        <input type="number" class="agno-hitl-config__form-input" [(ngModel)]="formTimeoutHours" min="0.1" step="0.5" />
+        <p class="agno-hitl-config__form-hint">进入 review 状态后，超过此时间未处理则自动提交默认值</p>
+
+        <label class="agno-hitl-config__form-label">配置类型</label>
+        <div class="agno-hitl-config__type-toggle">
+          <button type="button" class="agno-hitl-config__type-btn"
+            [class.agno-hitl-config__type-btn--active]="formType === 'choice'"
+            (click)="formType = 'choice'">选择题</button>
+          <button type="button" class="agno-hitl-config__type-btn"
+            [class.agno-hitl-config__type-btn--active]="formType === 'input'" (click)="formType = 'input'">填空题</button>
+        </div>
+        <p class="agno-hitl-config__form-hint">每条配置只能选择其中一种类型</p>
+
+        <!-- Choice section -->
+        <ng-container *ngIf="formType === 'choice'">
+          <label class="agno-hitl-config__form-label">匹配选项值</label>
+          <div class="agno-hitl-config__tag-area">
+            <span class="agno-hitl-config__tag" *ngFor="let t of matchOptions; let i = index">
+              {{ t }}<span class="agno-hitl-config__tag-remove" (click)="removeMatchTag(i)">&times;</span>
+            </span>
+            <input type="text" class="agno-hitl-config__tag-input" placeholder="输入 option label 后回车"
+              [(ngModel)]="matchTagInput" (keydown.enter)="addMatchTag(); $event.preventDefault()"
+              (blur)="addMatchTag()" />
+          </div>
+          <p class="agno-hitl-config__form-hint">HITL 事件的 options 中存在任一 label 在此列表中则命中</p>
+
+          <label class="agno-hitl-config__form-label">匹配人</label>
+          <nz-select class="agno-hitl-config__match-user-select" nzMode="multiple" nzShowSearch nzAllowClear
+            nzPlaceHolder="选择匹配人（可多选）" [nzLoading]="loadingGroupUsers" [(ngModel)]="matchUsernames">
+            <nz-option *ngFor="let u of groupUsers; trackBy: trackByGroupUsername" [nzValue]="u.username"
+              [nzLabel]="u.lastName || u.username"></nz-option>
+          </nz-select>
+          <p class="agno-hitl-config__form-hint">仅当 HITL 事件的执行人为选中成员时命中；不选则不按人过滤</p>
+
+          <label class="agno-hitl-config__form-label">默认选中值（多个值为多选）</label>
+          <div class="agno-hitl-config__tag-area">
+            <span class="agno-hitl-config__tag" *ngFor="let t of defaultOptions; let i = index">
+              {{ t }}<span class="agno-hitl-config__tag-remove" (click)="removeDefaultTag(i)">&times;</span>
+            </span>
+            <input type="text" class="agno-hitl-config__tag-input" placeholder="输入默认 label 后回车"
+              [(ngModel)]="defaultTagInput" (keydown.enter)="addDefaultTag(); $event.preventDefault()"
+              (blur)="addDefaultTag()" />
+          </div>
+          <p class="agno-hitl-config__form-hint">超时后自动选中的选项</p>
+        </ng-container>
+
+        <!-- Input section -->
+        <ng-container *ngIf="formType === 'input'">
+          <label class="agno-hitl-config__form-label">字段默认值</label>
+          <div class="agno-hitl-config__kv-row" *ngFor="let row of kvRows; let i = index">
+            <input type="text" class="agno-hitl-config__form-input" placeholder="field_name" [(ngModel)]="row.key" />
+            <input type="text" class="agno-hitl-config__form-input" placeholder="默认值" [(ngModel)]="row.value" />
+            <button type="button" class="agno-hitl-config__kv-remove" (click)="removeKvRow(i)">&times;</button>
+          </div>
+          <button type="button" class="agno-hitl-config__kv-add" (click)="addKvRow()">
+            <i class="ph ph-plus" aria-hidden="true"></i> 添加字段
+          </button>
+          <p class="agno-hitl-config__form-hint">按 field_name 匹配，支持多个字段同时配置默认值</p>
+
+          <label class="agno-hitl-config__form-label">匹配人</label>
+          <nz-select class="agno-hitl-config__match-user-select" nzMode="multiple" nzShowSearch nzAllowClear
+            nzPlaceHolder="选择匹配人（可多选）" [nzLoading]="loadingGroupUsers" [(ngModel)]="matchUsernames">
+            <nz-option *ngFor="let u of groupUsers; trackBy: trackByGroupUsername" [nzValue]="u.username"
+              [nzLabel]="u.lastName || u.username"></nz-option>
+          </nz-select>
+          <p class="agno-hitl-config__form-hint">仅当 HITL 事件的执行人为选中成员时命中；不选则不按人过滤</p>
+        </ng-container>
+      </div>
+
+      <div class="agno-hitl-config__modal-footer">
+        <button type="button" class="agno-hitl-config__btn-cancel" (click)="modalVisible = false">取消</button>
+        <button type="button" class="agno-hitl-config__btn-save" (click)="saveConfig()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>

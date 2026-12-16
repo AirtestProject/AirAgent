@@ -1,0 +1,125 @@
+<div class="workflow-tool-call-card" *ngIf="item as tc">
+  <div
+    class="workflow-tool-call-card__header"
+    [class.workflow-tool-call-card__header--expandable]="tc.status === 'completed'"
+    (click)="toggle()">
+    <span class="workflow-tool-call-card__title">
+      <span class="workflow-tool-call-card__icon" aria-hidden="true"><i class="ph ph-hammer"></i></span>
+      <span>ToolCall：{{ tc.toolName || 'Unknown Tool' }}</span>
+    </span>
+    <span class="workflow-tool-call-card__header-right">
+      <button
+        type="button"
+        class="workflow-tool-call-card__copy workflow-tool-call-card__copy--header"
+        [class.workflow-tool-call-card__copy--copied]="copiedState[tc.toolCallId + '-all']"
+        title="一键复制全部信息"
+        aria-label="一键复制 ToolCall 全部信息"
+        (click)="copyAll(); $event.stopPropagation()">
+        <svg *ngIf="!copiedState[tc.toolCallId + '-all']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <svg *ngIf="copiedState[tc.toolCallId + '-all']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      </button>
+      <span
+        class="workflow-tool-call-card__status"
+        [class.workflow-tool-call-card__status--running]="tc.status === 'running'">
+        {{ tc.status === 'running' ? '运行中' : '已完成' }}
+      </span>
+    </span>
+  </div>
+
+  <div class="workflow-tool-call-card__body" *ngIf="expanded">
+    <div class="workflow-tool-call-card__field">
+      <div class="workflow-tool-call-card__field-head">
+        <span>ToolName</span>
+        <button
+          type="button"
+          class="workflow-tool-call-card__copy"
+          [class.workflow-tool-call-card__copy--copied]="copiedState[tc.toolCallId + '-toolName']"
+          aria-label="复制 toolName"
+          (click)="copyText(tc.toolName, tc.toolCallId + '-toolName'); $event.stopPropagation()">
+          <svg *ngIf="!copiedState[tc.toolCallId + '-toolName']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <svg *ngIf="copiedState[tc.toolCallId + '-toolName']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </button>
+      </div>
+      <pre class="workflow-tool-call-card__field-value">{{ tc.toolName }}</pre>
+    </div>
+
+    <div class="workflow-tool-call-card__field">
+      <div class="workflow-tool-call-card__field-head">
+        <span>ToolArgs</span>
+        <button
+          type="button"
+          class="workflow-tool-call-card__copy"
+          [class.workflow-tool-call-card__copy--copied]="copiedState[tc.toolCallId + '-toolArgs']"
+          aria-label="复制 toolArgs"
+          (click)="copyText(tc.toolArgs, tc.toolCallId + '-toolArgs'); $event.stopPropagation()">
+          <svg *ngIf="!copiedState[tc.toolCallId + '-toolArgs']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <svg *ngIf="copiedState[tc.toolCallId + '-toolArgs']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </button>
+      </div>
+      <pre class="workflow-tool-call-card__field-value">{{ tc.toolArgs }}</pre>
+    </div>
+
+    <div class="workflow-tool-call-card__field" *ngIf="tc.metricsDuration">
+      <div class="workflow-tool-call-card__field-head">
+        <span>ToolMetrics</span>
+        <button
+          type="button"
+          class="workflow-tool-call-card__copy"
+          [class.workflow-tool-call-card__copy--copied]="copiedState[tc.toolCallId + '-toolMetrics']"
+          aria-label="复制 toolMetrics"
+          (click)="copyText(tc.metricsDuration, tc.toolCallId + '-toolMetrics'); $event.stopPropagation()">
+          <svg *ngIf="!copiedState[tc.toolCallId + '-toolMetrics']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <svg *ngIf="copiedState[tc.toolCallId + '-toolMetrics']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </button>
+      </div>
+      <pre class="workflow-tool-call-card__field-value">{{ tc.metricsDuration }}</pre>
+    </div>
+
+    <div class="workflow-tool-call-card__field" *ngIf="displayResult || (enableImages && tc.images?.length)">
+      <div class="workflow-tool-call-card__field-head">
+        <span>ToolResult</span>
+        <button
+          type="button"
+          class="workflow-tool-call-card__copy"
+          [class.workflow-tool-call-card__copy--copied]="copiedState[tc.toolCallId + '-toolResult']"
+          aria-label="复制 toolResult"
+          (click)="copyText(displayResult, tc.toolCallId + '-toolResult'); $event.stopPropagation()">
+          <svg *ngIf="!copiedState[tc.toolCallId + '-toolResult']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <svg *ngIf="copiedState[tc.toolCallId + '-toolResult']" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </button>
+      </div>
+      <pre class="workflow-tool-call-card__field-value" *ngIf="displayResult">{{ displayResult }}</pre>
+      <div class="workflow-tool-call-card__images" *ngIf="enableImages && tc.images?.length">
+        <div *ngFor="let img of tc.images" class="workflow-tool-call-card__thumb-wrapper">
+          <div
+            *ngIf="imageLoadState[img.id] === 'loading'"
+            class="workflow-tool-call-card__thumb workflow-tool-call-card__thumb--loading">
+            <span class="workflow-tool-call-card__thumb-spinner"></span>
+          </div>
+          <div
+            *ngIf="imageLoadState[img.id] === 'error'"
+            class="workflow-tool-call-card__thumb workflow-tool-call-card__thumb--error"
+            title="图片加载失败">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"></line></svg>
+          </div>
+          <img
+            *ngIf="getImageSrc(img) as src"
+            class="workflow-tool-call-card__thumb"
+            [src]="src"
+            alt="Tool result image"
+            (click)="openImagePreview(img)"
+            (error)="onImageError(img)" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="workflow-tool-call-card__image-overlay" *ngIf="previewImageSrc" (click)="closeImagePreview()">
+  <img
+    class="workflow-tool-call-card__image-overlay-img"
+    [src]="previewImageSrc"
+    alt="Tool result image preview"
+    (click)="$event.stopPropagation()" />
+  <button type="button" class="workflow-tool-call-card__image-overlay-close" aria-label="关闭" (click)="closeImagePreview()">✕</button>
+</div>

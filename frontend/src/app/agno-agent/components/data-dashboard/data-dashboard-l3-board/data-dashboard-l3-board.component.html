@@ -1,0 +1,1355 @@
+<div class="dd-l3-board">
+  <!-- Filter Bar -->
+  <div class="dd-l3-board__filter-bar">
+    <!-- 统计周期 -->
+    <div class="dd-l3-board__fg dd-l3-board__fg--period">
+      <span class="dd-l3-board__label-wrap">
+        <span class="dd-l3-board__label">统计周期</span>
+        <app-agno-tooltip tooltipTitle="按Redmine单「关闭时间」归月：筛选某月时，统计的是关闭时间在该月内的单；未关闭的单不参与月份筛选" placement="top">
+          <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon" aria-hidden="true"></i>
+        </app-agno-tooltip>
+      </span>
+      <nz-radio-group [ngModel]="periodMode()" (ngModelChange)="onPeriodModeChange($event)" nzButtonStyle="solid"
+        class="dd-l3-board__period-mode-select dd-l3-board__select--xs">
+        <label nz-radio-button nzValue="month">按月</label>
+        <label nz-radio-button nzValue="half">按半年</label>
+      </nz-radio-group>
+      <nz-select *ngIf="periodMode() === 'month'; else halfYearSelectTpl"
+        [ngModel]="monthSelectOpen() ? monthDraft() : selectedMonth()" (ngModelChange)="onMonthDraftChange($event)"
+        [nzOpen]="monthSelectOpen()" (nzOpenChange)="onMonthSelectOpenChange($event)" [nzAllowClear]="false"
+        nzMode="multiple" [nzMaxTagCount]="1" [nzMaxTagPlaceholder]="monthMoreTpl" [nzDropdownRender]="monthPanelExtra"
+        class="dd-l3-board__select dd-l3-board__select--sm">
+        <nz-option *ngFor="let m of monthOptions" [nzValue]="m.value" [nzLabel]="m.label"
+          [nzDisabled]="m.value === soleSelectedMonthValue()"></nz-option>
+      </nz-select>
+      <ng-template #monthMoreTpl let-selectedList>+{{ selectedList.length }}</ng-template>
+      <ng-template #monthPanelExtra>
+        <div class="dd-l3-board__month-panel-actions">
+          <div class="dd-l3-board__month-panel-actions-left">
+            <button type="button" nz-button nzType="link" nzSize="small" (mousedown)="$event.preventDefault()"
+              (click)="selectAllMonths()">全选</button>
+            <button type="button" nz-button nzType="link" nzSize="small" (mousedown)="$event.preventDefault()"
+              (click)="clearAllMonths()">全不选</button>
+          </div>
+          <button type="button" nz-button nzType="primary" nzSize="small" (mousedown)="$event.preventDefault()"
+            (click)="confirmMonthSelection()">确定</button>
+        </div>
+      </ng-template>
+      <ng-template #halfYearSelectTpl>
+        <nz-select [ngModel]="selectedHalfYear()" (ngModelChange)="onHalfYearChange($event)" [nzAllowClear]="false"
+          class="dd-l3-board__select dd-l3-board__select--sm">
+          <nz-option *ngFor="let h of halfYearOptions" [nzValue]="h.value" [nzLabel]="h.label"></nz-option>
+        </nz-select>
+      </ng-template>
+    </div>
+
+    <!-- 版本 -->
+    <div class="dd-l3-board__fg dd-l3-board__fg--version">
+      <span class="dd-l3-board__label">版本</span>
+      <div class="dd-l3-board__version-dropdown-trigger" nz-dropdown nzTrigger="click"
+        [nzDropdownMenu]="versionDropdownMenu" [nzVisible]="versionDropdownOpen()"
+        [nzPlacement]="isMobile() ? 'bottomRight' : 'bottomLeft'"
+        (nzVisibleChange)="onVersionDropdownVisibleChange($event)">
+        <span class="dd-l3-board__version-dropdown-label" [title]="versionDropdownLabel()">{{ versionDropdownLabel()
+          }}</span>
+        <i nz-icon nzType="down" nzTheme="outline" class="dd-l3-board__version-dropdown-arrow"></i>
+      </div>
+    </div>
+    <nz-dropdown-menu #versionDropdownMenu="nzDropdownMenu">
+      <div class="dd-l3-board__version-dropdown-panel">
+        <div class="dd-l3-board__filter-search">
+          <input nz-input [ngModel]="versionKeyword()" (ngModelChange)="onVersionKeywordChange($event)"
+            placeholder="搜索项目组" class="dd-l3-board__filter-search-input" />
+        </div>
+        <div class="dd-l3-board__version-dropdown-body">
+          <ul class="dd-l3-board__version-group-list">
+            <li *ngFor="let group of versionGroupOptions()" class="dd-l3-board__version-group-item"
+              [class.dd-l3-board__version-group-item--active]="versionActiveGroup() === group"
+              (click)="selectVersionGroup(group)">
+              {{ group }}
+            </li>
+            <li *ngIf="versionGroupOptions().length === 0" class="dd-l3-board__filter-empty">无匹配项目组</li>
+          </ul>
+          <div class="dd-l3-board__version-option-pane">
+            <ng-container *ngIf="versionActiveGroup(); else noVersionGroupTpl">
+              <ng-container *ngIf="activeVersionPaneVm() as vm">
+                <div class="dd-l3-board__version-loading" *ngIf="vm.loading">加载中...</div>
+                <ng-container *ngIf="!vm.loading">
+                  <div class="dd-l3-board__version-bulk-actions" *ngIf="vm.hasOptions">
+                    <label nz-checkbox [nzIndeterminate]="vm.indeterminate" [ngModel]="vm.allSelected"
+                      (ngModelChange)="toggleAllActiveVersions($event)">
+                      全选
+                    </label>
+                    <button type="button" nz-button nzType="link" (click)="invertActiveVersions()">反选</button>
+                  </div>
+                  <div *ngFor="let section of vm.sections" class="dd-l3-board__version-section">
+                    <div class="dd-l3-board__version-section-title">{{ section.label }}</div>
+                    <label nz-checkbox *ngFor="let row of section.versions" class="dd-l3-board__version-option"
+                      [ngModel]="row.checked" (ngModelChange)="toggleVersionDraft(row.version)">
+                      <span class="dd-l3-board__version-option-name" [title]="row.version.label">{{ row.version.label
+                        }}</span>
+                    </label>
+                  </div>
+                  <div *ngIf="vm.loadFailed" class="dd-l3-board__filter-empty">
+                    版本加载失败
+                    <button type="button" nz-button (click)="retryActiveVersionGroup()">重试</button>
+                  </div>
+                  <div *ngIf="!vm.loadFailed && vm.isEmpty" class="dd-l3-board__filter-empty">暂无版本</div>
+                </ng-container>
+              </ng-container>
+            </ng-container>
+            <ng-template #noVersionGroupTpl>
+              <div class="dd-l3-board__filter-empty">请选择项目组</div>
+            </ng-template>
+          </div>
+        </div>
+        <div class="dd-l3-board__filter-footer">
+          <button nz-button class="dd-l3-board__filter-btn" (click)="clearVersionFilterDraft()">清空</button>
+          <button nz-button nzType="primary" class="dd-l3-board__filter-btn"
+            (click)="confirmVersionFilter()">确定</button>
+        </div>
+      </div>
+    </nz-dropdown-menu>
+
+
+    <div class="dd-l3-board__fg dd-l3-board__fg--pipeline">
+      <span class="dd-l3-board__label">管线</span>
+      <nz-select [ngModel]="pipeline()" (ngModelChange)="onPipelineChange($event)" [nzOptions]="pipelineSelectOptions()"
+        nzShowSearch nzPlaceHolder="全部管线" [nzAllowClear]="false" [nzLoading]="filterLoading()"
+        class="dd-l3-board__select dd-l3-board__select--md">
+      </nz-select>
+    </div>
+
+    <!-- 关联人：输入姓名自动搜索后选择 -->
+    <div class="dd-l3-board__fg dd-l3-board__fg--member">
+      <span class="dd-l3-board__label">关联人</span>
+      <div class="dd-l3-board__member-search">
+        <!-- 已选：chip + 清除；点击 chip 重新搜索 -->
+        <div class="dd-l3-board__member-selected" *ngIf="selectedMemberChip() as chip; else memberSearchBar"
+          (click)="onMemberChipClick()">
+          <span class="dd-l3-board__av dd-l3-board__av--sm" [style.background]="chip.color">{{ chip.initial }}</span>
+          <span class="dd-l3-board__member-selected-label">{{ chip.name }}</span>
+          <button type="button" class="dd-l3-board__member-selected-clear" aria-label="清除关联人筛选"
+            (click)="$event.stopPropagation(); onMemberClearClick()">
+            <i nz-icon nzType="close" nzTheme="outline"></i>
+          </button>
+        </div>
+
+        <ng-template #memberSearchBar>
+          <div class="dd-l3-board__member-search-bar">
+            <span nz-icon nzType="search" class="dd-l3-board__member-search-icon" aria-hidden="true"></span>
+            <input #memberSearchInput class="dd-l3-board__member-search-input" type="text" autocomplete="off"
+              placeholder="输入姓名后自动搜索" [ngModel]="memberSearchKeyword()"
+              (ngModelChange)="onMemberSearchChange($event)" />
+          </div>
+        </ng-template>
+
+        <!-- 搜索结果 -->
+        <ul class="dd-l3-board__member-results" *ngIf="memberSearchResults().length">
+          <li *ngFor="let u of memberSearchResults()" class="dd-l3-board__member-result" (click)="selectMember(u)">
+            <span class="dd-l3-board__av dd-l3-board__av--sm" [style.background]="u.color">{{ u.initial }}</span>
+            <div class="dd-l3-board__member-result-info">
+              <span class="dd-l3-board__member-result-name">{{ u.name }}</span>
+              <span class="dd-l3-board__member-result-meta">{{ u.meta }}</span>
+            </div>
+          </li>
+        </ul>
+        <p class="dd-l3-board__member-no-result" *ngIf="!memberSearchResults().length && memberSearchKeyword().trim()">
+          无匹配用户
+        </p>
+      </div>
+    </div>
+
+    <!-- 主导状态 -->
+    <div class="dd-l3-board__fg">
+      <span class="dd-l3-board__label">主导状态</span>
+      <nz-select [ngModel]="leadStatus()" (ngModelChange)="onLeadStatusChange($event)" [nzOptions]="leadStatusOptions"
+        nzPlaceHolder="全部" [nzAllowClear]="false" class="dd-l3-board__select dd-l3-board__select--xs"></nz-select>
+    </div>
+
+    <span class="dd-l3-board__spacer"></span>
+
+    <!-- 重置 -->
+    <button nz-button (click)="resetFilter()" class="dd-l3-board__reset-btn">重置</button>
+  </div>
+
+  <!-- tag row：有激活条件时显示 -->
+  <div class="dd-l3-board__tag-row" *ngIf="activeFilterTags().length > 0">
+    <span class="dd-l3-board__tag-label">已选条件</span>
+    <nz-tag *ngFor="let tag of activeFilterTags()" [nzMode]="tag.closable ? 'closeable' : 'default'"
+      (nzOnClose)="removeTag(tag.key)" class="dd-l3-board__tag" [nzColor]="'blue'">{{ tag.label }}</nz-tag>
+    <button nz-button nzType="link" class="dd-l3-board__detail-filter-reset" (click)="clearVersionFilter()"
+      *ngIf="versionFilter().length > 0">清除版本</button>
+  </div>
+
+  <!-- 数据问题联系人 -->
+  <div class="dd-l3-board__contact-hint" role="note">
+    <i nz-icon nzType="info-circle" nzTheme="fill" class="dd-l3-board__contact-hint-icon" aria-hidden="true"></i>
+    <span class="dd-l3-board__contact-hint-text" *ngIf="dataContacts.length > 0">如统计数据有问题，请{{ imName }}联系
+      <ng-container *ngFor="let c of dataContacts; let last = last">
+        <button type="button" class="dd-l3-board__contact-hint-name" [title]="'在 ' + imName + ' 中联系' + c.name"
+          (click)="openContactIm(c.imAccount)">{{ c.name }}</button><ng-container *ngIf="!last">、</ng-container>
+      </ng-container>
+    </span>
+    <button *ngIf="hasReportGuide" type="button" class="dd-l3-board__contact-hint-guide" (click)="openReportGuide()">
+      <span nz-icon nzType="read" nzTheme="outline" aria-hidden="true"></span>上报指引
+    </button>
+  </div>
+
+  <!-- KPI 卡片 -->
+  <section class="dd-l3-board__kpi-grid" aria-label="AI标杆管线看板关键指标">
+    <article class="dd-l3-board__kpi dd-l3-board__kpi--blue">
+      <div class="dd-l3-board__kpi-label">
+        AI标杆管线需求占总需求单比
+        <app-agno-tooltip tooltipTitle="符合AI标杆管线判定条件的Redmine单 / 统计范围内Redmine全部单" placement="top">
+          <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon" aria-hidden="true"></i>
+        </app-agno-tooltip>
+      </div>
+      <div class="dd-l3-board__kpi-value dd-l3-board__kpi-value--accent">{{ kpiData().l3PipelineRate }}</div>
+      <div class="dd-l3-board__kpi-sub">{{ kpiData().l3PipelineDetail }}</div>
+    </article>
+
+    <article class="dd-l3-board__kpi dd-l3-board__kpi--blue">
+      <div class="dd-l3-board__kpi-label">
+        AI标杆管线需求占纳入管线的需求单比
+        <app-agno-tooltip tooltipTitle="符合AI标杆管线判定条件的Redmine单 / 纳入管线的Redmine单" placement="top">
+          <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon" aria-hidden="true"></i>
+        </app-agno-tooltip>
+      </div>
+      <div class="dd-l3-board__kpi-value dd-l3-board__kpi-value--accent">{{ kpiData().l3PipelineRateNamed }}</div>
+      <div class="dd-l3-board__kpi-sub">{{ kpiData().l3PipelineDetailNamed }}</div>
+    </article>
+
+    <!-- AI标杆管线条数 -->
+    <article class="dd-l3-board__kpi dd-l3-board__kpi--blue">
+      <div class="dd-l3-board__kpi-label">
+        AI标杆管线条数
+        <app-agno-tooltip tooltipTitle="AI标杆管线需求单占比 ≥ 80% 的管线数量" placement="top">
+          <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon" aria-hidden="true"></i>
+        </app-agno-tooltip>
+      </div>
+      <div class="dd-l3-board__kpi-value dd-l3-board__kpi-value--accent">{{ kpiData().l3PipelineCount }}</div>
+      <!-- 占位 -->
+      <div class="dd-l3-board__kpi-sub" style="color: #fff">1</div>
+    </article>
+    <article class="dd-l3-board__kpi dd-l3-board__kpi--blue">
+      <div class="dd-l3-board__kpi-label">
+        Agent 主导单占比
+        <app-agno-tooltip tooltipTitle="符合AI标杆管线判定条件的Redmine单/所有上报的Redmine单" placement="top">
+          <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon" aria-hidden="true"></i>
+        </app-agno-tooltip>
+      </div>
+      <div class="dd-l3-board__kpi-value dd-l3-board__kpi-value--accent">{{ kpiData().agentLeadRate }}</div>
+      <div class="dd-l3-board__kpi-sub">{{ kpiData().agentLeadDetail }}</div>
+    </article>
+  </section>
+
+  <!-- stat-grid：已认证管线 + 管线维度拆解 -->
+  <div class="dd-l3-board__stat-grid">
+
+    <!-- 左：已认证管线表格 -->
+    <div class="dd-l3-board__card">
+      <div class="dd-l3-board__card-hd">
+        <h3 class="dd-l3-board__card-title">已认证管线</h3>
+        <span class="dd-l3-board__card-note">只受管线筛选控制</span>
+        <span class="dd-l3-board__card-spacer"></span>
+      </div>
+
+      <div class="dd-l3-board__tbl-wrap dd-l3-board__tbl-wrap--scroll">
+        <nz-table class="dd-l3-board__detail-table dd-l3-board__cert-table" [nzData]="certifiedRows()"
+          [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="certifiedLoading()"
+          [nzNoResult]="certNoResultTpl" nzTableLayout="fixed">
+          <thead>
+            <tr>
+              <th nzWidth="90px">项目组</th>
+              <th nzWidth="200px">管线</th>
+              <th nzWidth="150px">负责人</th>
+              <th>核心环节</th>
+              <th>认证编号</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of certifiedRows()">
+              <td class="dd-l3-board__td-ellipsis" [title]="row.groupName">{{ row.groupName }}</td>
+              <td class="dd-l3-board__td-ellipsis" [title]="row.pipelineName">{{ row.pipelineName }}</td>
+              <td class="dd-l3-board__td-ellipsis" [title]="row.owner">{{ row.owner }}</td>
+              <td class="dd-l3-board__td-ellipsis" [title]="row.coreStages">{{ row.coreStages }}</td>
+              <td class="dd-l3-board__td-cert" [title]="row.certNo">
+                <span class="dd-l3-board__td-cert-inner">
+                  <span class="dd-l3-board__cert-icon" aria-hidden="true">
+                    <ng-container *ngTemplateOutlet="certMedalTpl"></ng-container>
+                  </span>
+                  <span class="dd-l3-board__td-cert-no">{{ row.certNo }}</span>
+                </span>
+              </td>
+              <td class="dd-l3-board__td-ellipsis">{{ row.updatedLabel }}</td>
+            </tr>
+          </tbody>
+        </nz-table>
+        <ng-template #certNoResultTpl>
+          <div class="dd-l3-board__td-empty">
+            <ng-container *ngIf="certifiedError(); else certNoDataTpl">加载失败，请稍后重试</ng-container>
+            <ng-template #certNoDataTpl>暂无数据</ng-template>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- 右：管线维度拆解表 -->
+    <div class="dd-l3-board__card">
+      <div class="dd-l3-board__card-hd">
+        <div class="dd-l3-board__card-title-wrap">
+          <h3 class="dd-l3-board__card-title">管线维度拆解</h3>
+          <span class="dd-l3-board__card-note">右键相应管线可刷新管线总需求单数</span>
+        </div>
+        <div class="dd-l3-board__card-actions">
+          <button nz-button nzSize="small" class="dd-l3-board__export-btn" [nzLoading]="batchSyncing()"
+            [disabled]="selectedPipelineRows().length === 0" (click)="syncAllPipelines()">
+            <span nz-icon nzType="sync" nzTheme="outline"></span>批量同步{{ selectedPipelineRows().length ? '（' +
+            selectedPipelineRows().length + '）' : '' }}
+          </button>
+          <button nz-button nzSize="small" class="dd-l3-board__export-btn" [nzLoading]="exportingPipeline()"
+            (click)="exportPipeline()">
+            <span nz-icon nzType="download" nzTheme="outline"></span>全部导出
+          </button>
+        </div>
+      </div>
+
+      <div class="dd-l3-board__tbl-wrap dd-l3-board__tbl-wrap--scroll">
+        <nz-table class="dd-l3-board__pipe-nz" [nzData]="pipelineRows()" [nzFrontPagination]="false"
+          [nzShowPagination]="false" [nzScroll]="pipelineTableScroll()"
+          [style.--pipeline-name-col-width.px]="pipelineNameColWidth()">
+          <thead>
+            <tr>
+              <th nzWidth="40px" class="dd-l3-board__th-check" [nzChecked]="pipelineAllChecked()"
+                [nzIndeterminate]="pipelineIndeterminate()" [nzDisabled]="batchSyncableRows().length === 0"
+                (nzCheckedChange)="onPipelineAllChecked($event)"></th>
+              <th nzWidth="90px" nzSortKey="groupName" [nzSortDirections]="pipelineSortDirections"
+                [nzSortOrder]="pipelineSortOrderMap()['groupName']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('groupName', $event)">项目组</th>
+              <th class="dd-l3-board__th-resizable" [nzWidth]="pipelineNameColWidthPx()" nzSortKey="pipelineName"
+                [nzSortDirections]="pipelineSortDirections" [nzSortOrder]="pipelineSortOrderMap()['pipelineName']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('pipelineName', $event)">管线
+                <span class="dd-l3-board__col-resize-handle" (mousedown)="onPipelineColResizeStart($event)"
+                  (click)="$event.stopPropagation()" title="拖拽调整列宽"></span>
+              </th>
+              <th class="dd-l3-board__th-num" nzSortKey="l3Total" [nzSortDirections]="pipelineSortDirections"
+                [nzSortOrder]="pipelineSortOrderMap()['l3Total']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('l3Total', $event)">AI标杆管线需求单数
+                <app-agno-tooltip tooltipTitle="Redmine单中符合AI标杆管线判断标准的数量" placement="top">
+                  <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon"
+                    aria-hidden="true"></i>
+                </app-agno-tooltip>
+              </th>
+              <th nzSortKey="l3TotalRatio" [nzSortDirections]="pipelineSortDirections"
+                [nzSortOrder]="pipelineSortOrderMap()['l3TotalRatio']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('l3TotalRatio', $event)">AI标杆管线需求单占比</th>
+              <th class="dd-l3-board__th-num" nzSortKey="pipelineTotal" [nzSortDirections]="pipelineSortDirections"
+                [nzSortOrder]="pipelineSortOrderMap()['pipelineTotal']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('pipelineTotal', $event)">管线总需求单数
+                <app-agno-tooltip tooltipTitle="关闭时间在统计范围内、且已挂该管线的需求数（未关闭的单不计入）" placement="top">
+                  <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon"
+                    aria-hidden="true"></i>
+                </app-agno-tooltip>
+              </th>
+              <th class="dd-l3-board__th-num" nzSortKey="agentTotal" [nzSortDirections]="pipelineSortDirections"
+                [nzSortOrder]="pipelineSortOrderMap()['agentTotal']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('agentTotal', $event)">Agent 参与需求单数</th>
+              <th nzSortKey="agentTotalRatio" [nzSortDirections]="pipelineSortDirections"
+                [nzSortOrder]="pipelineSortOrderMap()['agentTotalRatio']"
+                (nzSortOrderChange)="onPipelineSortOrderChange('agentTotalRatio', $event)">Agent 参与需求单占比</th>
+              <th nzWidth="135px">差异单
+                <app-agno-tooltip tooltipTitle="管线总需求单和Agent 参与需求单差异" placement="top">
+                  <i nz-icon nzType="info-circle" nzTheme="outline" class="dd-l3-board__kpi-tip-icon"
+                    aria-hidden="true"></i>
+                </app-agno-tooltip>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of pipelineRows()" (contextmenu)="openPipelineRowMenu($event, row, pipelineRowMenu)">
+              <td class="dd-l3-board__td-check" [nzChecked]="selectedPipelineKeys().has(row.syncKey)"
+                [nzDisabled]="!row.hasPipeline || batchSyncing()" (nzCheckedChange)="onPipelineRowChecked(row, $event)">
+              </td>
+              <td class="dd-l3-board__td-name" [title]="row.groupName">{{ row.groupName }}</td>
+              <td class="dd-l3-board__td-name dd-l3-board__td-name--pipeline">
+                <div class="dd-l3-board__pipeline-cell">
+                  <span class="dd-l3-board__pipeline-name" [title]="row.pipelineName">{{ row.pipelineName }}</span>
+                  <app-agno-tooltip *ngIf="row.isCertified" [tooltipTitle]="row.certTooltip" placement="top">
+                    <span class="dd-l3-board__cert-icon" role="img" [attr.aria-label]="row.certTooltip">
+                      <ng-container *ngTemplateOutlet="certMedalTpl"></ng-container>
+                    </span>
+                  </app-agno-tooltip>
+                </div>
+              </td>
+              <td class="dd-l3-board__td-num dd-l3-board__td-num--success">
+                <button type="button" class="dd-l3-board__num-link dd-l3-board__num-link--success"
+                  [disabled]="!row.hasPipeline || row.l3Total === 0"
+                  [attr.aria-label]="'查看AI标杆管线需求单单号明细，共 ' + row.l3Total + ' 单'"
+                  (click)="openPipelineTicketModal(row, 'l3')">{{ row.l3Total }}</button>
+              </td>
+              <td class="dd-l3-board__ratio-cell">
+                <ng-container *ngIf="row.l3RatioVm as vm">
+                  <app-agno-tooltip [tooltipTitle]="vm.tooltip" placement="top">
+                    <div class="dd-l3-board__ratio-bg dd-l3-board__ratio-bg--l3 dd-l3-board__ratio-bg--{{ vm.tone }}"
+                      [style.width.%]="vm.ratio * 100"></div>
+                    <span class="dd-l3-board__ratio-inner">{{ vm.label }}</span>
+                  </app-agno-tooltip>
+                </ng-container>
+              </td>
+              <td class="dd-l3-board__td-num">
+                <button type="button" class="dd-l3-board__num-link"
+                  [disabled]="!row.hasPipeline || row.pipelineTotal === 0"
+                  [attr.aria-label]="'查看管线总需求单单号明细，共 ' + row.pipelineTotal + ' 单'"
+                  (click)="openPipelineTicketModal(row, 'all')">{{ row.pipelineTotal }}</button>
+              </td>
+              <td class="dd-l3-board__td-num">
+                <button type="button" class="dd-l3-board__num-link"
+                  [disabled]="!row.hasPipeline || row.agentTotal === 0"
+                  [attr.aria-label]="'查看 Agent 参与需求单单号明细，共 ' + row.agentTotal + ' 单'"
+                  (click)="openPipelineTicketModal(row, 'participated')">{{ row.agentTotal }}</button>
+              </td>
+              <td class="dd-l3-board__ratio-cell">
+                <ng-container *ngIf="row.agentRatioVm as vm">
+                  <app-agno-tooltip [tooltipTitle]="vm.tooltip" placement="top">
+                    <div class="dd-l3-board__ratio-bg dd-l3-board__ratio-bg--{{ vm.tone }}"
+                      [style.width.%]="vm.ratio * 100"></div>
+                    <span class="dd-l3-board__ratio-inner">{{ vm.label }}</span>
+                  </app-agno-tooltip>
+                </ng-container>
+              </td>
+              <td class="dd-l3-board__diff-cell">
+                <div class="dd-l3-board__diff-cell-row">
+                  <div class="dd-l3-board__diff-cell-content">
+                    <app-agno-tooltip *ngIf="row.hasPipeline && row.missingTotal > 0"
+                      tooltipTitle="缺失单：在管线总单中但不在 Agent 参与单中" placement="top">
+                      <button type="button" class="dd-l3-board__diff-chip"
+                        [attr.aria-label]="'查看缺失单单号明细，共 ' + row.missingTotal + ' 单'"
+                        (click)="openPipelineTicketModal(row, 'diff')">缺失 {{ row.missingTotal }}</button>
+                    </app-agno-tooltip>
+                    <app-agno-tooltip *ngIf="row.hasPipeline && row.extraTotal > 0"
+                      tooltipTitle="溢出单：在 Agent 参与单中但不在管线总单中" placement="top">
+                      <button type="button" class="dd-l3-board__diff-chip dd-l3-board__diff-chip--extra"
+                        [attr.aria-label]="'查看溢出单单号明细，共 ' + row.extraTotal + ' 单'"
+                        (click)="openPipelineTicketModal(row, 'extra')">溢出 {{ row.extraTotal }}</button>
+                    </app-agno-tooltip>
+                    <span *ngIf="!row.hasPipeline || (row.missingTotal === 0 && row.extraTotal === 0)"
+                      class="dd-l3-board__diff-cell-empty">—</span>
+                  </div>
+                  <button *ngIf="row.hasPipeline" type="button" class="dd-l3-board__sync-btn"
+                    [disabled]="syncingPipelineKeys().has(row.syncKey)" (click)="syncPipeline(row)">{{
+                    syncingPipelineKeys().has(row.syncKey) ? '同步中' : '同步' }}</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="pipelineRows().length === 0">
+              <td colspan="9" class="dd-l3-board__td-empty">暂无数据</td>
+            </tr>
+          </tbody>
+        </nz-table>
+
+        <!-- 管线行右键菜单：同步（与行末「同步」按钮一致；未指定管线 / 同步中禁用） -->
+        <nz-dropdown-menu #pipelineRowMenu="nzDropdownMenu">
+          <ul nz-menu class="dd-l3-board__context-menu" style="min-width: 176px; width: 176px;">
+            <li nz-menu-item
+              [nzDisabled]="!pipelineContextRow()?.hasPipeline || syncingPipelineKeys().has(pipelineContextRow()?.syncKey ?? '')"
+              (click)="onSyncPipelineFromMenu(pipelineContextRow())">
+              <span nz-icon nzType="sync" nzTheme="outline"></span>
+              同步
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+    </div>
+  </div>
+
+  <!-- 已认证金牌图标（共享模板：管线拆解表名称旁 / 已认证管线表认证编号旁） -->
+  <ng-template #certMedalTpl>
+    <svg viewBox="0 0 16 16" width="1em" height="1em" focusable="false" aria-hidden="true">
+      <path d="M4.2 0.6h2.6l1.2 2.6-1.5 2.4L3 1.6z" fill="#EF4444" />
+      <path d="M11.8 0.6H9.2L8 3.2l1.5 2.4L13 1.6z" fill="#3B82F6" />
+      <circle cx="8" cy="10" r="5.4" fill="#F59E0B" />
+      <circle cx="8" cy="10" r="4.1" fill="#FBBF24" />
+      <path d="M8 7.4l.8 1.65 1.8.26-1.3 1.27.31 1.8L8 11.53l-1.61.85.31-1.8-1.3-1.27 1.8-.26z" fill="#FFF7D6" />
+    </svg>
+  </ng-template>
+
+  <!-- stat-grid：需求单漏斗 + 环节 Agent 主导率对比 -->
+  <div class="dd-l3-board__stat-grid">
+
+    <!-- 左：需求单漏斗（数据来自 overview.funnel） -->
+    <div class="dd-l3-board__card">
+      <div class="dd-l3-board__card-hd">
+        <div class="dd-l3-board__card-title-wrap">
+          <h3 class="dd-l3-board__card-title">需求单漏斗</h3>
+          <span class="dd-l3-board__card-note">全部需求单 → 纳入管线的需求单 → AI标杆管线需求单（条形宽度按数量等比例）</span>
+        </div>
+      </div>
+      <div class="dd-l3-board__card-bd dd-l3-board__card-bd--chart">
+        <div class="dd-l3-board__funnel" *ngIf="funnelVm() as fn; else funnelEmptyTpl" role="img"
+          [attr.aria-label]="'需求单漏斗：全部 ' + fn.total + '，纳入管线 ' + fn.inPipeline + '，AI标杆管线' + fn.l3">
+          <div class="dd-l3-board__fn-stage">
+            <div class="dd-l3-board__fn-track" aria-hidden="true"></div>
+            <div class="dd-l3-board__fn-bar dd-l3-board__fn-bar--s1" style="width: 100%"></div>
+            <div class="dd-l3-board__fn-label">
+              <span class="dd-l3-board__fn-name">全部需求单</span>
+              <b>{{ fn.total | number }}</b>
+            </div>
+          </div>
+          <div class="dd-l3-board__fn-conv">
+            <span class="dd-l3-board__fn-arrow" aria-hidden="true">▼</span>
+            <span>纳入管线率 {{ fn.inPipelineRate }}</span>
+          </div>
+          <div class="dd-l3-board__fn-stage">
+            <div class="dd-l3-board__fn-track" aria-hidden="true"></div>
+            <div class="dd-l3-board__fn-bar dd-l3-board__fn-bar--s2" [style.width.%]="fn.inPipelineWidth"></div>
+            <div class="dd-l3-board__fn-label">
+              <span class="dd-l3-board__fn-name">纳入管线的需求单</span>
+              <b>{{ fn.inPipeline | number }}</b>
+            </div>
+          </div>
+          <div class="dd-l3-board__fn-conv">
+            <span class="dd-l3-board__fn-arrow" aria-hidden="true">▼</span>
+            <span>AI标杆管线占纳入管线的需求单比 {{ fn.l3PipelineRate }}</span>
+          </div>
+          <div class="dd-l3-board__fn-stage">
+            <div class="dd-l3-board__fn-track" aria-hidden="true"></div>
+            <div class="dd-l3-board__fn-bar dd-l3-board__fn-bar--s3" [style.width.%]="fn.l3Width"></div>
+            <div class="dd-l3-board__fn-label">
+              <span class="dd-l3-board__fn-name">AI标杆管线需求单</span>
+              <b>{{ fn.l3 | number }}</b>
+            </div>
+          </div>
+          <div class="dd-l3-board__fn-foot">
+            <span>AI标杆管线占总需求单比</span>
+            <b>{{ fn.l3TotalRate }}</b>
+          </div>
+        </div>
+        <ng-template #funnelEmptyTpl>
+          <app-agno-empty-state plain size="medium" [text]="funnelEmptyText()"></app-agno-empty-state>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- 右：环节 Agent 主导率对比柱状图 -->
+    <div class="dd-l3-board__card">
+      <div class="dd-l3-board__card-hd">
+        <h3 class="dd-l3-board__card-title">环节 Agent 主导率对比</h3>
+        <div>
+          <div class="dd-l3-board__phase-seg">
+            <button type="button" class="dd-l3-board__phase-seg-item"
+              [class.dd-l3-board__phase-seg-item--on]="phaseBarDenom() === 'reported'"
+              (click)="onPhaseBarDenomChange('reported')">上报单数</button>
+            <button type="button" class="dd-l3-board__phase-seg-item"
+              [class.dd-l3-board__phase-seg-item--on]="phaseBarDenom() === 'total'"
+              (click)="onPhaseBarDenomChange('total')">总单数</button>
+          </div>
+          <span class="dd-l3-board__card-note">{{ phaseBarDenomNote() }}</span>
+        </div>
+      </div>
+      <div class="dd-l3-board__card-bd dd-l3-board__card-bd--chart">
+        <div echarts [options]="phaseBarOptions()" [autoResize]="true" class="dd-l3-board__phase-chart"></div>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!---------------------------------------------------------------明细表-------------------------------------------------------------------------- -->
+
+  <!-- 环节「未上报」badge 共享模板 -->
+  <ng-template #noneTd>
+    <app-agno-tooltip class="dd-l3-board__badge-tooltip" tooltipTitle="该单号流程未包含此环节" placement="top">
+      <span class="dd-l3-board__badge dd-l3-board__badge--none">
+        <span class="dd-l3-board__badge-icon">·</span>未上报
+      </span>
+    </app-agno-tooltip>
+  </ng-template>
+
+  <ng-template #ticketKeywordFilterPanelTpl>
+    <div class="dd-l3-board__filter-panel-content">
+      <div class="dd-l3-board__filter-search">
+        <input nz-input [ngModel]="ticketKeywordDraft()" (ngModelChange)="ticketKeywordDraft.set($event)"
+          placeholder="搜索Redmine单号 ID / 标题" class="dd-l3-board__filter-search-input" autocomplete="off" />
+      </div>
+      <div class="dd-l3-board__filter-footer">
+        <button nz-button class="dd-l3-board__filter-btn" (click)="clearTicketKeywordFilter()">清空</button>
+        <button nz-button nzType="primary" class="dd-l3-board__filter-btn"
+          (click)="confirmTicketKeywordFilter()">确定</button>
+      </div>
+    </div>
+  </ng-template>
+
+
+  <ng-template #pipelineFilterPanelTpl>
+    <div class="dd-l3-board__filter-panel-content">
+      <div class="dd-l3-board__filter-search">
+        <input nz-input [ngModel]="pipelineFilterKeyword()" (ngModelChange)="onPipelineFilterKeywordChange($event)"
+          placeholder="关键字搜索" class="dd-l3-board__filter-search-input" />
+      </div>
+      <ul class="dd-l3-board__filter-list">
+        <li *ngFor="let opt of pipelineFilterOptions()" class="dd-l3-board__filter-item">
+          <label nz-checkbox [ngModel]="isPipelineFilterChecked(opt)" (ngModelChange)="togglePipelineFilterOption(opt)">
+            {{ opt }}
+          </label>
+        </li>
+        <li *ngIf="pipelineFilterOptions().length === 0" class="dd-l3-board__filter-empty">无匹配选项</li>
+      </ul>
+      <div class="dd-l3-board__filter-footer">
+        <button nz-button class="dd-l3-board__filter-btn" (click)="clearPipelineFilterDraft()">清空</button>
+        <button nz-button nzType="primary" class="dd-l3-board__filter-btn" (click)="confirmPipelineFilter()">确定</button>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #groupFilterPanelTpl>
+    <div class="dd-l3-board__filter-panel-content">
+      <div class="dd-l3-board__filter-search">
+        <input nz-input [ngModel]="groupFilterKeyword()" (ngModelChange)="onGroupFilterKeywordChange($event)"
+          placeholder="关键字搜索" class="dd-l3-board__filter-search-input" />
+      </div>
+      <ul class="dd-l3-board__filter-list">
+        <li *ngFor="let opt of groupFilterOptions()" class="dd-l3-board__filter-item">
+          <label nz-checkbox [ngModel]="isGroupFilterChecked(opt)" (ngModelChange)="toggleGroupFilterOption(opt)">
+            {{ opt }}
+          </label>
+        </li>
+        <li *ngIf="groupFilterOptions().length === 0" class="dd-l3-board__filter-empty">无匹配选项</li>
+      </ul>
+      <div class="dd-l3-board__filter-footer">
+        <button nz-button class="dd-l3-board__filter-btn" (click)="clearGroupFilterDraft()">清空</button>
+        <button nz-button nzType="primary" class="dd-l3-board__filter-btn" (click)="confirmGroupFilter()">确定</button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- 「关联人」表头筛选面板：输入姓名自动搜索后选择，交互对齐顶部「关联人」；经 nz-popover + CDK overlay 渲染 -->
+  <ng-template #memberFilterPanelTpl>
+    <div class="dd-l3-board__member-search dd-l3-board__filter-panel-content dd-l3-board__filter-panel-content--member">
+      <div class="dd-l3-board__member-search-bar dd-l3-board__member-search-bar--chips">
+        <div class="dd-l3-board__member-chips" *ngIf="memberFilterChips().length > 0">
+          <span *ngFor="let chip of memberFilterChips()" class="dd-l3-board__member-chip">
+            <span class="dd-l3-board__av dd-l3-board__av--sm" [style.background]="chip.color">{{ chip.initial }}</span>
+            <span class="dd-l3-board__member-chip-label">{{ chip.name }}</span>
+            <button type="button" class="dd-l3-board__member-chip-clear" aria-label="移除该关联人"
+              (click)="removeMemberFilterItem(chip.name)">
+              <i nz-icon nzType="close" nzTheme="outline"></i>
+            </button>
+          </span>
+        </div>
+        <span nz-icon nzType="search" class="dd-l3-board__member-search-icon" aria-hidden="true"></span>
+        <input #memberFilterSearchInput class="dd-l3-board__member-search-input" type="text" autocomplete="off"
+          placeholder="输入姓名后自动搜索" [ngModel]="memberFilterSearchKeyword()"
+          (ngModelChange)="onMemberFilterSearchChange($event)" />
+      </div>
+      <ul class="dd-l3-board__member-results dd-l3-board__member-results--inline"
+        *ngIf="memberFilterSearchResults().length">
+        <li *ngFor="let u of memberFilterSearchResults()" class="dd-l3-board__member-result"
+          (click)="selectMemberFilter(u)">
+          <span class="dd-l3-board__av dd-l3-board__av--sm" [style.background]="u.color">{{ u.initial }}</span>
+          <div class="dd-l3-board__member-result-info">
+            <span class="dd-l3-board__member-result-name">{{ u.name }}</span>
+            <span class="dd-l3-board__member-result-meta">{{ u.meta }}</span>
+          </div>
+        </li>
+      </ul>
+      <p class="dd-l3-board__member-no-result dd-l3-board__member-no-result--inline"
+        *ngIf="!memberFilterSearchResults().length && memberFilterSearchKeyword().trim()">
+        无匹配用户
+      </p>
+      <div class="dd-l3-board__filter-footer dd-l3-board__filter-footer--member">
+        <button nz-button class="dd-l3-board__filter-btn" (click)="clearMemberFilterDraft()">清空</button>
+        <button nz-button nzType="primary" class="dd-l3-board__filter-btn" (click)="confirmMemberFilter()">确定</button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- 4 个环节表头筛选共用面板模板（Agent主导/人工主导/未上报三选，前端本地过滤已加载明细行） -->
+  <ng-template #phaseFilterPanelTpl>
+    <div class="dd-l3-board__filter-panel-content">
+      <ul class="dd-l3-board__filter-list">
+        <li *ngFor="let opt of phaseFilterOptions" class="dd-l3-board__filter-item">
+          <label nz-checkbox [ngModel]="isPhaseFilterChecked(opt.value)"
+            (ngModelChange)="togglePhaseFilterOption(opt.value)">{{ opt.label }}</label>
+        </li>
+      </ul>
+      <div class="dd-l3-board__filter-footer">
+        <button nz-button class="dd-l3-board__filter-btn" (click)="clearPhaseFilterDraft()">清空</button>
+        <button nz-button nzType="primary" class="dd-l3-board__filter-btn" (click)="confirmPhaseFilter()">确定</button>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #l3JudgmentFilterPanelTpl>
+    <div class="dd-l3-board__filter-panel-content dd-l3-board__filter-panel-content--l3">
+      <div class="dd-l3-board__filter-section-title">AI标杆管线判定结果</div>
+      <ul class="dd-l3-board__filter-list">
+        <li class="dd-l3-board__filter-item">
+          <label nz-checkbox [ngModel]="l3JudgmentFilterDraft() === true"
+            (ngModelChange)="l3JudgmentFilterDraft.set($event ? true : null)">是（Agent 主导）</label>
+        </li>
+        <li class="dd-l3-board__filter-item">
+          <label nz-checkbox [ngModel]="l3JudgmentFilterDraft() === false"
+            (ngModelChange)="l3JudgmentFilterDraft.set($event ? false : null)">否</label>
+        </li>
+      </ul>
+      <div class="dd-l3-board__filter-section-title dd-l3-board__filter-section-title--split">
+        按判定条件细分
+        <span class="dd-l3-board__filter-section-hint">与判定结果叠加取交集</span>
+      </div>
+      <ng-container *ngFor="let g of reasonConditionGroups">
+        <div class="dd-l3-board__filter-group-title">{{ g.index }} {{ g.label }}</div>
+        <ul class="dd-l3-board__filter-list dd-l3-board__filter-list--group">
+          <li class="dd-l3-board__filter-item">
+            <label nz-checkbox [ngModel]="reasonConditionFilterDraft()[g.key].met"
+              (ngModelChange)="onReasonConditionDraftChange(g.key, 'met', $event)">✓ 达标</label>
+          </li>
+          <li class="dd-l3-board__filter-item">
+            <label nz-checkbox [ngModel]="reasonConditionFilterDraft()[g.key].unmet"
+              (ngModelChange)="onReasonConditionDraftChange(g.key, 'unmet', $event)">✗ 未达标</label>
+          </li>
+        </ul>
+      </ng-container>
+      <div class="dd-l3-board__filter-footer dd-l3-board__filter-footer--hint">
+        <span class="dd-l3-board__filter-footer-hint">不选 = 全部</span>
+        <button nz-button class="dd-l3-board__filter-btn" (click)="clearL3JudgmentFilter()">清空</button>
+        <button nz-button nzType="primary" class="dd-l3-board__filter-btn"
+          (click)="confirmL3JudgmentFilter()">确定</button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- 环节详情 popover 模板（全局共享，通过 activePhaseTip* signal 驱动内容）-->
+  <ng-template #phaseTipTpl>
+    <div class="dd-l3-phase-tip__content">
+      <!-- 标题行 -->
+      <div class="dd-l3-phase-tip__hd">
+        <div class="dd-l3-phase-tip__hd-left">
+          <span class="dd-l3-phase-tip__dot" [class.dd-l3-phase-tip__dot--agent]="activePhaseTipStatus() === 'agent'"
+            [class.dd-l3-phase-tip__dot--human]="activePhaseTipStatus() === 'human'"></span>
+          <span>{{ activePhaseTipStatus() === 'agent' ? 'Agent 主导' : '人工主导' }} · {{ activePhaseTipName() }}</span>
+        </div>
+      </div>
+
+      <ng-container *ngIf="activePhaseTipDetail() as d">
+        <!-- Agent 覆盖 -->
+        <div class="dd-l3-phase-tip__section" *ngIf="d.agentCoverage && d.agentCoverage.length > 0">
+          <div class="dd-l3-phase-tip__section-hd">
+            Agent 覆盖（{{ phaseTipCoveredCount(d) }}/{{ d.agentCoverage.length }}）
+          </div>
+          <ul class="dd-l3-phase-tip__coverage-list">
+            <li *ngFor="let ac of d.agentCoverage" class="dd-l3-phase-tip__coverage-item">
+              <span [class.dd-l3-phase-tip__sig-ok]="ac.satisfied" [class.dd-l3-phase-tip__sig-no]="!ac.satisfied">{{
+                ac.satisfied ? '✓' : '✗' }}</span>
+              <span class="dd-l3-phase-tip__agent-name">{{ ac.agentName }}</span>
+              <ng-container *ngIf="ac.sessionLink; else noSessionTpl">
+                <span class="dd-l3-phase-tip__coverage-arrow">→</span>
+                <a class="dd-l3-phase-tip__link" href="javascript:void(0)" (click)="openSession(ac.sessionLink)">{{
+                  sessionShortLabel(ac.sessionId) }}</a>
+              </ng-container>
+              <ng-template #noSessionTpl>
+                <span class="dd-l3-phase-tip__coverage-empty">无AI标杆管线达标 Session</span>
+              </ng-template>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 达标 Session 列表 -->
+        <div class="dd-l3-phase-tip__section" *ngIf="d.qualifiedSessions && d.qualifiedSessions.length > 0">
+          <div class="dd-l3-phase-tip__section-hd">
+            达标 Session（{{ d.qualifiedSessions.length }}）
+          </div>
+          <div *ngFor="let qs of d.qualifiedSessions; let qi = index" class="dd-l3-phase-tip__qs-card">
+            <!-- Session 链接 + 时间 + 耗时 -->
+            <div class="dd-l3-phase-tip__qs-summary">
+              <div class="dd-l3-phase-tip__qs-hd">
+                <a class="dd-l3-phase-tip__link dd-l3-phase-tip__qs-sess" href="javascript:void(0)"
+                  (click)="openSession(qs.sessionLink)">
+                  <span class="dd-l3-phase-tip__sig-ok">✓</span> {{ sessionShortLabel(qs.sessionId) }}
+                </a>
+                <span class="dd-l3-phase-tip__qs-meta">
+                  {{ formatInvocationAt(qs.invokeTime) }} · {{ formatDuration(qs.durationMs) }}
+                </span>
+              </div>
+              <!-- Agent 名称行 -->
+              <div class="dd-l3-phase-tip__qs-agents" *ngIf="qs.agentName && qs.agentName.length > 0">
+                {{ qs.agentName.join(' · ') }}
+              </div>
+            </div>
+            <!-- 判断依据 signals -->
+            <div class="dd-l3-phase-tip__qs-why">
+              <span class="dd-l3-phase-tip__qs-why-label">判断依据 · AI标杆管线判定：</span>
+              <div class="dd-l3-phase-tip__qs-signals">
+                <div class="dd-l3-phase-tip__qs-sig" *ngIf="qs.signal1">
+                  <span [class.dd-l3-phase-tip__sig-ok]="qs.signal1.hit"
+                    [class.dd-l3-phase-tip__sig-no]="!qs.signal1.hit">{{ qs.signal1.hit ? '✓' : '✗' }}</span>
+                  <div class="dd-l3-phase-tip__qs-sig-body">
+                    <span class="dd-l3-phase-tip__qs-sig-name">① {{ qs.signal1.name || '产出被采纳' }}</span>
+                    <ng-container *ngIf="qs.signal1.evidence">
+                      <span #evClamp="appEvidenceClamp" appEvidenceClamp
+                        [expanded]="isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s1')"
+                        class="dd-l3-phase-tip__qs-sig-ev"
+                        [class.dd-l3-phase-tip__sig-ev--clamped]="!isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s1')"
+                        [class.dd-l3-phase-tip__sig-ev--expanded]="isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s1')">{{
+                        qs.signal1.evidence }}</span>
+                      <button *ngIf="evClamp.truncated()" type="button" class="dd-l3-phase-tip__ev-toggle"
+                        (click)="toggleEvidenceExpand(activePhaseTipKey() + ':qs' + qi + ':s1', $event)">
+                        {{ isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s1') ? '收起' : '展开' }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </div>
+                <div class="dd-l3-phase-tip__qs-sig" *ngIf="qs.signal2">
+                  <span [class.dd-l3-phase-tip__sig-ok]="qs.signal2.hit"
+                    [class.dd-l3-phase-tip__sig-no]="!qs.signal2.hit">{{ qs.signal2.hit ? '✓' : '✗' }}</span>
+                  <div class="dd-l3-phase-tip__qs-sig-body">
+                    <span class="dd-l3-phase-tip__qs-sig-name">② {{ qs.signal2.name || '自动触发' }}</span>
+                    <ng-container *ngIf="qs.signal2.evidence">
+                      <span #evClamp="appEvidenceClamp" appEvidenceClamp
+                        [expanded]="isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s2')"
+                        class="dd-l3-phase-tip__qs-sig-ev"
+                        [class.dd-l3-phase-tip__sig-ev--clamped]="!isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s2')"
+                        [class.dd-l3-phase-tip__sig-ev--expanded]="isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s2')">{{
+                        qs.signal2.evidence }}</span>
+                      <button *ngIf="evClamp.truncated()" type="button" class="dd-l3-phase-tip__ev-toggle"
+                        (click)="toggleEvidenceExpand(activePhaseTipKey() + ':qs' + qi + ':s2', $event)">
+                        {{ isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s2') ? '收起' : '展开' }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </div>
+                <div class="dd-l3-phase-tip__qs-sig" *ngIf="qs.signal3">
+                  <span [class.dd-l3-phase-tip__sig-ok]="qs.signal3.hit"
+                    [class.dd-l3-phase-tip__sig-no]="!qs.signal3.hit">{{ qs.signal3.hit ? '✓' : '✗' }}</span>
+                  <div class="dd-l3-phase-tip__qs-sig-body">
+                    <span class="dd-l3-phase-tip__qs-sig-name">③ {{ qs.signal3.name || '调用成体系' }}</span>
+                    <ng-container *ngIf="qs.signal3.evidence">
+                      <span #evClamp="appEvidenceClamp" appEvidenceClamp
+                        [expanded]="isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s3')"
+                        class="dd-l3-phase-tip__qs-sig-ev"
+                        [class.dd-l3-phase-tip__sig-ev--clamped]="!isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s3')"
+                        [class.dd-l3-phase-tip__sig-ev--expanded]="isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s3')">{{
+                        qs.signal3.evidence }}</span>
+                      <button *ngIf="evClamp.truncated()" type="button" class="dd-l3-phase-tip__ev-toggle"
+                        (click)="toggleEvidenceExpand(activePhaseTipKey() + ':qs' + qi + ':s3', $event)">
+                        {{ isEvidenceExpanded(activePhaseTipKey() + ':qs' + qi + ':s3') ? '收起' : '展开' }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 未达标 Session 列表 -->
+        <div class="dd-l3-phase-tip__section" *ngIf="d.unqualifiedSessions && d.unqualifiedSessions.length > 0">
+          <div class="dd-l3-phase-tip__section-hd">
+            未达标 Session（{{ d.unqualifiedSessions.length }}）
+          </div>
+          <div *ngFor="let qs of d.unqualifiedSessions; let qi = index" class="dd-l3-phase-tip__qs-card">
+            <div class="dd-l3-phase-tip__qs-summary">
+              <div class="dd-l3-phase-tip__qs-hd">
+                <a class="dd-l3-phase-tip__link dd-l3-phase-tip__qs-sess" href="javascript:void(0)"
+                  (click)="openSession(qs.sessionLink)">
+                  <span class="dd-l3-phase-tip__sig-no">✗</span> {{ sessionShortLabel(qs.sessionId) }}
+                </a>
+                <span class="dd-l3-phase-tip__qs-meta">
+                  {{ formatInvocationAt(qs.invokeTime) }} · {{ formatDuration(qs.durationMs) }}
+                </span>
+              </div>
+              <div class="dd-l3-phase-tip__qs-agents" *ngIf="qs.agentName && qs.agentName.length > 0">
+                {{ qs.agentName.join(' · ') }}
+              </div>
+            </div>
+            <div class="dd-l3-phase-tip__qs-why">
+              <span class="dd-l3-phase-tip__qs-why-label">判断依据 · AI标杆管线判定：</span>
+              <div class="dd-l3-phase-tip__qs-signals">
+                <div class="dd-l3-phase-tip__qs-sig" *ngIf="qs.signal1">
+                  <span [class.dd-l3-phase-tip__sig-ok]="qs.signal1.hit"
+                    [class.dd-l3-phase-tip__sig-no]="!qs.signal1.hit">{{ qs.signal1.hit ? '✓' : '✗' }}</span>
+                  <div class="dd-l3-phase-tip__qs-sig-body">
+                    <span class="dd-l3-phase-tip__qs-sig-name">① {{ qs.signal1.name || '产出被采纳' }}</span>
+                    <ng-container *ngIf="qs.signal1.evidence">
+                      <span #evClamp="appEvidenceClamp" appEvidenceClamp
+                        [expanded]="isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s1')"
+                        class="dd-l3-phase-tip__qs-sig-ev"
+                        [class.dd-l3-phase-tip__sig-ev--clamped]="!isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s1')"
+                        [class.dd-l3-phase-tip__sig-ev--expanded]="isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s1')">{{
+                        qs.signal1.evidence }}</span>
+                      <button *ngIf="evClamp.truncated()" type="button" class="dd-l3-phase-tip__ev-toggle"
+                        (click)="toggleEvidenceExpand(activePhaseTipKey() + ':uqs' + qi + ':s1', $event)">
+                        {{ isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s1') ? '收起' : '展开' }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </div>
+                <div class="dd-l3-phase-tip__qs-sig" *ngIf="qs.signal2">
+                  <span [class.dd-l3-phase-tip__sig-ok]="qs.signal2.hit"
+                    [class.dd-l3-phase-tip__sig-no]="!qs.signal2.hit">{{ qs.signal2.hit ? '✓' : '✗' }}</span>
+                  <div class="dd-l3-phase-tip__qs-sig-body">
+                    <span class="dd-l3-phase-tip__qs-sig-name">② {{ qs.signal2.name || '自动触发' }}</span>
+                    <ng-container *ngIf="qs.signal2.evidence">
+                      <span #evClamp="appEvidenceClamp" appEvidenceClamp
+                        [expanded]="isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s2')"
+                        class="dd-l3-phase-tip__qs-sig-ev"
+                        [class.dd-l3-phase-tip__sig-ev--clamped]="!isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s2')"
+                        [class.dd-l3-phase-tip__sig-ev--expanded]="isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s2')">{{
+                        qs.signal2.evidence }}</span>
+                      <button *ngIf="evClamp.truncated()" type="button" class="dd-l3-phase-tip__ev-toggle"
+                        (click)="toggleEvidenceExpand(activePhaseTipKey() + ':uqs' + qi + ':s2', $event)">
+                        {{ isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s2') ? '收起' : '展开' }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </div>
+                <div class="dd-l3-phase-tip__qs-sig" *ngIf="qs.signal3">
+                  <span [class.dd-l3-phase-tip__sig-ok]="qs.signal3.hit"
+                    [class.dd-l3-phase-tip__sig-no]="!qs.signal3.hit">{{ qs.signal3.hit ? '✓' : '✗' }}</span>
+                  <div class="dd-l3-phase-tip__qs-sig-body">
+                    <span class="dd-l3-phase-tip__qs-sig-name">③ {{ qs.signal3.name || '调用成体系' }}</span>
+                    <ng-container *ngIf="qs.signal3.evidence">
+                      <span #evClamp="appEvidenceClamp" appEvidenceClamp
+                        [expanded]="isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s3')"
+                        class="dd-l3-phase-tip__qs-sig-ev"
+                        [class.dd-l3-phase-tip__sig-ev--clamped]="!isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s3')"
+                        [class.dd-l3-phase-tip__sig-ev--expanded]="isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s3')">{{
+                        qs.signal3.evidence }}</span>
+                      <button *ngIf="evClamp.truncated()" type="button" class="dd-l3-phase-tip__ev-toggle"
+                        (click)="toggleEvidenceExpand(activePhaseTipKey() + ':uqs' + qi + ':s3', $event)">
+                        {{ isEvidenceExpanded(activePhaseTipKey() + ':uqs' + qi + ':s3') ? '收起' : '展开' }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer：耗时 + 最后产出 -->
+        <div class="dd-l3-phase-tip__footer">
+          <div class="dd-l3-phase-tip__footer-item">
+            <span class="dd-l3-phase-tip__k">耗时</span>
+            <span class="dd-l3-phase-tip__v">{{ formatDuration(phaseTipTotalDuration(d)) }}<span
+                class="dd-l3-phase-tip__footer-hint" *ngIf="d.qualifiedSessions && d.qualifiedSessions.length > 0">（达标
+                session 合计）</span></span>
+          </div>
+          <div class="dd-l3-phase-tip__footer-item">
+            <span class="dd-l3-phase-tip__k">最后产出</span>
+            <span class="dd-l3-phase-tip__v">{{ formatInvocationAt(d.lastOutputAt) }}</span>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="!activePhaseTipDetail()">
+        <div class="dd-l3-phase-tip__empty">暂无详细数据</div>
+      </ng-container>
+    </div>
+  </ng-template>
+
+  <!-- 判定依据 popover 模板 -->
+  <ng-template #l3ReasonTpl>
+    <div class="dd-l3-phase-tip__content dd-l3-phase-tip__content--reason">
+      <ng-container *ngIf="activeL3Reason() as r; else l3ReasonEmpty">
+        <ng-container *ngIf="{ isLed: r.condition1.met && r.condition2.met && r.condition3?.met !== false } as vm">
+          <div class="dd-l3-phase-tip__hd">
+            <span class="dd-l3-phase-tip__dot" [class.dd-l3-phase-tip__dot--agent]="vm.isLed"
+              [class.dd-l3-phase-tip__dot--human]="!vm.isLed"></span>
+            <span>AI标杆管线判定：{{ vm.isLed ? '是（Agent 主导）' : '否' }}</span>
+          </div>
+
+          <div class="dd-l3-phase-tip__cond-title">条件一：{{ r.condition1.detail }}</div>
+          <div class="dd-l3-phase-tip__kv">
+            <span class="dd-l3-phase-tip__k">有效比例</span>
+            <span class="dd-l3-phase-tip__v">{{ r.condition1.executionRatio !== null ? (r.condition1.executionRatio *
+              100 | number:'1.0-2') + '%' : '—' }}</span>
+            <span class="dd-l3-phase-tip__cond-check">
+              <span class="dd-l3-phase-tip__threshold">≥ 50%</span>
+              <b [class.dd-l3-phase-tip__sig-ok]="r.condition1.met"
+                [class.dd-l3-phase-tip__sig-no]="!r.condition1.met">{{ r.condition1.met ? '✓' : '✗' }}</b>
+            </span>
+          </div>
+
+          <div class="dd-l3-phase-tip__cond-title">条件二：{{ r.condition2.detail }}</div>
+          <div class="dd-l3-phase-tip__stage-row" *ngFor="let s of stageEntries(r.condition2.stages)"
+            [class.dd-l3-phase-tip__stage-row--fail]="s.value === 'not_led'">
+            <span class="dd-l3-phase-tip__stage-name">{{ s.label }}</span>
+            <span class="dd-l3-phase-tip__stage-status" [class.dd-l3-phase-tip__sig-ok]="s.value === 'led'"
+              [class.dd-l3-phase-tip__sig-no]="s.value === 'not_led'">
+              {{ s.value === 'led' ? '✓ Agent 主导' : s.value === 'not_led' ? '✗ 人工主导' : '未上报' }}
+            </span>
+          </div>
+
+          <!-- 条件三 -->
+          <ng-container *ngIf="r.condition3 as c3">
+            <div class="dd-l3-phase-tip__cond-title">条件三：{{ c3.detail }}</div>
+            <div class="dd-l3-phase-tip__stage-row">
+              <span class="dd-l3-phase-tip__stage-name">Redmine状态</span>
+              <span class="dd-l3-phase-tip__stage-status" [class.dd-l3-phase-tip__sig-ok]="c3.met"
+                [class.dd-l3-phase-tip__sig-no]="!c3.met">
+                {{ c3.met ? '✓ 已关单' : '✗ 未关单' }}
+              </span>
+            </div>
+          </ng-container>
+
+          <div class="dd-l3-phase-tip__note dd-l3-phase-tip__note--fail" *ngIf="!vm.isLed">{{ r.summary }}</div>
+        </ng-container>
+      </ng-container>
+      <ng-template #l3ReasonEmpty>
+        <div class="dd-l3-phase-tip__empty">暂无判定详情</div>
+      </ng-template>
+    </div>
+  </ng-template>
+
+
+  <!-- 需求管理系统工单（明细 / 已屏蔽 两个 Tab 共用表格与表头筛选） -->
+  <div class="dd-l3-board__card">
+
+    <div class="dd-l3-board__card-hd">
+      <div class="dd-l3-board__tabs" role="tablist" aria-label="Redmine单视图切换">
+        <button type="button" class="dd-l3-board__tab" role="tab" [class.dd-l3-board__tab--active]="ticketTab() === 'detail'"
+          [attr.aria-selected]="ticketTab() === 'detail'" (click)="setTicketTab('detail')">Redmine单明细</button>
+        <button type="button" class="dd-l3-board__tab" role="tab" [class.dd-l3-board__tab--active]="ticketTab() === 'hidden'"
+          [attr.aria-selected]="ticketTab() === 'hidden'" (click)="setTicketTab('hidden')">屏蔽的Redmine单</button>
+      </div>
+      <span class="dd-l3-board__card-spacer"></span>
+    </div>
+
+
+    <nz-dropdown-menu #ticketKeywordFilterMenu="nzDropdownMenu">
+      <ng-container *ngTemplateOutlet="ticketKeywordFilterPanelTpl"></ng-container>
+    </nz-dropdown-menu>
+    <nz-dropdown-menu #pipelineFilterMenu="nzDropdownMenu">
+      <ng-container *ngTemplateOutlet="pipelineFilterPanelTpl"></ng-container>
+    </nz-dropdown-menu>
+    <nz-dropdown-menu #groupFilterMenu="nzDropdownMenu">
+      <ng-container *ngTemplateOutlet="groupFilterPanelTpl"></ng-container>
+    </nz-dropdown-menu>
+    <nz-dropdown-menu #memberFilterMenu="nzDropdownMenu">
+      <ng-container *ngTemplateOutlet="memberFilterPanelTpl"></ng-container>
+    </nz-dropdown-menu>
+    <nz-dropdown-menu #phaseFilterMenu="nzDropdownMenu">
+      <ng-container *ngTemplateOutlet="phaseFilterPanelTpl"></ng-container>
+    </nz-dropdown-menu>
+    <nz-dropdown-menu #l3JudgmentFilterMenu="nzDropdownMenu">
+      <ng-container *ngTemplateOutlet="l3JudgmentFilterPanelTpl"></ng-container>
+    </nz-dropdown-menu>
+
+    <div class="dd-l3-board__detail-bulk-bar">
+      <ng-container *ngIf="ticketTab() === 'detail'">
+        <span class="dd-l3-board__detail-bulk-count">已选 {{ selectedDetailRowCount() }} 条</span>
+        <button type="button" nz-button nzSize="small" [disabled]="selectedDetailRowCount() === 0"
+          (click)="onSyncSelectedRows()">
+          <span nz-icon nzType="sync" nzTheme="outline"></span>
+          QAStudio 批量同步
+        </button>
+        <button type="button" nz-button nzSize="small" [disabled]="selectedDetailRowCount() === 0"
+          [nzLoading]="syncingIssueStatus()" (click)="onSyncIssueStatusSelectedRows()">
+          <span nz-icon nzType="reload" nzTheme="outline"></span>
+          关单状态批量同步
+        </button>
+        <button type="button" nz-button nzDanger nzSize="small" [disabled]="selectedDetailRowCount() === 0"
+          (click)="onBlockSelectedRows()">
+          <span nz-icon nzType="stop" nzTheme="outline"></span>
+          批量屏蔽
+        </button>
+        <span class="dd-l3-board__detail-bulk-spacer"></span>
+        <button type="button" nz-button nzSize="small" class="dd-l3-board__export-btn" [nzLoading]="exportingResult()"
+          (click)="exportResult()">
+          <span nz-icon nzType="download" nzTheme="outline"></span>
+          全部导出
+        </button>
+      </ng-container>
+      <ng-container *ngIf="ticketTab() === 'hidden'">
+        <span class="dd-l3-board__detail-bulk-count">已选 {{ selectedHiddenRowCount() }} 条</span>
+        <button type="button" nz-button nzSize="small" [disabled]="selectedHiddenRowCount() === 0"
+          [nzLoading]="revokingHidden()" (click)="onRevokeSelectedHiddenRows()">
+          <span nz-icon nzType="undo" nzTheme="outline"></span>
+          撤销屏蔽
+        </button>
+        <span class="dd-l3-board__detail-bulk-spacer"></span>
+      </ng-container>
+    </div>
+
+    <div class="dd-l3-board__tbl-wrap">
+      <!-- 需求管理系统工单表格：明细 / 屏蔽 共用一个表格，仅数据源与操作列随 Tab 变化 -->
+      <nz-table #detailTable class="dd-l3-board__detail-table" [nzData]="currentTicketRows()"
+        [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="currentTicketLoading()"
+        [nzNoResult]="detailNoResultTpl" [nzScroll]="detailTableScroll" nzTableLayout="fixed">
+        <thead>
+          <tr>
+            <th nzWidth="48px" class="dd-l3-board__th-select">
+              <label nz-checkbox [ngModel]="pageAllSelected()[ticketTab()]"
+                [nzIndeterminate]="pageSelectionIndeterminate()[ticketTab()]"
+                (ngModelChange)="togglePageSelection(ticketTab(), $event)" aria-label="选择当前页"></label>
+            </th>
+              <th nzWidth="200px" nzCustomFilter>
+                单号/标题
+                <nz-filter-trigger [nzVisible]="ticketKeywordFilterOpen()"
+                  (nzVisibleChange)="onTicketKeywordFilterVisibleChange($event)" [nzActive]="!!ticketKeyword()"
+                  [nzDropdownMenu]="ticketKeywordFilterMenu">
+                  <i nz-icon nzType="search" nzTheme="outline" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="!!ticketKeyword()"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="170px" nzCustomFilter>
+                关联管线
+                <nz-filter-trigger [nzVisible]="pipelineFilterOpen()"
+                  (nzVisibleChange)="onPipelineFilterVisibleChange($event)" [nzActive]="pipelineFilterActive()"
+                  [nzDropdownMenu]="pipelineFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="pipelineFilterActive()"></i>
+                </nz-filter-trigger>
+              </th>
+            <th nzWidth="120px" [nzCustomFilter]="isAdminRole()">
+              项目组
+              <nz-filter-trigger *ngIf="isAdminRole()" [nzVisible]="groupFilterOpen()"
+                  (nzVisibleChange)="onGroupFilterVisibleChange($event)" [nzActive]="groupNameFilter().length > 0"
+                  [nzDropdownMenu]="groupFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="groupNameFilter().length > 0"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="150px" nzCustomFilter>
+                关联人
+                <nz-filter-trigger [nzVisible]="memberFilterOpen()"
+                  (nzVisibleChange)="onMemberFilterVisibleChange($event)"
+                  [nzActive]="memberFilterAppliedChips().length > 0" [nzDropdownMenu]="memberFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="memberFilterAppliedChips().length > 0"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="110px" nzCustomFilter>
+                文档分析
+                <nz-filter-trigger [nzVisible]="docFilterOpen()"
+                  (nzVisibleChange)="onPhaseFilterVisibleChange('docAnalysis', $event)" [nzActive]="docFilterActive()"
+                  [nzDropdownMenu]="phaseFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="docFilterActive()"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="110px" nzCustomFilter>
+                用例生成
+                <nz-filter-trigger [nzVisible]="caseFilterOpen()"
+                  (nzVisibleChange)="onPhaseFilterVisibleChange('caseGeneration', $event)"
+                  [nzActive]="caseFilterActive()" [nzDropdownMenu]="phaseFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="caseFilterActive()"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="110px" nzCustomFilter>
+                测试执行
+                <nz-filter-trigger [nzVisible]="execFilterOpen()"
+                  (nzVisibleChange)="onPhaseFilterVisibleChange('testExecution', $event)"
+                  [nzActive]="execFilterActive()" [nzDropdownMenu]="phaseFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="execFilterActive()"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="110px" nzCustomFilter>
+                结果判定
+                <nz-filter-trigger [nzVisible]="judgeFilterOpen()"
+                  (nzVisibleChange)="onPhaseFilterVisibleChange('resultJudgment', $event)"
+                  [nzActive]="judgeFilterActive()" [nzDropdownMenu]="phaseFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="judgeFilterActive()"></i>
+                </nz-filter-trigger>
+              </th>
+              <th nzWidth="120px" nzCustomFilter class="dd-l3-board__th-center">
+                AI标杆管线判定
+                <nz-filter-trigger [nzVisible]="l3JudgmentFilterOpen()"
+                  (nzVisibleChange)="onL3JudgmentFilterVisibleChange($event)" [nzActive]="l3JudgmentFilterActive()"
+                  [nzDropdownMenu]="l3JudgmentFilterMenu">
+                  <i nz-icon nzType="filter" nzTheme="fill" class="dd-l3-board__filter-icon"
+                    [class.dd-l3-board__filter-icon--active]="l3JudgmentFilterActive()"></i>
+                </nz-filter-trigger>
+              </th>
+              <th *ngIf="ticketTab() === 'hidden'" nzWidth="120px">屏蔽时间</th>
+              <th *ngIf="ticketTab() === 'detail'" nzWidth="120px" [nzSortOrder]="detailSortOrder()"
+                [nzSortDirections]="['descend', 'ascend', null]" [nzSortFn]="true"
+                (nzSortOrderChange)="onDetailSortOrderChange($event)">
+                最近更新时间
+              </th>
+              <th *ngIf="ticketTab() === 'hidden'" nzWidth="100px" class="dd-l3-board__th-center">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of currentTicketRows()"
+              (contextmenu)="ticketTab() === 'detail' && openDetailRowMenu($event, row, detailRowMenu)">
+              <td class="dd-l3-board__td-select">
+                <label nz-checkbox [ngModel]="isRowSelected(ticketTab(), row.id)"
+                  (ngModelChange)="toggleRowSelection(ticketTab(), row, $event)" aria-label="选择该行"></label>
+              </td>
+              <td class="dd-l3-board__td-ticket">
+                <a class="dd-l3-board__ticket-id" [href]="row.redmineUrl" target="_blank" rel="noopener noreferrer">
+                  {{ row.redmineId }}<span class="dd-l3-board__ticket-ext">↗</span>
+                </a>
+                <div>
+                  <app-agno-tooltip [tooltipTitle]="row.redmineTitle" placement="top">
+                    <div class="dd-l3-board__ticket-title">{{ row.redmineTitle }}</div>
+                  </app-agno-tooltip>
+                </div>
+              </td>
+              <td class="dd-l3-board__td-ellipsis" [title]="row.pipelineName">{{ row.pipelineName }}</td>
+              <td class="dd-l3-board__td-ellipsis" [title]="row.groupName">{{ row.groupName }}</td>
+              <td class="dd-l3-board__td-people" [title]="row.ownerName || ''">
+                <div class="dd-l3-board__people">
+                  <span class="dd-l3-board__av" [style.background]="row.ownerColor" *ngIf="row.ownerInitial">{{
+                    row.ownerInitial }}</span>
+                  <span class="dd-l3-board__p-name">{{ row.ownerName || '—' }}</span>
+                  <app-agno-tooltip *ngIf="row.collaboratorViews.length > 0" [tooltipTitle]="row.collaboratorNames"
+                    placement="top">
+                    <div class="dd-l3-board__av-stack">
+                      <span class="dd-l3-board__av dd-l3-board__av--stack"
+                        *ngFor="let c of row.collaboratorViews.slice(0, 3)" [style.background]="c.avatarColor">{{
+                        c.initial }}</span>
+                      <span class="dd-l3-board__av-more"
+                        *ngIf="row.collaboratorViews.length > 3">+{{row.collaboratorViews.length - 3 }}</span>
+                    </div>
+                  </app-agno-tooltip>
+                </div>
+              </td>
+              <td>
+                <ng-container *ngIf="row.stageResults.docAnalysis as doc; else noneTd">
+                  <ng-container *ngIf="badgeClass(doc.level) as cls">
+                    <span *ngIf="cls !== 'none'; else noneTd" class="dd-l3-board__badge dd-l3-board__badge--{{ cls }}"
+                      nz-popover [nzPopoverContent]="phaseTipTpl" [nzPopoverTrigger]="isMobile() ? null : 'hover'"
+                      nzPopoverPlacement="bottom" nzPopoverOverlayClassName="dd-l3-phase-tip" agnoMobilePopoverToggle
+                      (agnoOpenChange)="onPhaseTipOpen($event, row.redmineId + ':doc', doc, '文档分析', cls)"
+                      (mouseenter)="setActiveTip(doc, '文档分析', cls)">
+                      <span class="dd-l3-board__badge-icon">{{ cls === 'agent' ? '◆' : '◇' }}</span>
+                      {{ cls === 'agent' ? 'Agent 主导' : '人工主导' }}
+                    </span>
+                  </ng-container>
+                </ng-container>
+              </td>
+              <td>
+                <ng-container *ngIf="row.stageResults.caseGeneration as caseStage; else noneTd">
+                  <ng-container *ngIf="badgeClass(caseStage.level) as cls">
+                    <span *ngIf="cls !== 'none'; else noneTd" class="dd-l3-board__badge dd-l3-board__badge--{{ cls }}"
+                      nz-popover [nzPopoverContent]="phaseTipTpl" [nzPopoverTrigger]="isMobile() ? null : 'hover'"
+                      nzPopoverPlacement="bottom" nzPopoverOverlayClassName="dd-l3-phase-tip" agnoMobilePopoverToggle
+                      (agnoOpenChange)="onPhaseTipOpen($event, row.redmineId + ':case', caseStage, '用例生成', cls)"
+                      (mouseenter)="setActiveTip(caseStage, '用例生成', cls)">
+                      <span class="dd-l3-board__badge-icon">{{ cls === 'agent' ? '◆' : '◇' }}</span>
+                      {{ cls === 'agent' ? 'Agent 主导' : '人工主导' }}
+                    </span>
+                  </ng-container>
+                </ng-container>
+              </td>
+              <td>
+                <ng-container *ngIf="row.stageResults.testExecution as exec; else noneTd">
+                  <ng-container *ngIf="badgeClass(exec.level) as cls">
+                    <span *ngIf="cls !== 'none'; else noneTd" class="dd-l3-board__badge dd-l3-board__badge--{{ cls }}"
+                      nz-popover [nzPopoverContent]="phaseTipTpl" [nzPopoverTrigger]="isMobile() ? null : 'hover'"
+                      nzPopoverPlacement="bottom" nzPopoverOverlayClassName="dd-l3-phase-tip" agnoMobilePopoverToggle
+                      (agnoOpenChange)="onPhaseTipOpen($event, row.redmineId + ':exec', exec, '测试执行', cls)"
+                      (mouseenter)="setActiveTip(exec, '测试执行', cls)">
+                      <span class="dd-l3-board__badge-icon">{{ cls === 'agent' ? '◆' : '◇' }}</span>
+                      {{ cls === 'agent' ? 'Agent 主导' : '人工主导' }}
+                    </span>
+                  </ng-container>
+                </ng-container>
+              </td>
+              <td>
+                <ng-container *ngIf="row.stageResults.resultJudgment as judge; else noneTd">
+                  <ng-container *ngIf="badgeClass(judge.level) as cls">
+                    <span *ngIf="cls !== 'none'; else noneTd" class="dd-l3-board__badge dd-l3-board__badge--{{ cls }}"
+                      nz-popover [nzPopoverContent]="phaseTipTpl" [nzPopoverTrigger]="isMobile() ? null : 'hover'"
+                      nzPopoverPlacement="bottom" nzPopoverOverlayClassName="dd-l3-phase-tip" agnoMobilePopoverToggle
+                      (agnoOpenChange)="onPhaseTipOpen($event, row.redmineId + ':judge', judge, '结果判定', cls)"
+                      (mouseenter)="setActiveTip(judge, '结果判定', cls)">
+                      <span class="dd-l3-board__badge-icon">{{ cls === 'agent' ? '◆' : '◇' }}</span>
+                      {{ cls === 'agent' ? 'Agent 主导' : '人工主导' }}
+                    </span>
+                  </ng-container>
+                </ng-container>
+              </td>
+              <td class="dd-l3-board__td-center">
+                <span class="dd-l3-board__l3-mark" [class.dd-l3-board__l3-mark--yes]="row.isAgentLed === true"
+                  nz-popover [nzPopoverContent]="l3ReasonTpl" [nzPopoverTrigger]="isMobile() ? null : 'hover'"
+                  nzPopoverPlacement="bottom" nzPopoverOverlayClassName="dd-l3-phase-tip" agnoMobilePopoverToggle
+                  (agnoOpenChange)="onL3ReasonTipOpen($event, row.redmineId + ':l3', row.reason ?? null)"
+                  (mouseenter)="setActiveL3Reason(row.reason ?? null)">
+                  {{ row.isAgentLed === true ? '✓' : '—' }}
+                </span>
+              </td>
+              <td *ngIf="ticketTab() === 'hidden'" class="dd-l3-board__td-time">{{ row.hiddenAtLabel }}</td>
+              <td *ngIf="ticketTab() === 'detail'" class="dd-l3-board__td-time">
+                <span>{{ row.lastUpdated }}</span>
+                <button type="button" nz-button nzType="text" nzSize="small"
+                  class="dd-l3-board__td-more-btn" nz-dropdown nzTrigger="click" [nzDropdownMenu]="detailRowMenu"
+                  nzPlacement="bottomRight" (click)="contextMenuRow.set(row); $event.stopPropagation()"
+                  aria-label="更多操作">...</button>
+              </td>
+              <td *ngIf="ticketTab() === 'hidden'" class="dd-l3-board__td-center">
+                <button type="button" nz-button nzType="link" nzSize="small" [disabled]="revokingHidden()"
+                  (click)="onRevokeHiddenRow(row)">撤销屏蔽</button>
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
+        <ng-template #detailNoResultTpl>
+          <div class="dd-l3-board__td-empty">
+            <ng-container *ngIf="currentTicketError(); else noDataTpl">加载失败，请稍后重试</ng-container>
+            <ng-template #noDataTpl>{{ currentTicketEmptyText() }}</ng-template>
+          </div>
+        </ng-template>
+
+      <!-- 明细行右键菜单：屏蔽（占位事件，业务后续接入） -->
+      <nz-dropdown-menu #detailRowMenu="nzDropdownMenu">
+        <ul nz-menu class="dd-l3-board__context-menu" style="min-width: 176px; width: 176px;">
+          <li nz-menu-item (click)="onSyncRow(contextMenuRow())">
+            <span nz-icon nzType="sync" nzTheme="outline"></span>
+            QAStudio 同步
+          </li>
+          <li nz-menu-item (click)="onSyncIssueStatusRow(contextMenuRow())">
+            <span nz-icon nzType="reload" nzTheme="outline"></span>
+            关单状态同步
+          </li>
+          <li nz-menu-item style="color: #cf1322;" (click)="onBlockRow(contextMenuRow())">
+            <span nz-icon nzType="stop" nzTheme="outline"></span>
+            屏蔽
+          </li>
+        </ul>
+      </nz-dropdown-menu>
+
+      <ng-template #blockConfirmTpl>
+        <div class="agno-confirm-modal__body" *ngIf="blockConfirmRows() as rows">
+          <div class="agno-confirm-modal__icon agno-confirm-modal__icon--danger">
+            <span nz-icon nzType="exclamation-circle" nzTheme="fill"></span>
+          </div>
+          <div class="agno-confirm-modal__content">
+            <h3 class="agno-confirm-modal__title">确认屏蔽{{ rows.length > 1 ? rows.length + ' 个单号' : '该单号' }}？</h3>
+            <p class="agno-confirm-modal__text">
+              屏蔽后{{ rows.length > 1 ? '这些单号' : '该单号' }}将不再出现在 Redmine明细列表中。<br />
+              <ng-container *ngIf="rows.length === 1; else blockBatchText">
+                <strong>单标题：</strong> {{ rows[0].redmineTitle }}
+              </ng-container>
+              <ng-template #blockBatchText>
+                <strong>已选数量：</strong> {{ rows.length }} 条
+              </ng-template>
+            </p>
+            <div class="agno-confirm-modal__footer">
+              <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+                (click)="cancelBlockConfirm()">取消</button>
+              <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--danger"
+                (click)="confirmBlockRow()">确认屏蔽</button>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+    <!-- 分页：随 Tab 切换数据源 -->
+    <div class="dd-l3-board__pagination" *ngIf="currentTicketTotal() > 0">
+      <nz-pagination [nzTotal]="currentTicketTotal()" [nzPageIndex]="currentTicketPageIndex()"
+        [nzPageSize]="currentTicketPageSize()" [nzShowSizeChanger]="true" [nzPageSizeOptions]="[10, 20, 50]"
+        [nzShowTotal]="totalTpl" (nzPageIndexChange)="onTicketPageChange($event)"
+        (nzPageSizeChange)="onTicketPageSizeChange($event)" nzSize="small"></nz-pagination>
+      <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+    </div>
+  </div>
+
+</div>

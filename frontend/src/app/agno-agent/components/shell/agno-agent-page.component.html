@@ -1,0 +1,216 @@
+<div
+  class="flex flex-1 min-h-0 agno-agent-root agent-bg"
+  [class.agno-agent-root--mobile]="isMobile"
+>
+  <app-agno-agent-sidebar
+    *ngIf="!isMobile"
+    (openSettings)="openSettingsModal($event)"
+  ></app-agno-agent-sidebar>
+
+  <app-agno-agent-mobile-drawer
+    *ngIf="isMobile"
+    [open]="mobileDrawerOpen"
+    [userName]="userName"
+    [userAvatar]="userAvatar"
+    [avatarInitials]="avatarInitials"
+    [copyingToken]="copyingToken"
+    [hasImApiDoc]="hasImApiDoc"
+    (closed)="closeMobileDrawer()"
+    (newChat)="onMobileNewChat()"
+    (openSettings)="openSettingsModal($event)"
+    (openSystemAdmin)="onMobileOpenSystemAdmin()"
+    (openUserPreference)="openUserPreferenceModal()"
+    (openApiDoc)="openApiDoc()"
+    (copyToken)="copyToken()"
+    (logout)="logout()"
+  ></app-agno-agent-mobile-drawer>
+
+  <div class="agno-agent-main-column" [class.agno-agent-main-column--mobile]="isMobile">
+    <header *ngIf="isMobile" class="mobile-topbar">
+      <button
+        type="button"
+        class="mobile-topbar__icon-btn"
+        aria-label="打开菜单"
+        (click)="toggleMobileDrawer()"
+      >
+        <i class="ph ph-list" aria-hidden="true"></i>
+      </button>
+
+      <div class="mobile-topbar__title-wrap">
+        <div class="mobile-topbar__title" [title]="mobileSessionTitle">{{ mobileSessionTitle }}</div>
+      </div>
+
+      <div class="mobile-topbar__actions">
+        <button
+          *ngIf="allGroups.length > 0"
+          type="button"
+          class="mobile-topbar__group-btn"
+          nz-dropdown
+          [nzDropdownMenu]="mobileGroupMenu"
+          nzTrigger="click"
+          nzPlacement="bottomRight"
+          [attr.aria-label]="'项目组：' + selectedGroupModel"
+          [title]="selectedGroupModel"
+        >
+          <span class="mobile-topbar__group-name">{{ selectedGroupModel || '选择项目组' }}</span>
+          <i class="ph ph-caret-down mobile-topbar__group-caret" aria-hidden="true"></i>
+        </button>
+        <nz-dropdown-menu #mobileGroupMenu="nzDropdownMenu">
+          <ul nz-menu class="mobile-topbar__group-menu">
+            <li
+              nz-menu-item
+              *ngFor="let g of allGroups"
+              [nzSelected]="getGroupLabel(g) === selectedGroupModel"
+              (click)="onMobileGroupPick(getGroupLabel(g))"
+            >
+              {{ getGroupLabel(g) }}
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+
+        <button
+          *ngIf="showKbDirectory$ | async"
+          type="button"
+          class="mobile-topbar__icon-btn"
+          aria-label="工作区目录"
+          title="工作区目录"
+          (click)="openKnowledgeDirectory()"
+        >
+          <i class="ph ph-folder-open" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <main
+      class="relative flex flex-col flex-1 min-h-0 overflow-hidden border agno-chat border-border"
+      [class.agno-chat--new-session-bg]="isNewSessionPage$ | async"
+      [class.agno-chat--mobile]="isMobile"
+      [style.margin-right.px]="isMobile ? 0 : (previewMargin$ | async)"
+      style="transition: margin-right 0.2s ease;"
+    >
+      <!-- 切组确认弹框内容（桌面 select / 手机下拉共用；须始终在 DOM 中供 ViewChild 使用） -->
+      <ng-template #groupSwitchContent let-ref="modalRef">
+        <div class="group-switch-modal__body">
+          <h3 class="group-switch-modal__title">
+            <span class="group-switch-modal__icon" aria-hidden="true">
+              <span nz-icon nzType="sync" nzTheme="outline"></span>
+            </span>
+            切换项目工作空间
+          </h3>
+
+          <p class="group-switch-modal__text">
+            确定切换到「<span class="group-switch-modal__target">{{ pendingGroupLabel }}</span>」项目工作空间吗？
+          </p>
+
+          <label nz-checkbox class="group-switch-modal__skip" [(ngModel)]="skipGroupSwitchConfirm">
+            <span class="group-switch-modal__skip-text">不再提示</span>
+          </label>
+
+          <div class="group-switch-modal__footer">
+            <button type="button" class="group-switch-modal__btn group-switch-modal__btn--cancel"
+              (click)="ref.close('cancel')">
+              取消
+            </button>
+            <button type="button" class="group-switch-modal__btn group-switch-modal__btn--confirm"
+              (click)="ref.close('confirm')">
+              确认
+            </button>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- 桌面右上角控件区：工作区目录 + 项目组 + 用户头像 -->
+      <div
+        *ngIf="!isMobile"
+        class="page-header-controls"
+        [class.page-header-controls--scrolled]="headerScrolled"
+      >
+        <button *ngIf="showKbDirectory$ | async" type="button" class="kb-directory-button" aria-label="工作区目录"
+          (click)="openKnowledgeDirectory()">
+          <span class="kb-directory-button__touch-target"></span>
+          <span class="kb-directory-button__icon" aria-hidden="true">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M15.2089 1.60094H4.80281C4.59052 1.60094 4.38691 1.5166 4.2368 1.36649C4.08668 1.21637 4.00235 1.01277 4.00235 0.800469C4.00235 0.588171 4.08668 0.384569 4.2368 0.234452C4.38691 0.0843349 4.59052 0 4.80281 0L15.2089 0C15.4212 0 15.6248 0.0843349 15.7749 0.234452C15.925 0.384569 16.0094 0.588171 16.0094 0.800469C16.0094 1.01277 15.925 1.21637 15.7749 1.36649C15.6248 1.5166 15.4212 1.60094 15.2089 1.60094ZM8.00469 6.40375H4.80281C4.59052 6.40375 4.38691 6.31942 4.2368 6.1693C4.08668 6.01918 4.00235 5.81558 4.00235 5.60328C4.00235 5.39099 4.08668 5.18738 4.2368 5.03727C4.38691 4.88715 4.59052 4.80281 4.80281 4.80281H8.00469C8.21699 4.80281 8.42059 4.88715 8.57071 5.03727C8.72082 5.18738 8.80516 5.39099 8.80516 5.60328C8.80516 5.81558 8.72082 6.01918 8.57071 6.1693C8.42059 6.31942 8.21699 6.40375 8.00469 6.40375ZM15.2089 11.2066H4.80281C4.59052 11.2066 4.38691 11.1222 4.2368 10.9721C4.08668 10.822 4.00235 10.6184 4.00235 10.4061C4.00235 10.1938 4.08668 9.9902 4.2368 9.84008C4.38691 9.68996 4.59052 9.60563 4.80281 9.60563H15.2089C15.4212 9.60563 15.6248 9.68996 15.7749 9.84008C15.925 9.9902 16.0094 10.1938 16.0094 10.4061C16.0094 10.6184 15.925 10.822 15.7749 10.9721C15.6248 11.1222 15.4212 11.2066 15.2089 11.2066ZM1.60094 1.60094H0.800469C0.588171 1.60094 0.384569 1.5166 0.234452 1.36649C0.0843349 1.21637 0 1.01277 0 0.800469C0 0.588171 0.0843349 0.384569 0.234452 0.234452C0.384569 0.0843349 0.588171 0 0.800469 0L1.60094 0C1.81324 0 2.01684 0.0843349 2.16695 0.234452C2.31707 0.384569 2.40141 0.588171 2.40141 0.800469C2.40141 1.01277 2.31707 1.21637 2.16695 1.36649C2.01684 1.5166 1.81324 1.60094 1.60094 1.60094ZM1.60094 6.40375H0.800469C0.588171 6.40375 0.384569 6.31942 0.234452 6.1693C0.0843349 6.01918 2.38558e-08 5.81558 2.38558e-08 5.60328C2.38558e-08 5.39099 0.0843349 5.18738 0.234452 5.03727C0.384569 4.88715 0.588171 4.80281 0.800469 4.80281H1.60094C1.81324 4.80281 2.01684 4.88715 2.16695 5.03727C2.31707 5.18738 2.40141 5.39099 2.40141 5.60328C2.40141 5.81558 2.31707 6.01918 2.16695 6.1693C2.01684 6.31942 1.81324 6.40375 1.60094 6.40375ZM1.60094 11.2066H0.800469C0.588171 11.2066 0.384569 11.1222 0.234452 10.9721C0.0843349 10.822 0 10.6184 0 10.4061C0 10.1938 0.0843349 9.9902 0.234452 9.84008C0.384569 9.68996 0.588171 9.60563 0.800469 9.60563H1.60094C1.81324 9.60563 2.01684 9.68996 2.16695 9.84008C2.31707 9.9902 2.40141 10.1938 2.40141 10.4061C2.40141 10.6184 2.31707 10.822 2.16695 10.9721C2.01684 11.1222 1.81324 11.2066 1.60094 11.2066Z"
+                fill="white" />
+            </svg>
+          </span>
+          <span class="kb-directory-button__label">工作区目录</span>
+        </button>
+
+        <span class="page-header-divider" *ngIf="(showKbDirectory$ | async) && allGroups.length > 0"></span>
+
+        <span class="page-group-label" *ngIf="allGroups.length > 0">项目组</span>
+        <div class="page-group-select-wrap" *ngIf="allGroups.length > 0" (click)="stopEvent($event)"
+          (mousedown)="stopEvent($event)">
+          <nz-select #groupSelect class="page-group-select" [(ngModel)]="selectedGroupModel"
+            (ngModelChange)="onGroupSelectChange($event)" [nzShowSearch]="true" [nzAllowClear]="false"
+            nzPlaceHolder="选择项目组" [nzNotFoundContent]="'没有匹配的项目组'">
+            <nz-option *ngFor="let g of allGroups" [nzValue]="getGroupLabel(g)" [nzLabel]="getGroupLabel(g)"></nz-option>
+          </nz-select>
+        </div>
+
+        <div class="page-user-avatar" nz-dropdown [nzDropdownMenu]="userMenu" nzTrigger="click" nzPlacement="bottomRight"
+          [(nzVisible)]="userMenuVisible" aria-label="用户菜单">
+          <img *ngIf="userAvatar; else defaultAvatar" class="page-user-avatar__img" [src]="userAvatar" alt="用户头像" />
+          <ng-template #defaultAvatar>
+            <svg class="page-user-avatar__icon" width="513" height="324" viewBox="0 0 513 324" fill="none"
+              xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path
+                d="M193.234 259.365C193.234 250.234 200.637 242.832 209.768 242.832H227.334C246.167 242.832 261.434 258.099 261.434 276.932C261.434 295.765 246.167 311.032 227.334 311.032C208.501 311.032 193.234 295.765 193.234 276.932V259.365Z"
+                fill="#fff" />
+              <path
+                d="M162.233 0C198.227 0 231.481 11.7228 258.39 31.5567C260.346 32.9986 260.557 35.8162 258.957 37.646C246.18 52.2644 236.67 69.8119 231.567 89.1493C230.716 92.3731 226.585 93.5965 224.075 91.4025C207.544 76.9558 185.912 68.2001 162.233 68.2001C110.3 68.2001 68.2001 110.3 68.2001 162.233C68.2001 210.029 103.89 249.542 150.057 255.49C168.736 257.896 181.928 274.988 179.522 293.667C177.115 312.345 160.021 325.537 141.343 323.131C61.5976 312.857 0 244.766 0 162.233C0 72.6344 72.6344 0 162.233 0Z"
+                fill="#fff" />
+              <path
+                d="M384.4 6.2C455.166 6.2 512.534 63.5673 512.534 134.333V283.134C512.534 301.966 497.267 317.234 478.434 317.234C459.601 317.234 444.334 301.966 444.334 283.134V134.333C444.334 101.233 417.501 74.4001 384.4 74.4001C351.3 74.4001 324.467 101.233 324.467 134.333V178.767H323.629C322.082 194.014 318.42 208.674 312.925 222.423C305.935 239.911 286.092 248.421 268.604 241.431C251.117 234.441 242.607 214.598 249.597 197.111C253.889 186.371 256.267 174.622 256.267 162.233C256.267 160.554 256.219 158.886 256.132 157.228L256.267 157.105V134.333C256.267 63.5673 313.634 6.2 384.4 6.2Z"
+                fill="#fff" />
+            </svg>
+          </ng-template>
+        </div>
+        <nz-dropdown-menu #userMenu="nzDropdownMenu">
+          <ul nz-menu class="page-user-menu">
+            <li class="page-user-menu__header" nz-menu-item [nzDisabled]="true">
+              <span class="page-user-menu__name">{{ userName }}</span>
+            </li>
+            <li nz-menu-divider></li>
+            <li nz-menu-item (click)="copyToken()" [nzDisabled]="copyingToken">
+              <span nz-icon nzType="copy" nzTheme="outline" style="margin-right: 6px;"></span>
+              <span>{{ copyingToken ? '复制中…' : '复制 Token' }}</span>
+            </li>
+            <li nz-menu-item *ngIf="hasImApiDoc" (click)="openApiDoc()">
+              <span nz-icon nzType="file-text" nzTheme="outline" style="margin-right: 6px;"></span>
+              <span>接口文档</span>
+            </li>
+            <li nz-menu-item (click)="openUserPreferenceModal()">
+              <span nz-icon nzType="setting" nzTheme="outline" style="margin-right: 6px;"></span>
+              <span>个人偏好</span>
+            </li>
+            <li nz-menu-divider></li>
+            <li nz-menu-item class="page-user-menu__logout" (click)="logout()">
+              <span nz-icon nzType="logout" nzTheme="outline" style="margin-right: 6px;"></span>
+              <span>退出登录</span>
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+
+      <div *ngIf="sessionHistoryLoading$ | async" class="session-history-loading">
+        <span class="session-history-loading__spinner"></span>
+        <span class="session-history-loading__text">加载中...</span>
+      </div>
+      <router-outlet></router-outlet>
+    </main>
+
+    <app-agno-agent-mobile-bottom-nav
+      *ngIf="isMobile"
+      [activeKey]="mobileNavActive"
+      (navigate)="onMobileNavNavigate($event)"
+    ></app-agno-agent-mobile-bottom-nav>
+  </div>
+
+  <ng-container #settingsHost></ng-container>
+  <ng-container #previewHost></ng-container>
+  <ng-container #userPreferenceHost></ng-container>
+  <app-feedback-float *ngIf="showFeedbackFloat"></app-feedback-float>
+</div>

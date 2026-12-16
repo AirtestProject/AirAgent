@@ -1,0 +1,203 @@
+<div class="incident-page">
+  <app-incident-case-review-panel
+    *ngIf="draftId"
+    [draftId]="draftId"
+    (closed)="closeDraft()"
+    (completed)="onReviewDone($event)"
+    (viewCase)="viewCase($event)"
+  ></app-incident-case-review-panel>
+
+  <app-incident-case-detail-panel
+    *ngIf="!draftId && caseId"
+    [caseId]="caseId"
+    [startEdit]="caseEdit"
+    (closed)="closeCase()"
+    (deleteCase)="askDelete($event)"
+    (saved)="onCaseSaved()"
+  ></app-incident-case-detail-panel>
+
+  <div class="incident-page__main" *ngIf="!draftId && !caseId">
+    <header class="incident-page__header">
+      <div class="incident-page__tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="section === 'drafts'" [class.is-active]="section === 'drafts'" (click)="selectSection('drafts')">草稿列表</button>
+        <button type="button" role="tab" [attr.aria-selected]="section === 'cases'" [class.is-active]="section === 'cases'" (click)="selectSection('cases')">历史案例</button>
+      </div>
+    </header>
+
+    <div class="incident-page__link" *ngIf="caseLink as link">
+      <span>{{ link.text }}</span>
+      <button type="button" (click)="openLinkedCase()">查看正式案</button>
+      <button type="button" (click)="caseLink = null">关闭</button>
+    </div>
+
+    <div class="incident-page__filters">
+      <div class="incident-page__status" *ngIf="section === 'drafts'" role="tablist" aria-label="草稿状态">
+        <button
+          type="button"
+          *ngFor="let option of statusOptions"
+          [class.is-active]="status === option.key"
+          (click)="selectStatus(option.key)"
+        >{{ option.label }}</button>
+      </div>
+      <div class="incident-page__filter-toolbar" *ngIf="section === 'cases'">
+        <div class="incident-page__search-box">
+          <i nz-icon nzType="search" nzTheme="outline" class="incident-page__search-icon"></i>
+          <input
+            type="text"
+            class="incident-page__search-input"
+            [(ngModel)]="symptom"
+            (keyup.enter)="searchCases()"
+            placeholder="搜索症状关键词"
+            aria-label="症状"
+          />
+        </div>
+        <select class="incident-page__filter-select" [(ngModel)]="env" aria-label="环境">
+          <option value="">环境：全部</option>
+          <option value="test">环境：test</option>
+          <option value="prod">环境：prod</option>
+        </select>
+        <select class="incident-page__filter-select" [(ngModel)]="caseType" aria-label="类型">
+          <option value="all">类型：全部</option>
+          <option value="bug">类型：缺陷</option>
+          <option value="non_bug">类型：非缺陷</option>
+          <option value="consult">类型：咨询类型</option>
+        </select>
+        <button type="button" class="incident-page__filter-btn" (click)="searchCases()">搜索</button>
+      </div>
+    </div>
+
+    <div class="incident-page__loading" *ngIf="loading">正在加载…</div>
+    <div class="incident-page__error" *ngIf="!loading && loadError">
+      <app-agno-empty-state [text]="loadError" size="medium"></app-agno-empty-state>
+      <button type="button" (click)="retry()">重试</button>
+    </div>
+
+    <div class="incident-table-wrap" *ngIf="!loading && !loadError && section === 'drafts'">
+      <app-agno-empty-state *ngIf="!draftRows.length" text="这个分类下还没有草稿" size="large" plain></app-agno-empty-state>
+      <ng-container *ngIf="draftRows.length">
+      <div class="incident-table-scroll">
+      <table class="incident-table">
+        <thead>
+          <tr>
+            <th>标题</th>
+            <th>类型</th>
+            <th>用户标记</th>
+            <th>责任</th>
+            <th>来源用户</th>
+            <th>会话</th>
+            <th>环境</th>
+            <th>时间</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of draftRows" (click)="openDraft(row)">
+            <td class="incident-table__title">{{ row.displayTitle }}</td>
+            <td>{{ row.caseTypeText }}</td>
+            <td>{{ row.userMarkText }}</td>
+            <td>{{ row.responsibility || '—' }}</td>
+            <td>{{ row.sourceUser || '—' }}</td>
+            <td>
+              <button type="button" class="incident-link" *ngIf="row.sourceSessionId; else noSession" (click)="openSession(row.sourceSessionId, $event)">打开</button>
+              <ng-template #noSession><span class="incident-muted">—</span></ng-template>
+            </td>
+            <td>{{ row.env || '—' }}</td>
+            <td class="incident-muted">{{ row.createdAt }}</td>
+            <td><span class="incident-tag" [attr.data-status]="row.status">{{ row.statusText }}</span></td>
+            <td>
+              <div class="incident-actions">
+                <button type="button" class="incident-link-btn" (click)="openDraftEdit(row, $event)">
+                  <i class="ph ph-pencil-simple" aria-hidden="true"></i> 编辑
+                </button>
+                <button
+                  type="button"
+                  class="incident-danger"
+                  [disabled]="deleting"
+                  (click)="askDelete({ id: row.id, title: row.displayTitle, kind: 'draft' }, $event)"
+                >
+                  <i class="ph ph-trash" aria-hidden="true"></i> 删除
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="incident-page__pager" *ngIf="total > pageSize">
+        <button type="button" [disabled]="pageIndex <= 1" (click)="onPageChange(pageIndex - 1)">上一页</button>
+        <span>共 {{ total }} 条</span>
+        <button type="button" [disabled]="pageIndex * pageSize >= total" (click)="onPageChange(pageIndex + 1)">下一页</button>
+      </div>
+      </ng-container>
+    </div>
+
+    <div class="incident-table-wrap" *ngIf="!loading && !loadError && section === 'cases'">
+      <app-agno-empty-state *ngIf="!caseRows.length" text="还没有已落库的案例" size="large" plain></app-agno-empty-state>
+      <ng-container *ngIf="caseRows.length">
+      <div class="incident-table-scroll">
+      <table class="incident-table incident-table--cases">
+        <thead>
+          <tr>
+            <th>标题</th>
+            <th>症状</th>
+            <th>类型</th>
+            <th class="incident-table__responsibility">责任</th>
+            <th>操作人</th>
+            <th>次数</th>
+            <th>最近出现</th>
+            <th>剧本</th>
+            <th>项目组</th>
+            <th class="incident-table__actions">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of caseRows" (click)="openCase(row)">
+            <td class="incident-table__title">{{ row.displayTitle }}</td>
+            <td class="incident-table__symptom"><span>{{ row.symptomText }}</span></td>
+            <td>{{ row.caseTypeText }}</td>
+            <td class="incident-table__responsibility">{{ row.responsibility || '—' }}</td>
+            <td><span *ngIf="row.operator">{{ row.operator }}</span></td>
+            <td>{{ row.occurrenceCount }}</td>
+            <td class="incident-muted">{{ row.lastSeenAt }}</td>
+            <td class="incident-table__mono">{{ row.playbookId || '—' }}</td>
+            <td>{{ row.groupName || '—' }}</td>
+            <td class="incident-table__actions">
+              <div class="incident-actions">
+                <button type="button" class="incident-link-btn" (click)="openCaseEdit(row, $event)">
+                  <i class="ph ph-pencil-simple" aria-hidden="true"></i> 编辑
+                </button>
+                <button type="button" class="incident-danger" [disabled]="deleting" (click)="askDelete({ id: row.id, title: row.displayTitle, kind: 'case' }, $event)">
+                  <i class="ph ph-trash" aria-hidden="true"></i> 删除
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="incident-page__pager" *ngIf="total > pageSize">
+        <button type="button" [disabled]="pageIndex <= 1" (click)="onPageChange(pageIndex - 1)">上一页</button>
+        <span>共 {{ total }} 条</span>
+        <button type="button" [disabled]="pageIndex * pageSize >= total" (click)="onPageChange(pageIndex + 1)">下一页</button>
+      </div>
+      </ng-container>
+    </div>
+  </div>
+</div>
+
+<ng-template #deleteConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+      </span>
+      {{ deleteTarget?.kind === 'draft' ? '删除草稿' : '删除历史案例' }}
+    </h3>
+    <p class="agno-confirm-modal__text">确认删除「{{ deleteTarget?.title || (deleteTarget?.kind === 'draft' ? '该草稿' : '该案例') }}」？删除后不可恢复。</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger" (click)="ref.close('confirm')">确认删除</button>
+    </div>
+  </div>
+</ng-template>

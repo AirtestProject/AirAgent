@@ -1,0 +1,1100 @@
+<div class="task-dashboard">
+  <!-- 页面头部 -->
+  <header class="task-dashboard__header">
+    <svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M7.50405 0.871529C7.93359 -0.289295 9.57544 -0.289297 10.005 0.871527L11.7004 5.4534C11.8311 5.80643 12.1048 6.08779 12.4542 6.22803L16.6724 7.92151C17.7879 8.36932 17.7879 9.94839 16.6724 10.3962L12.4542 12.0897C12.1048 12.2299 11.8311 12.5113 11.7004 12.8643L10.005 17.4462C9.57544 18.607 7.93359 18.607 7.50405 17.4462L5.8086 12.8643C5.67797 12.5113 5.4042 12.2299 5.05488 12.0897L0.836605 10.3962C-0.278843 9.94839 -0.278844 8.36932 0.836603 7.92151L5.05488 6.22803C5.4042 6.08779 5.67797 5.80643 5.8086 5.4534L7.50405 0.871529Z"
+        fill="url(#paint0_linear_915_350)" />
+      <defs>
+        <linearGradient id="paint0_linear_915_350" x1="13.4212" y1="4.49219" x2="2.42118" y2="16.1589"
+          gradientUnits="userSpaceOnUse">
+          <stop stop-color="#46B8FF" />
+          <stop offset="1" stop-color="#A96CFF" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <h1 class="task-dashboard__title">任务大盘</h1>
+    <p class="task-dashboard__subtitle">查看进行中与已完成的任务，处理待办与跟进执行进度</p>
+  </header>
+
+
+
+  <!-- 顶部筛选框：视图切换 + 筛选项（独立卡片） -->
+  <div class="task-dashboard__filter-card">
+    <div class="task-dashboard__filter-card-inner">
+
+      <!-- 顶层视图切换：处理视图 / 看板视图 -->
+      <nav class="task-dashboard__view-tabs" role="tablist" aria-label="视图切换">
+        <button type="button" class="task-dashboard__view-tab" role="tab"
+          [class.task-dashboard__view-tab--active]="viewMode === 'process'"
+          [attr.aria-selected]="viewMode === 'process'" (click)="switchView('process')">
+          处理视图
+        </button>
+        <button type="button" class="task-dashboard__view-tab" role="tab"
+          [class.task-dashboard__view-tab--active]="viewMode === 'kanban'" [attr.aria-selected]="viewMode === 'kanban'"
+          (click)="switchView('kanban')">
+          看板视图
+        </button>
+      </nav>
+
+      <!-- 工具栏 -->
+      <div class="task-dashboard__toolbar">
+        <!-- 左侧操作组 -->
+        <div class="task-dashboard__toolbar-actions">
+          <!-- 日期范围 -->
+          <nz-range-picker class="task-dashboard__date-picker" [ngModel]="dateRange"
+            (ngModelChange)="onDateRangeChange($event)" nzFormat="yyyy-MM-dd" [nzPlaceHolder]="['开始日期', '结束日期']"
+            nzSeparator="至" nzAllowClear [nzRanges]="dateRanges"></nz-range-picker>
+
+          <!-- 状态细分下拉 -->
+          <nz-select class="task-dashboard__status-select" [(ngModel)]="selectedStatus"
+            (ngModelChange)="onStatusChange()">
+            <nz-option *ngFor="let opt of statusOptions" [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+          </nz-select>
+
+          <nz-select class="task-dashboard__person-select" [(ngModel)]="selectedRelatedPerson"
+            (ngModelChange)="onRelatedPersonChange()" nzAllowClear nzShowSearch nzPlaceHolder="相关人员">
+            <nz-option *ngFor="let member of otherTeamMembers" [nzLabel]="member.displayName"
+              [nzValue]="member.displayName"></nz-option>
+          </nz-select>
+
+          <!-- 更多筛选 -->
+          <button type="button" class="task-dashboard__more-btn"
+            [class.task-dashboard__more-btn--active]="morePanelVisible || hasMoreFilters" nz-popover
+            nzPopoverTrigger="click" nzPopoverPlacement="bottomRight" [nzPopoverVisible]="morePanelVisible"
+            (nzPopoverVisibleChange)="onMorePanelVisibleChange($event)" [nzPopoverContent]="moreFilterTpl"
+            nzPopoverOverlayClassName="task-dashboard__more-overlay">
+            <img src="assets/more-select.png" alt="" class="task-dashboard__more-icon" aria-hidden="true" />
+            <span>更多筛选</span>
+            <span class="task-dashboard__more-dot" *ngIf="hasMoreFilters"></span>
+          </button>
+
+          <!-- 清空筛选 -->
+          <button type="button" class="task-dashboard__clear-filter-btn" (click)="clearAllFilters()" nz-tooltip
+            nzTooltipTitle="清空筛选" aria-label="清空所有筛选条件">
+            <i nz-icon nzType="clear" nzTheme="outline"></i>
+          </button>
+
+          <!-- 我的任务 / 全部任务 -->
+          <div class="task-dashboard__scope-toggle" role="group" aria-label="任务范围切换">
+            <button type="button" class="task-dashboard__scope-btn"
+              [class.task-dashboard__scope-btn--active]="relatedMe" [attr.aria-pressed]="relatedMe"
+              (click)="setRelatedMe(true)">我的任务</button>
+            <button type="button" class="task-dashboard__scope-btn"
+              [class.task-dashboard__scope-btn--active]="!relatedMe" [attr.aria-pressed]="!relatedMe"
+              (click)="setRelatedMe(false)">全部任务</button>
+          </div>
+        </div>
+
+        <!-- 右侧：问题反馈列表 + 搜索框 -->
+        <div class="task-dashboard__toolbar-right">
+          <!-- 问题反馈列表 -->
+          <button type="button" class="task-dashboard__feedback-list-btn" (click)="openUserFeedbackList()"
+            nz-tooltip nzTooltipTitle="问题反馈列表" aria-label="问题反馈列表">
+            <i nz-icon nzType="message" nzTheme="outline"></i>
+            <span>问题反馈</span>
+          </button>
+
+          <!-- 搜索框 -->
+          <div class="task-dashboard__search">
+            <i nz-icon nzType="search" nzTheme="outline" class="task-dashboard__search-icon"></i>
+            <input type="text" class="task-dashboard__search-input" [ngModel]="searchKeyword"
+              (ngModelChange)="onSearchInput($event)" placeholder="搜索任务标题、Agent..." aria-label="搜索任务" />
+            <button *ngIf="searchKeyword" type="button" class="task-dashboard__search-clear"
+              (click)="onSearchInput('')" aria-label="清空搜索">
+              <i nz-icon nzType="close-circle" nzTheme="fill"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 生效筛选标签：每个可单独点 × 移除 -->
+      <div class="task-dashboard__filter-chips" *ngIf="filterChips.length > 0">
+        <span class="task-dashboard__filter-chip" *ngFor="let chip of filterChips; trackBy: trackByFilterChip">
+          <span class="task-dashboard__filter-chip-text">{{ chip.label }}</span>
+          <button type="button" class="task-dashboard__filter-chip-close" [attr.aria-label]="'移除筛选 ' + chip.label"
+            (click)="removeFilterChip(chip.key)">
+            <i nz-icon nzType="close" nzTheme="outline"></i>
+          </button>
+        </span>
+      </div>
+
+    </div>
+  </div><!-- /.task-dashboard__filter-card -->
+
+  <!-- 主体内容框：子 Tab / 看板子标题 + 可滚动内容（独立卡片） -->
+  <div class="task-dashboard__body">
+    <div class="task-dashboard__body-inner">
+
+      <!-- 内容区头部：处理视图显示「进行中/已完成」子 Tab，看板视图显示子标题 -->
+      <nav class="task-dashboard__tabs task-dashboard__tabs--sub" role="tablist" aria-label="任务状态切换"
+        *ngIf="viewMode === 'process'">
+        <button type="button" class="task-dashboard__tab" role="tab"
+          [class.task-dashboard__tab--active]="activeTab === 'inProgress'"
+          [attr.aria-selected]="activeTab === 'inProgress'" (click)="switchTab('inProgress')">
+          进行中<span class="task-dashboard__tab-count">{{ inProgressCount }}</span>
+        </button>
+        <button type="button" class="task-dashboard__tab" role="tab"
+          [class.task-dashboard__tab--active]="activeTab === 'completed'"
+          [attr.aria-selected]="activeTab === 'completed'" (click)="switchTab('completed')">
+          已完成<span class="task-dashboard__tab-count">{{ completedCount }}</span>
+        </button>
+      </nav>
+
+      <div class="task-dashboard__kanban-subheader" *ngIf="viewMode === 'kanban'">
+        <span class="task-dashboard__kanban-subheader-bar" aria-hidden="true"></span>
+        <span class="task-dashboard__kanban-subheader-title">看板视图</span>
+        <span class="task-dashboard__kanban-subheader-desc">一眼看全局分布、按人看积压与效率；卡片粒度 = 一个需求单</span>
+      </div>
+
+      <!-- 主内容区（可滚动） -->
+      <div class="task-dashboard__scrollable">
+        <nz-spin [nzSpinning]="loading" nzTip="加载中...">
+          <!-- 处理视图内容 -->
+          <div class="task-dashboard__content" *ngIf="viewMode === 'process' && !loading && visibleGroups.length > 0">
+            <!-- 已完成 Tab：表格视图 -->
+            <app-task-completed-table *ngIf="activeTab === 'completed'; else cardGroups"
+              [sessions]="completedGroup?.sessions || []" [pagination]="completedGroup?.pagination || null"
+              [loading]="!!completedGroup?.pagination?.loading" [canDelete]="canDeleteTask"
+              (rowClick)="onCardClick($event)" (deleteRow)="deleteTask($event)"
+              (pageChange)="onGroupPageIndexChange('completed', $event)"
+              (pageSizeChange)="onCompletedPageSizeChange($event)">
+            </app-task-completed-table>
+
+            <!-- 进行中 Tab：按状态分组卡片视图 -->
+            <ng-template #cardGroups>
+              <!-- 按状态分组 -->
+              <section class="task-dashboard__group" *ngFor="let group of visibleGroups; trackBy: trackByGroupKey">
+                <!-- 分组标题（可点击收起/展开） -->
+                <div class="task-dashboard__group-header" (click)="toggleGroup(group.key)">
+                  <img class="task-dashboard__group-icon"
+                    [src]="group.key === 'review' ? 'assets/icon/Pending.png' : group.key === 'timeout' ? 'assets/icon/timeout.svg' : 'assets/icon/completed.png'"
+                    [alt]="group.label" aria-hidden="true" />
+                  <span class="task-dashboard__group-title" [style.color]="group.dotColor">{{ group.label }}</span>
+                  <span class="task-dashboard__group-count" [style.color]="group.dotColor">（{{ group.pagination.total
+                    }}）</span>
+                  <!-- 区段横虚线：填充标题/计数与右侧操作区之间的剩余宽度 -->
+                  <span class="task-dashboard__group-line" aria-hidden="true"></span>
+                  <!-- 右侧操作区 -->
+                  <div class="task-dashboard__group-actions">
+                    <!-- 待处理分组：单列/双列切换 -->
+                    <button *ngIf="group.key === 'review'" type="button" class="task-dashboard__layout-toggle-btn"
+                      [class.task-dashboard__layout-toggle-btn--active]="reviewColumns === 2" nz-tooltip
+                      [nzTooltipTitle]="reviewColumns === 1 ? '切换双列' : '切换单列'" (click)="toggleReviewColumns($event)"
+                      aria-label="切换待处理列数">
+                      <i nz-icon [nzType]="reviewColumns === 1 ? 'appstore' : 'bars'" nzTheme="outline"></i>
+                    </button>
+                    <!-- 多选按钮（仅管理员可见，常驻显示） -->
+                    <button *ngIf="canDeleteTask && multiSelectGroupKey !== group.key" type="button"
+                      class="task-dashboard__multi-select-btn" nz-tooltip nzTooltipTitle="批量选择"
+                      (click)="enterMultiSelect(group.key, $event)">
+                      <i nz-icon nzType="check-square" nzTheme="outline"></i>
+                      <span>多选</span>
+                    </button>
+                    <!-- 多选模式激活时：显示操作按钮组 -->
+                    <ng-container *ngIf="multiSelectGroupKey === group.key">
+                      <button type="button"
+                        class="task-dashboard__batch-action-btn task-dashboard__batch-action-btn--select-all" nz-tooltip
+                        [nzTooltipTitle]="isAllSelectedInGroup() ? '取消全选' : '全选当前页'"
+                        [class.task-dashboard__batch-action-btn--active]="isAllSelectedInGroup()"
+                        (click)="toggleSelectAll($event)">
+                        <i nz-icon nzType="check-square" [nzTheme]="isAllSelectedInGroup() ? 'fill' : 'outline'"></i>
+                        <span>{{ isAllSelectedInGroup() ? '取消全选' : '全选' }}</span>
+                      </button>
+                      <button type="button"
+                        class="task-dashboard__batch-action-btn task-dashboard__batch-action-btn--share"
+                        [disabled]="multiSelectIds.size === 0" (click)="batchShareSelected($event)">
+                        <i nz-icon nzType="share-alt" nzTheme="outline"></i>
+                        <span>分享{{ multiSelectIds.size > 0 ? '(' + multiSelectIds.size + ')' : '' }}</span>
+                      </button>
+                      <button type="button"
+                        class="task-dashboard__batch-action-btn task-dashboard__batch-action-btn--delete"
+                        [disabled]="multiSelectIds.size === 0" (click)="batchDeleteSelected($event)">
+                        <i nz-icon nzType="delete" nzTheme="outline"></i>
+                        <span>删除{{ multiSelectIds.size > 0 ? '(' + multiSelectIds.size + ')' : '' }}</span>
+                      </button>
+                      <button type="button"
+                        class="task-dashboard__batch-action-btn task-dashboard__batch-action-btn--cancel"
+                        (click)="exitMultiSelect($event)">
+                        <span>取消</span>
+                      </button>
+                    </ng-container>
+                  </div>
+                  <span class="task-dashboard__group-arrow"
+                    [class.task-dashboard__group-arrow--collapsed]="collapsedGroups.has(group.key)"></span>
+                </div>
+
+                <!-- 卡片网格 -->
+                <nz-spin [nzSpinning]="group.pagination.loading" nzSize="small" *ngIf="!collapsedGroups.has(group.key)">
+                  <div class="task-dashboard__grid"
+                    [ngClass]="['task-dashboard__grid--' + group.key, group.key === 'review' && reviewColumns === 2 ? 'task-dashboard__grid--review-double' : '']"
+                    *ngIf="group.sessions.length > 0 || (canViewKbReviewCards && group.key === 'review' && kbReviewCards.length > 0)">
+                    <!-- 知识库入库审核卡片（GET /knowledge/dashboard-cards；仅待处理组展示） -->
+                    <ng-container *ngIf="canViewKbReviewCards && group.key === 'review'">
+                      <div class="task-card task-card--kb-review"
+                        *ngFor="let card of kbReviewCards; trackBy: trackByKbCard"
+                        (mousedown)="onCardMouseDown($event)">
+                        <div class="task-card__header">
+                          <h4 class="task-card__title" [title]="card.title">{{ card.title }}</h4>
+                          <div class="task-card__meta">
+                            <span class="task-card__meta-item" title="发起时间">
+                              发起时间 {{ formatRelativeTime(card.createdAt) }}
+                            </span>
+                            <span class="task-card__meta-item" title="发起人">
+                              发起人：{{ card.userDisplayName }}
+                            </span>
+                            <span class="task-card__meta-item" title="相关人">
+                              相关人：{{ getRelatedPersonPreviewText(card) }}
+                            </span>
+                            <span class="task-card__meta-item" title="发起方式">
+                              {{ TRIGGER_WAY_LABEL[card.trigger] || card.trigger || '手动触发' }}
+                            </span>
+                          </div>
+                          <span class="task-card__status-tag task-card__status-tag--review">待处理</span>
+                        </div>
+                        <div class="task-card__body task-card__body--kb-review">
+                          <div class="task-card__kb-head">
+                            <div class="task-card__kb-folder">
+                              <i nz-icon nzType="folder" nzTheme="fill"></i>
+                            </div>
+                            <div class="task-card__kb-time">
+                              <div class="task-card__kb-time-row">
+                                <span class="task-card__kb-time-label">上次审核：</span>
+                                <span class="task-card__kb-time-value">{{ card.lastActivity?.lastReviewAt ?
+                                  formatRelativeTime(card.lastActivity?.lastReviewAt) : '-'}}</span>
+                              </div>
+                              <div class="task-card__kb-time-row">
+                                <span class="task-card__kb-time-label">最新推送：</span>
+                                <span class="task-card__kb-time-value">{{ formatRelativeTime(card.updatedAt) }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          @if(card.triggerSource === 'personal-kb-review'){
+                          <div class="task-card__kb-tip">
+                            有 <span class="task-card__kb-tip-num">{{ card.lastActivity?.stats?.added || 0 }}</span>
+                            条内容待审核
+                          </div>
+                          }@else{
+                          <div class="task-card__kb-stats">
+                            <div class="task-card__kb-stat">
+                              <span class="task-card__kb-stat-num task-card__kb-stat-num--green">{{
+                                card.lastActivity?.stats?.added || 0 }}</span>
+                              <span class="task-card__kb-stat-label">新增</span>
+                            </div>
+                            <div class="task-card__kb-stat">
+                              <span class="task-card__kb-stat-num task-card__kb-stat-num--orange">{{
+                                card.lastActivity?.stats?.modified || 0 }}</span>
+                              <span class="task-card__kb-stat-label">修改</span>
+                            </div>
+                            <div class="task-card__kb-stat">
+                              <span class="task-card__kb-stat-num task-card__kb-stat-num--red">{{
+                                card.lastActivity?.stats?.deleted || 0 }}</span>
+                              <span class="task-card__kb-stat-label">删除</span>
+                            </div>
+                            <div class="task-card__kb-stat">
+                              <span class="task-card__kb-stat-num task-card__kb-stat-num--dark">{{
+                                card.lastActivity?.stats?.total || 0 }}</span>
+                              <span class="task-card__kb-stat-label">总计</span>
+                            </div>
+                          </div>
+                          }
+
+                          <div class="task-card__kb-footer">
+                            <button type="button" class="task-card__kb-goto-btn"
+                              [class.task-card__kb-goto-btn--disabled]="card.triggerSource === 'personal-kb-review' && !card.isEditable"
+                              [disabled]="card.triggerSource === 'personal-kb-review' && !card.isEditable"
+                              (click)="card.triggerSource === 'personal-kb-review' ? gotoKbReviewDetail(card, $event): onCardClick(card, $event)">{{
+                              card.triggerSource === 'personal-kb-review' && !card.isEditable ? '无审核权限' : '去审核' }}
+                              ›</button>
+                          </div>
+                        </div>
+                      </div>
+                    </ng-container>
+
+                    <!-- chat-seesion 卡片 -->
+                    <ng-container *ngFor="let session of group.sessions; trackBy: trackBySessionId">
+                      <!-- 默认处理视图卡片 -->
+                      <div class="task-card" [ngClass]="'task-card--status-' + session.status"
+                        [class.task-card--multi-selected]="multiSelectGroupKey === group.key && multiSelectIds.has(session.sessionId)"
+                        [class.task-card--multi-mode]="multiSelectGroupKey === group.key"
+                        [class.task-card--editing-related]="editingRelatedPersonSessionId === session.sessionId"
+                        (mousedown)="multiSelectGroupKey !== group.key ? onCardMouseDown($event) : null"
+                        (click)="multiSelectGroupKey === group.key ? toggleCardSelect(session, $event) : onCardClick(session, $event)">
+                        <!-- 多选 Checkbox -->
+                        <label *ngIf="multiSelectGroupKey === group.key" class="task-card__checkbox"
+                          (click)="$event.stopPropagation()">
+                          <input type="checkbox" [checked]="multiSelectIds.has(session.sessionId)"
+                            (change)="toggleCardSelect(session, $event)">
+                          <span class="task-card__checkbox-indicator"></span>
+                        </label>
+                        <!-- 卡片头部（单行）：标题 → 元信息 → 状态标签 → 计时/Agent数 -->
+                        <div class="task-card__header">
+                          <h4 class="task-card__title" [title]="session.title || session.firstMessage">
+                            <img *ngIf="isPrivateSession(session)" class="task-card__scope-lock"
+                              src="assets/icon/lock.svg" alt="" title="个人会话" aria-label="个人会话" />
+                            <span class="task-card__title-text">{{ session.title || session.firstMessage }}</span>
+                          </h4>
+
+                          <!-- 元信息（文字 + 竖线分隔，含操作按钮） -->
+                          <div class="task-card__meta">
+                            <span class="task-card__meta-item" title="发起时间">
+                              发起时间 {{ formatRelativeTime(session.createdAt) }}
+                            </span>
+                            <span class="task-card__meta-item" title="发起人">
+                              发起人：{{ session.userDisplayName }}
+                            </span>
+                            <span class="task-card__meta-item task-card__meta-item--related"
+                              [class.task-card__meta-item--editing]="editingRelatedPersonSessionId === session.sessionId">
+                              <ng-container *ngIf="editingRelatedPersonSessionId !== session.sessionId">
+                                <span class="task-card__related-names"
+                                  [attr.title]="'相关人：' + formatRelatedPersonText(session)">
+                                  相关人：{{ getRelatedPersonPreviewText(session) }}
+                                </span>
+                                <button *ngIf="hasMoreRelatedPersons(session)" type="button"
+                                  class="task-card__related-more-btn" (click)="$event.stopPropagation()" nz-popover
+                                  [nzPopoverContent]="relatedPersonMoreListTpl" nzPopoverTrigger="click"
+                                  nzPopoverPlacement="bottom"
+                                  nzPopoverOverlayClassName="task-card__related-more-overlay" aria-label="查看全部相关人">
+                                  <i nz-icon nzType="ellipsis" nzTheme="outline"
+                                    class="task-card__related-more-icon"></i>
+                                </button>
+                                <ng-template #relatedPersonMoreListTpl>
+                                  <ul class="task-card__related-more-list">
+                                    <li class="task-card__related-more-item"
+                                      *ngFor="let name of getRelatedPersonNames(session)">
+                                      {{ name }}
+                                    </li>
+                                  </ul>
+                                </ng-template>
+                                <button type="button" class="task-card__related-edit-btn"
+                                  (click)="startEditRelatedPerson(session, $event)" nz-tooltip nzTooltipTitle="编辑相关人"
+                                  aria-label="编辑相关人">
+                                  <i nz-icon nzType="edit" nzTheme="outline"></i>
+                                </button>
+                              </ng-container>
+                              <div *ngIf="editingRelatedPersonSessionId === session.sessionId"
+                                class="task-card__related-editing" (click)="$event.stopPropagation()">
+                                <span class="task-card__related-editing-label">相关人</span>
+                                <div class="task-card__related-editor">
+                                  <div class="task-card__related-selector" (click)="$event.stopPropagation()">
+                                    <div class="task-card__related-selector-inner">
+                                      <span class="task-card__related-chip" *ngFor="let name of relatedPersonEditDraft">
+                                        <span class="task-card__related-chip-text">{{ name }}</span>
+                                        <button type="button" class="task-card__related-chip-remove"
+                                          (click)="removeRelatedPersonOption(name, $event)"
+                                          [attr.aria-label]="'移除 ' + name">
+                                          <i nz-icon nzType="close" nzTheme="outline"></i>
+                                        </button>
+                                      </span>
+                                      <input class="task-card__related-search" type="text"
+                                        [placeholder]="relatedPersonEditDraft.length ? '' : '搜索相关人'"
+                                        [(ngModel)]="relatedPersonSearchKeyword" (click)="$event.stopPropagation()" />
+                                    </div>
+                                  </div>
+                                  <div class="task-card__related-options-wrap">
+                                    <div class="task-card__related-loading" *ngIf="relatedPersonOptionsLoading">加载中...
+                                    </div>
+                                    <div class="task-card__related-options" *ngIf="!relatedPersonOptionsLoading">
+                                      <button type="button" class="task-card__related-option"
+                                        *ngFor="let name of getFilteredRelatedPersonOptions()"
+                                        [class.task-card__related-option--selected]="isRelatedPersonSelected(name)"
+                                        (click)="toggleRelatedPersonOption(name, $event)">
+                                        <span class="task-card__related-option-check" aria-hidden="true"></span>
+                                        <span class="task-card__related-option-label">{{ name }}</span>
+                                      </button>
+                                      <div class="task-card__related-empty"
+                                        *ngIf="getFilteredRelatedPersonOptions().length === 0">
+                                        暂无匹配人员
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="task-card__related-editor-actions">
+                                    <button type="button"
+                                      class="task-card__related-editor-btn task-card__related-editor-btn--cancel"
+                                      [disabled]="relatedPersonEditSaving" (click)="cancelEditRelatedPerson($event)">
+                                      取消
+                                    </button>
+                                    <button type="button"
+                                      class="task-card__related-editor-btn task-card__related-editor-btn--confirm"
+                                      [disabled]="relatedPersonEditSaving"
+                                      (click)="confirmEditRelatedPerson(session, $event)">
+                                      {{ relatedPersonEditSaving ? '提交中...' : '确认' }}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </span>
+                            <span class="task-card__meta-item" title="发起方式">
+                              {{ TRIGGER_WAY_LABEL[session.trigger] || session.trigger || '手动触发' }}
+                            </span>
+                          </div>
+
+                          <!-- 状态标签（软描边 pill） -->
+                          <span class="task-card__status-tag" [ngClass]="'task-card__status-tag--' + session.status">
+                            {{ STATUS_LABEL[session.status] }}
+                          </span>
+
+                          <!-- 行尾操作按钮（设备执行计划 / 删除），位于「已调用 Agent 数」之前 -->
+                          <span class="task-card__meta-actions">
+                            <button *ngIf="session.redmineUrl" type="button" class="task-card__redmine-btn"
+                              (click)="openRedmine(session, $event)" nz-tooltip nzTooltipTitle="跳转Redmine"
+                              aria-label="跳转Redmine">
+                              <img src="assets/icon/redmine.svg" alt="" aria-hidden="true" />
+                            </button>
+                            <button *ngIf="hasTestAgent(session)" type="button" class="task-card__device-plan-btn"
+                              (click)="openDevicePlanForSession(session, $event)" nz-tooltip nzTooltipTitle="查看设备执行计划"
+                              aria-label="查看设备执行计划">
+                              <i nz-icon nzType="mobile" nzTheme="outline"></i>
+                            </button>
+                            <button type="button" class="task-card__goto-btn" (click)="onCardClick(session, $event)"
+                              nz-tooltip nzTooltipTitle="跳转到会话" aria-label="跳转到会话">
+                              <i nz-icon nzType="export" nzTheme="outline"></i>
+                            </button>
+                            <button type="button" class="task-card__share-btn" (click)="shareTask(session, $event)"
+                              nz-tooltip nzTooltipTitle="复制会话链接" aria-label="复制会话链接">
+                              <i nz-icon nzType="share-alt" nzTheme="outline"></i>
+                            </button>
+                            <button *ngIf="canDeleteTask && multiSelectGroupKey !== group.key" type="button"
+                              class="task-card__delete-btn" (click)="deleteTask(session, $event)" nz-tooltip
+                              nzTooltipTitle="删除会话" [attr.aria-label]="'删除会话 ' + (session.title || session.sessionId)">
+                              <i nz-icon nzType="delete" nzTheme="outline"></i>
+                            </button>
+                          </span>
+
+                          <!-- 行尾：运行中已调用 Agent 数（蓝色徽标）/ 待我处理已调用 Agent 数；悬浮展示 Agent 流水线 -->
+                          <div class="task-card__header-aside">
+                            <!-- 运行中 / 超时关闭：已调用 Agent 数（蓝圈对勾 + 数字） -->
+                            <span class="task-card__agent-badge"
+                              *ngIf="(session.status === 'running' || session.status === 'timeout') && getCalledAgentCount(session) > 0"
+                              nz-popover [nzPopoverContent]="agentPipelineTpl" nzPopoverTrigger="hover"
+                              nzPopoverPlacement="bottom" nzPopoverOverlayClassName="task-card__pipe-overlay">
+                              <span class="task-card__agent-badge-icon"><i nz-icon nzType="check"></i></span>
+                              {{ getCalledAgentCount(session) }}
+                            </span>
+                            <!-- 待我处理：已调用 Agent 数（蓝圈对勾 + 文本） -->
+                            <span class="task-card__agent-count"
+                              *ngIf="session.status === 'review' && getCalledAgentCount(session) > 0" nz-popover
+                              [nzPopoverContent]="agentPipelineTpl" nzPopoverTrigger="hover" nzPopoverPlacement="bottom"
+                              nzPopoverOverlayClassName="task-card__pipe-overlay">
+                              <span class="task-card__agent-badge-icon"><i nz-icon nzType="check"></i></span>
+                              已调用 {{ getCalledAgentCount(session) }} 个 Agent
+                            </span>
+                          </div>
+
+                          <!-- Agent 流水线悬浮卡（白底软发光，节点 + 连接线） -->
+                          <ng-template #agentPipelineTpl>
+                            <div class="task-card__pipe-pop">
+                              <ng-container
+                                *ngFor="let agent of session.lastActivity?.agents; trackBy: trackByAgentOrder">
+                                <div class="task-card__pipe-node" [ngClass]="'task-card__pipe-node--' + agent.status">
+                                  <span class="task-card__pipe-dot">
+                                    <span class="task-card__pipe-dot-inner">
+                                      <img *ngIf="agent.status === 'completed'" src="assets/completed.png"
+                                        class="task-card__pipe-status-icon" alt="completed" />
+                                      <i nz-icon nzType="loading-3-quarters" nzSpin
+                                        *ngIf="agent.status === 'running'"></i>
+                                      <i nz-icon nzType="close" *ngIf="agent.status === 'failed'"></i>
+                                      <i nz-icon nzType="exclamation-circle" *ngIf="agent.status === 'review'"></i>
+                                    </span>
+                                  </span>
+                                  <span class="task-card__pipe-label">{{ agent.name }}</span>
+                                </div>
+                              </ng-container>
+                            </div>
+                          </ng-template>
+                        </div>
+
+                        <!-- 卡片内容区（根据状态不同展示） -->
+                        <!-- 运行中 / 超时关闭：灰底分区（多 Agent 滚动 + 执行计时） -->
+                        <div class="task-card__body task-card__body--running"
+                          [class.task-card__body--timeout]="session.status === 'timeout'"
+                          *ngIf="session.status === 'running' || session.status === 'timeout'">
+                          <div class="task-card__running-agent" *ngFor="let ra of getVisibleRunningAgents(session)">
+                            <div class="task-card__running-agent-name">
+                              <i nz-icon nzType="robot" nzTheme="outline" class="task-card__running-agent-icon"></i>
+                              {{ ra.name }}
+                            </div>
+                            <div class="task-card__running-agent-scroll">
+                              <span class="task-card__running-agent-msg task-card__running-agent-msg--a">{{ ra.message
+                                }}</span>
+                              <span class="task-card__running-agent-msg task-card__running-agent-msg--b">{{ ra.message
+                                }}</span>
+                            </div>
+                          </div>
+                          <div class="task-card__running-agent-more" *ngIf="getRemainingAgentCount(session) > 0"
+                            nz-tooltip [nzTooltipTitle]="remainingTpl" nzTooltipPlacement="bottom">
+                            <i nz-icon nzType="plus" nzTheme="outline"></i>
+                            {{ getRemainingAgentCount(session) }}个Agent工作中...
+                            <ng-template #remainingTpl>
+                              <div class="task-card__remaining-tooltip">
+                                <div class="task-card__remaining-tooltip-item"
+                                  *ngFor="let ra of (session.lastActivity?.runningAgents || []).slice(2)">
+                                  <span class="task-card__remaining-tooltip-name">{{ ra.name }}</span>
+                                  <span class="task-card__remaining-tooltip-msg">{{ ra.message }}</span>
+                                </div>
+                              </div>
+                            </ng-template>
+                          </div>
+                          <!-- 执行计时（绿环 dot + 时长）：超时关闭不展示 -->
+                          <div class="task-card__live-timer" *ngIf="session.status === 'running'">
+                            <span class="task-card__live-dot" aria-hidden="true"></span>
+                            执行中 · {{ formatElapsed(session.createdAt, nowTick) }}
+                          </div>
+                          <!-- 超时关闭：继续 / 终止流程 -->
+                          <div class="task-card__timeout-actions" *ngIf="session.status === 'timeout'">
+                            <button
+                              type="button"
+                              class="task-card__timeout-btn task-card__timeout-btn--resume"
+                              [disabled]="timeoutActionLoading[session.sessionId]"
+                              (click)="onTimeoutAction(session, 'resume', $event)">
+                              继续流程
+                            </button>
+                            <button
+                              type="button"
+                              class="task-card__timeout-btn task-card__timeout-btn--terminate"
+                              [disabled]="timeoutActionLoading[session.sessionId]"
+                              (click)="onTimeoutAction(session, 'terminate', $event)">
+                              终止流程
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- 待干预：HITL 交互面板（填空 / 选择） -->
+                        <div class="task-card__body task-card__body--review" *ngIf="session.status === 'review'">
+                          <app-task-hitl-panel *ngIf="hasHitlSchema(session); else reviewPlaceholderTpl"
+                            [session]="session"
+                            (imGroupResolved)="onHitlImGroupResolved($event)"></app-task-hitl-panel>
+                          <ng-template #reviewPlaceholderTpl>
+                            <div class="task-card__review-placeholder">
+                              <span class="task-card__review-hint">待人工处理</span>
+                            </div>
+                          </ng-template>
+                        </div>
+
+                        <!-- Agent 流水线：改由头部「已调用 N 个 Agent」悬浮卡展示，inline 版本先注释保留 -->
+                        <!-- <div class="task-card__pipeline"
+                  *ngIf="session.lastActivity?.agents?.length && session.status !== 'running'"
+                  (click)="$event.stopPropagation()" (wheel)="onPipelineWheel($event)">
+                  <span class="agent-node" *ngFor="let agent of session.lastActivity.agents; trackBy: trackByAgentOrder"
+                    [ngClass]="getAgentStatusClass(agent.status)">
+                    <i class="agent-node__icon" nz-icon
+                      [nzType]="agent.status === 'completed' ? 'check-circle' : agent.status === 'running' ? 'play-circle' : agent.status === 'failed' ? 'close-circle' : agent.status === 'review' ? 'exclamation-circle' : 'clock-circle'"
+                      nzTheme="fill"></i>
+                    <span class="agent-node__name">{{ agent.name }}
+                    </span>
+                  </span>
+                </div> -->
+                      </div>
+                    </ng-container>
+                  </div>
+
+                  <!-- 分组空态 -->
+                  <app-agno-empty-state
+                    *ngIf="group.sessions.length === 0 && !(canViewKbReviewCards && group.key === 'review' && kbReviewCards.length > 0) && !group.pagination.loading"
+                    [text]="'暂无' + group.label + '的任务'" size="medium"></app-agno-empty-state>
+
+                  <!-- 分组内分页器 -->
+                  <div class="task-dashboard__group-pagination"
+                    *ngIf="group.pagination.total > group.pagination.pageSize">
+                    <nz-pagination [nzPageIndex]="group.pagination.pageIndex" [nzPageSize]="group.pagination.pageSize"
+                      [nzTotal]="group.pagination.total" (nzPageIndexChange)="onGroupPageIndexChange(group.key, $event)"
+                      nzSimple></nz-pagination>
+                  </div>
+                </nz-spin>
+              </section>
+            </ng-template>
+          </div>
+          <app-agno-empty-state *ngIf="viewMode === 'process' && !loading && visibleGroups.length === 0" text="暂无任务数据"
+            size="large"></app-agno-empty-state>
+
+          <!-- 看板视图内容 -->
+          <div class="kanban-view" *ngIf="viewMode === 'kanban' && !loading">
+            <!-- 顶部两张统计卡 -->
+            <div class="kanban-view__stats">
+              <!-- 待人工介入数量 -->
+              <div class="kanban-stat-card">
+                <div class="kanban-stat-card__head">
+                  <span class="kanban-stat-card__title">待人工介入数量</span>
+                  <span class="kanban-stat-card__badge kanban-stat-card__badge--review">
+                    <img src="assets/homepage/hourglass.png" alt="" aria-hidden="true"
+                      style="width: 14px; height: 14px; vertical-align: -2px;" />
+                    {{ stats.review }} 个待确认
+                  </span>
+                </div>
+                <div class="kanban-stat-card__inner">
+                  <div class="kanban-stat-card__list">
+                    <div class="kanban-stat-card__row"
+                      *ngFor="let person of kanbanPersonStatsByReview; trackBy: trackByPersonStat" nz-tooltip
+                      [nzTooltipTitle]="reviewRowTipTpl" [nzTooltipTitleContext]="{ $implicit: person }"
+                      nzTooltipPlacement="top">
+                      <span class="kanban-avatar">{{ getPersonInitial(person.person) }}</span>
+                      <span class="kanban-stat-card__name" [title]="person.person">{{ person.person }}</span>
+                      <span class="kanban-bar kanban-bar--review" #reviewBarMeasure>
+                        <span class="kanban-bar__track"></span>
+                        <span class="kanban-bar__fill kanban-bar__fill--review"
+                          [style.width.%]="getReviewBarPercent(person)">
+                          <span class="kanban-bar__count"
+                              *ngIf="shouldShowReviewCount(getReviewBarPercent(person), person.review)">{{ person.review }}</span>
+                        </span>
+                        <span class="kanban-bar__fill kanban-bar__fill--timeout"
+                          [style.left.%]="getReviewBarPercent(person)"
+                          [style.width.%]="getReviewCardTimeoutPercent(person)">
+                          <span class="kanban-bar__count"
+                              *ngIf="shouldShowReviewCount(getReviewCardTimeoutPercent(person), person.timeout)">{{ person.timeout }}</span>
+                        </span>
+                      </span>
+                    </div>
+                    <app-agno-empty-state *ngIf="kanbanPersonStats.length === 0" text="暂无人员统计数据" plain
+                      size="medium"></app-agno-empty-state>
+                  </div>
+                </div>
+                <div class="kanban-stat-card__legend">
+                  <span class="kanban-stat-card__legend-item">
+                    <span class="kanban-stat-card__legend-dot kanban-stat-card__legend-dot--review"></span>
+                    待确认
+                  </span>
+                  <span class="kanban-stat-card__legend-item">
+                    <span class="kanban-stat-card__legend-dot kanban-stat-card__legend-dot--timeout"></span>
+                    超时关闭
+                  </span>
+                </div>
+              </div>
+
+              <!-- 任务完成率 -->
+              <div class="kanban-stat-card">
+                <div class="kanban-stat-card__head">
+                  <span class="kanban-stat-card__title">任务完成率</span>
+                </div>
+                <div class="kanban-stat-card__inner">
+                  <div class="kanban-stat-card__list">
+                    <div class="kanban-stat-card__row kanban-stat-card__row--rate"
+                      *ngFor="let person of kanbanPersonStatsByTotal; trackBy: trackByPersonStat" nz-tooltip
+                      [nzTooltipTitle]="rateRowTipTpl" [nzTooltipTitleContext]="{ $implicit: person }"
+                      nzTooltipPlacement="top">
+                      <span class="kanban-avatar">{{ getPersonInitial(person.person) }}</span>
+                      <span class="kanban-stat-card__name" [title]="person.person">{{ person.person }}</span>
+                      <span class="kanban-bar kanban-bar--rate" #rateBarMeasure>
+                        <span class="kanban-bar__track kanban-bar__track--rate"></span>
+                        <span class="kanban-bar__fill kanban-bar__fill--completed"
+                          [style.width.%]="getCompletedBarPercent(person)">
+                          <span class="kanban-bar__count"
+                              *ngIf="shouldShowRateCount(getCompletedBarPercent(person), person.completed)">{{
+                            person.completed }}</span>
+                        </span>
+                        <span class="kanban-bar__fill kanban-bar__fill--incomplete"
+                          [style.left.%]="getCompletedBarPercent(person)"
+                          [style.width.%]="getIncompleteBarPercent(person)">
+                          <span class="kanban-bar__count"
+                              *ngIf="shouldShowRateCount(getIncompleteBarPercent(person), person.incomplete)">{{
+                            person.incomplete }}</span>
+                        </span>
+                        <span class="kanban-bar__fill kanban-bar__fill--timeout"
+                          [style.left.%]="getRateCardTimeoutLeftPercent(person)"
+                          [style.width.%]="getRateCardTimeoutPercent(person)">
+                          <span class="kanban-bar__count"
+                              *ngIf="shouldShowRateCount(getRateCardTimeoutPercent(person), person.timeout)">{{
+                            person.timeout }}</span>
+                        </span>
+                      </span>
+                      <span class="kanban-stat-card__rate">
+                        <span class="kanban-stat-card__rate-label">完成率：</span>
+                        <span class="kanban-stat-card__rate-value">{{ formatCompletionRate(person.completionRate)
+                          }}</span>
+                      </span>
+                    </div>
+                    <app-agno-empty-state *ngIf="kanbanPersonStats.length === 0" text="暂无人员统计数据" plain
+                      size="medium"></app-agno-empty-state>
+                  </div>
+                </div>
+                <div class="kanban-stat-card__legend">
+                  <span class="kanban-stat-card__legend-item">
+                    <span class="kanban-stat-card__legend-dot kanban-stat-card__legend-dot--completed"></span>
+                    已完成单
+                  </span>
+                  <span class="kanban-stat-card__legend-item">
+                    <span class="kanban-stat-card__legend-dot kanban-stat-card__legend-dot--incomplete"></span>
+                    未完成（进行中 + 待人工确认）
+                  </span>
+                  <span class="kanban-stat-card__legend-item">
+                    <span class="kanban-stat-card__legend-dot kanban-stat-card__legend-dot--timeout"></span>
+                    超时关闭
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 行悬浮提示模板：待人工介入数量 -->
+            <ng-template #reviewRowTipTpl let-person>
+              <div class="kanban-stat-card__tip">
+                <div class="kanban-stat-card__tip-name">{{ person.person }}</div>
+                <div class="kanban-stat-card__tip-row">
+                  <span class="kanban-stat-card__tip-label">待人工确认</span>
+                  <span class="kanban-stat-card__tip-value kanban-stat-card__tip-value--review">
+                    {{ person.review || 0 }} 个
+                  </span>
+                </div>
+                <div class="kanban-stat-card__tip-row">
+                  <span class="kanban-stat-card__tip-label">超时关闭</span>
+                  <span class="kanban-stat-card__tip-value kanban-stat-card__tip-value--timeout">
+                    {{ person.timeout || 0 }} 个
+                  </span>
+                </div>
+              </div>
+            </ng-template>
+
+            <!-- 行悬浮提示模板：任务完成率 -->
+            <ng-template #rateRowTipTpl let-person>
+              <div class="kanban-stat-card__tip">
+                <div class="kanban-stat-card__tip-name">{{ person.person }}</div>
+                <div class="kanban-stat-card__tip-row">
+                  <span class="kanban-stat-card__tip-label">已完成</span>
+                  <span class="kanban-stat-card__tip-value kanban-stat-card__tip-value--completed">
+                    {{ person.completed || 0 }} 个
+                  </span>
+                </div>
+                <div class="kanban-stat-card__tip-row">
+                  <span class="kanban-stat-card__tip-label">未完成（进行中 + 待人工确认）</span>
+                  <span class="kanban-stat-card__tip-value kanban-stat-card__tip-value--incomplete">
+                    {{ person.incomplete || 0 }} 个
+                  </span>
+                </div>
+                <div class="kanban-stat-card__tip-row">
+                  <span class="kanban-stat-card__tip-label">超时关闭</span>
+                  <span class="kanban-stat-card__tip-value kanban-stat-card__tip-value--timeout">
+                    {{ person.timeout || 0 }} 个
+                  </span>
+                </div>
+                <div class="kanban-stat-card__tip-row">
+                  <span class="kanban-stat-card__tip-label">完成率</span>
+                  <span class="kanban-stat-card__tip-value kanban-stat-card__tip-value--rate">
+                    {{ formatCompletionRate(person.completionRate) }}
+                  </span>
+                </div>
+              </div>
+            </ng-template>
+
+            <!-- 看板 / 列表 子视图切换 -->
+            <div class="kanban-view__sub-toggle" role="tablist" aria-label="看板视图切换">
+              <span class="kanban-view__sub-toggle-slider"
+                [class.kanban-view__sub-toggle-slider--right]="kanbanSubView === 'list'"></span>
+              <button type="button" class="kanban-view__sub-toggle-btn" role="tab"
+                [class.kanban-view__sub-toggle-btn--active]="kanbanSubView === 'board'"
+                [attr.aria-selected]="kanbanSubView === 'board'" (click)="switchKanbanSubView('board')">看板</button>
+              <button type="button" class="kanban-view__sub-toggle-btn" role="tab"
+                [class.kanban-view__sub-toggle-btn--active]="kanbanSubView === 'list'"
+                [attr.aria-selected]="kanbanSubView === 'list'" (click)="switchKanbanSubView('list')">列表</button>
+            </div>
+
+            <!-- 三列看板 -->
+            <div class="kanban-view__columns" *ngIf="kanbanSubView === 'board'">
+              <section class="kanban-column" *ngFor="let col of kanbanColumns; trackBy: trackByKanbanColumnKey"
+                [style.--kanban-card-accent]="col.color">
+                <!-- 列头 -->
+                <div class="kanban-column__head">
+                  <span class="kanban-column__dot" [style.background]="col.color + '4D'">
+                    <span class="kanban-column__dot-inner" [style.background]="col.color"></span>
+                  </span>
+                  <span class="kanban-column__title">{{ col.label }}</span>
+                  <span class="kanban-column__count" [style.color]="col.color" [style.borderColor]="col.color">{{
+                    col.group.pagination.total }}</span>
+                </div>
+                <!-- 卡片列表（可滚动，触底加载更多） -->
+                <nz-spin [nzSpinning]="col.group.pagination.loading" nzSize="small">
+                  <div class="kanban-column__list" *ngIf="col.group.sessions.length > 0"
+                    (scroll)="onKanbanListScroll(col.key, $event)">
+                    <ng-container *ngFor="let session of col.group.sessions; trackBy: trackBySessionId">
+                      <!-- 默认看板卡片 -->
+                      <div class="kanban-card" (mousedown)="onCardMouseDown($event)"
+                        (click)="onCardClick(session, $event)">
+                        <div class="kanban-card__top">
+                          <div class="kanban-card__title" [title]="session.title || session.firstMessage">
+                            <img *ngIf="isPrivateSession(session)" class="kanban-card__scope-lock"
+                              src="assets/icon/lock.svg" alt="" title="个人会话" aria-label="个人会话" />
+                            <span class="kanban-card__title-text">{{ session.title || session.firstMessage }}</span>
+                          </div>
+                          <span class="kanban-card__status" [ngClass]="'kanban-card__status--' + session.status"
+                            [style.color]="col.color" [style.background]="col.color + '1A'">
+                            {{ KANBAN_STATUS_LABEL[session.status] }}
+                          </span>
+                        </div>
+                        <div class="kanban-card__id">
+                          <span class="kanban-card__id-text" [title]="session.sessionId">{{ session.sessionId }}</span>
+                          <button type="button" class="kanban-card__id-copy" (click)="copySessionId(session, $event)"
+                            nz-tooltip nzTooltipTitle="复制 Session ID" aria-label="复制 Session ID">
+                            <i nz-icon nzType="copy" nzTheme="outline"></i>
+                          </button>
+                        </div>
+                        <div class="kanban-card__footer">
+                          <span class="kanban-card__user">
+                            <span class="kanban-avatar kanban-avatar--sm">{{ getPersonInitial(session.userDisplayName)
+                              }}</span>
+                            <span class="kanban-card__username">{{ session.userDisplayName }}</span>
+                          </span>
+                          <!-- 已调用 Agent 数 + 创建Im群（右侧分组） -->
+                          <div class="kanban-card__footer-aside">
+                            <button *ngIf="session.redmineUrl" type="button" class="kanban-card__redmine-btn"
+                              (click)="openRedmine(session, $event)" nz-tooltip nzTooltipTitle="跳转Redmine"
+                              aria-label="跳转Redmine">
+                              <img src="assets/icon/redmine.svg" alt="" aria-hidden="true" />
+                            </button>
+                            <span class="kanban-card__agent" *ngIf="getCalledAgentCount(session) > 0" nz-popover
+                              [nzPopoverContent]="kanbanAgentPipelineTpl" nzPopoverTrigger="hover"
+                              nzPopoverPlacement="bottom" nzPopoverOverlayClassName="task-card__pipe-overlay"
+                              (click)="$event.stopPropagation()">
+                              <span class="kanban-card__agent-icon"><i nz-icon nzType="check"></i></span>
+                              {{ getCalledAgentCount(session) }}
+                            </span>
+                            <!-- Im群：已有群→进入，无群→创建 -->
+                            <ng-container *ngIf="canOpenIm">
+                            <ng-container *ngIf="session.imGroup; else createImKanban">
+                              <button type="button" class="kanban-card__im-btn" [title]="imName"
+                                (click)="openExistingImGroup(session, $event)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                  stroke-linejoin="round">
+                                  <path
+                                    d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z">
+                                  </path>
+                                </svg>
+                                <span>{{ imName }}</span>
+                              </button>
+                            </ng-container>
+                            <ng-template #createImKanban>
+                              <button type="button" class="kanban-card__im-btn" [title]="'创建' + imName + '群'"
+                                (click)="openImGroup(session, $event)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                  stroke-linejoin="round">
+                                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                  <circle cx="9" cy="7" r="4"></circle>
+                                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                                <span>创建{{ imName }}群</span>
+                              </button>
+                            </ng-template>
+                            </ng-container>
+                          </div>
+                        </div>
+                        <!-- 超时关闭：继续 / 终止流程 -->
+                        <div class="kanban-card__timeout-actions" *ngIf="session.status === 'timeout'">
+                          <button
+                            type="button"
+                            class="task-card__timeout-btn task-card__timeout-btn--resume"
+                            [disabled]="timeoutActionLoading[session.sessionId]"
+                            (click)="onTimeoutAction(session, 'resume', $event)">
+                            继续流程
+                          </button>
+                          <button
+                            type="button"
+                            class="task-card__timeout-btn task-card__timeout-btn--terminate"
+                            [disabled]="timeoutActionLoading[session.sessionId]"
+                            (click)="onTimeoutAction(session, 'terminate', $event)">
+                            终止流程
+                          </button>
+                        </div>
+                        <!-- Agent 流水线悬浮卡（复用处理视图样式 task-card__pipe-overlay） -->
+                        <ng-template #kanbanAgentPipelineTpl>
+                          <div class="task-card__pipe-pop">
+                            <ng-container
+                              *ngFor="let agent of session.lastActivity?.agents; trackBy: trackByAgentOrder">
+                              <div class="task-card__pipe-node" [ngClass]="'task-card__pipe-node--' + agent.status">
+                                <span class="task-card__pipe-dot">
+                                  <span class="task-card__pipe-dot-inner">
+                                    <img *ngIf="agent.status === 'completed'" src="assets/completed.png"
+                                      class="task-card__pipe-status-icon" alt="completed" />
+                                    <i nz-icon nzType="loading-3-quarters" nzSpin
+                                      *ngIf="agent.status === 'running'"></i>
+                                    <i nz-icon nzType="close" *ngIf="agent.status === 'failed'"></i>
+                                    <i nz-icon nzType="exclamation-circle" *ngIf="agent.status === 'review'"></i>
+                                  </span>
+                                </span>
+                                <span class="task-card__pipe-label">{{ agent.name }}</span>
+                              </div>
+                            </ng-container>
+                          </div>
+                        </ng-template>
+                      </div>
+                    </ng-container>
+                    <!-- 加载更多指示器 -->
+                    <div class="kanban-column__load-more"
+                      *ngIf="hasMoreKanban(col.key) || col.group.pagination.loadingMore">
+                      <i nz-icon nzType="loading" *ngIf="col.group.pagination.loadingMore"></i>
+                      <span *ngIf="col.group.pagination.loadingMore">加载中...</span>
+                      <span *ngIf="!col.group.pagination.loadingMore">向下滚动加载更多</span>
+                    </div>
+                    <div class="kanban-column__no-more"
+                      *ngIf="!hasMoreKanban(col.key) && col.group.sessions.length > 0">
+                      没有更多了
+                    </div>
+                  </div>
+                  <!-- 列空态 -->
+                  <app-agno-empty-state *ngIf="col.group.sessions.length === 0 && !col.group.pagination.loading"
+                    [text]="'暂无' + col.label + '任务'" plain size="medium"></app-agno-empty-state>
+                </nz-spin>
+              </section>
+            </div>
+
+            <!-- 列表视图（nz-table 表格，后端分页） -->
+            <div class="kanban-view__list-table-wrap" *ngIf="kanbanSubView === 'list'">
+              <nz-table #kanbanListTableRef class="kanban-list-table" [nzData]="kanbanListSessions"
+                [nzFrontPagination]="false" [nzShowPagination]="true" [nzLoading]="listPagination.loading"
+                [nzTotal]="listPagination.total" [nzPageIndex]="listPagination.pageIndex"
+                [nzPageSize]="listPagination.pageSize" [nzShowSizeChanger]="true" [nzPageSizeOptions]="[10, 20, 50]"
+                (nzPageIndexChange)="onListPageIndexChange($event)" (nzPageSizeChange)="onListPageSizeChange($event)"
+                [nzNoResult]="kanbanListEmptyTpl" [nzScroll]="{ x: '1100px' }" nzSize="middle">
+                <thead>
+                  <tr>
+                    <th nzWidth="220px">标题</th>
+                    <th nzWidth="140px">session</th>
+                    <th nzWidth="120px">发起人</th>
+                    <th nzWidth="140px">跟进 QA</th>
+                    <th nzWidth="100px">触发方式</th>
+                    <th nzWidth="110px">已调用Agent</th>
+                    <th nzWidth="110px">状态</th>
+                    <th nzWidth="120px">最后活动</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="kanban-list-table__row"
+                    *ngFor="let session of kanbanListTableRef.data; trackBy: trackBySessionId">
+                    <td class="kanban-list-table__title kanban-list-table__link"
+                      [title]="session.title || session.firstMessage" (click)="onCardClick(session, $event)">
+                      <img *ngIf="isPrivateSession(session)" class="kanban-list-table__scope-lock"
+                        src="assets/icon/lock.svg" alt="" title="个人会话" aria-label="个人会话" />
+                      <span>{{ session.title || session.firstMessage }}</span>
+                    </td>
+                    <td class="kanban-list-table__id">
+                      <span class="kanban-list-table__id-text" [title]="session.sessionId">{{ session.sessionId
+                        }}</span>
+                      <button class="kanban-list-table__copy-btn" (click)="copySessionId(session, $event)" nz-tooltip
+                        nzTooltipTitle="复制 session ID" aria-label="复制 session ID">
+                        <i nz-icon nzType="copy" nzTheme="outline"></i>
+                      </button>
+                    </td>
+                    <td class="kanban-list-table__user">
+                      <div class="kanban-list-table__cell-flex">
+                        <span class="kanban-avatar kanban-avatar--sm">{{ getPersonInitial(session.userDisplayName)
+                          }}</span>
+                        <span class="kanban-list-table__username">{{ session.userDisplayName }}</span>
+                      </div>
+                    </td>
+                    <td class="kanban-list-table__qa" [title]="formatRelatedPersonText(session)">
+                      {{ formatRelatedPersonText(session) }}
+                    </td>
+                    <td class="kanban-list-table__trigger">{{ TRIGGER_WAY_LABEL[session.trigger] || session.trigger ||
+                      '—' }}</td>
+                    <td class="kanban-list-table__agent">
+                      <span class="kanban-list-table__agent-badge"
+                        *ngIf="getCalledAgentCount(session) > 0; else noAgent" nz-popover
+                        [nzPopoverContent]="listAgentPipelineTpl" nzPopoverTrigger="hover" nzPopoverPlacement="bottom"
+                        nzPopoverOverlayClassName="task-card__pipe-overlay" (click)="$event.stopPropagation()">
+                        <span class="kanban-list-table__agent-badge-icon"><i nz-icon nzType="check"></i></span>
+                        {{ getCalledAgentCount(session) }}
+                      </span>
+                      <ng-template #noAgent>—</ng-template>
+                      <!-- Agent 流水线悬浮卡（复用处理视图样式 task-card__pipe-overlay） -->
+                      <ng-template #listAgentPipelineTpl>
+                        <div class="task-card__pipe-pop">
+                          <ng-container *ngFor="let agent of session.lastActivity?.agents; trackBy: trackByAgentOrder">
+                            <div class="task-card__pipe-node" [ngClass]="'task-card__pipe-node--' + agent.status">
+                              <span class="task-card__pipe-dot">
+                                <span class="task-card__pipe-dot-inner">
+                                  <img *ngIf="agent.status === 'completed'" src="assets/completed.png"
+                                    class="task-card__pipe-status-icon" alt="completed" />
+                                  <i nz-icon nzType="loading-3-quarters" nzSpin *ngIf="agent.status === 'running'"></i>
+                                  <i nz-icon nzType="close" *ngIf="agent.status === 'failed'"></i>
+                                  <i nz-icon nzType="exclamation-circle" *ngIf="agent.status === 'review'"></i>
+                                </span>
+                              </span>
+                              <span class="task-card__pipe-label">{{ agent.name }}</span>
+                            </div>
+                          </ng-container>
+                        </div>
+                      </ng-template>
+                    </td>
+                    <td class="kanban-list-table__status-cell">
+                      <span class="kanban-list-table__status"
+                        [ngClass]="'kanban-list-table__status--' + session.status">
+                        <span class="kanban-list-table__status-dot" aria-hidden="true"></span>{{
+                        KANBAN_STATUS_LABEL[session.status] }}
+                      </span>
+                    </td>
+                    <td class="kanban-list-table__time">{{ formatRelativeTime(session.updatedAt) }}</td>
+                  </tr>
+                </tbody>
+              </nz-table>
+
+              <!-- 空态 -->
+              <ng-template #kanbanListEmptyTpl>
+                <app-agno-empty-state text="暂无任务" plain size="medium"></app-agno-empty-state>
+              </ng-template>
+            </div>
+          </div>
+        </nz-spin>
+      </div>
+
+    </div><!-- /.task-dashboard__body-inner -->
+  </div><!-- /.task-dashboard__body -->
+</div>
+
+<!-- 更多筛选浮层内容 -->
+<ng-template #moreFilterTpl>
+  <div class="task-dashboard__more-panel">
+    <!-- 发起方式 -->
+    <div class="task-dashboard__more-field">
+      <span class="task-dashboard__more-label">发起方式</span>
+      <nz-select class="task-dashboard__more-control" [(ngModel)]="pendingTrigger" nzPlaceHolder="全部发起方式">
+        <nz-option *ngFor="let opt of triggerOptions" [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+      </nz-select>
+    </div>
+
+    <!-- 所属管线（Pipeline） -->
+    <div class="task-dashboard__more-field">
+      <span class="task-dashboard__more-label">所属管线（Pipeline）</span>
+      <nz-select class="task-dashboard__more-control" [(ngModel)]="pendingTriggerSource" nzPlaceHolder="全部发起方式">
+        <nz-option *ngFor="let opt of triggerSourceOptions" [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+      </nz-select>
+    </div>
+
+    <!-- 执行 Agent -->
+    <div class="task-dashboard__more-field">
+      <span class="task-dashboard__more-label">执行 Agent</span>
+      <nz-select class="task-dashboard__more-control" [(ngModel)]="pendingAgent" nzAllowClear nzShowSearch
+        nzPlaceHolder="全部 Agent">
+        <nz-option *ngFor="let agent of agentOptions" [nzLabel]="agent.displayName" [nzValue]="agent.name"></nz-option>
+      </nz-select>
+    </div>
+
+    <!-- 操作 -->
+    <div class="task-dashboard__more-footer">
+      <button type="button" class="task-dashboard__more-cancel" (click)="cancelMoreFilters()">取消</button>
+      <button type="button" class="task-dashboard__more-apply" (click)="applyMoreFilters()">应用</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 删除确认弹框模板 -->
+<ng-template #deleteConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="delete" nzTheme="outline"></span>
+      </span>
+      {{ deleteConfirmTitle }}
+    </h3>
+    <p class="agno-confirm-modal__text">{{ deleteConfirmContent }}</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="ref.close('confirm')">
+        {{ deleteConfirmOkText }}
+      </button>
+    </div>
+  </div>
+</ng-template>

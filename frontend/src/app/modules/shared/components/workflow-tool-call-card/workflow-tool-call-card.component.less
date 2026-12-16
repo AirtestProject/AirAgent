@@ -1,0 +1,276 @@
+.workflow-tool-call-card-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workflow-tool-call-card-host {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.workflow-tool-call-card {
+  border: 1px solid var(--agent-border, #e5e7eb);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.workflow-tool-call-card__header {
+  width: 100%;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--agent-text-secondary, #1f2937);
+}
+
+.workflow-tool-call-card__header--expandable {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--agent-surface-subtle, #f8fafc);
+  }
+}
+
+.workflow-tool-call-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workflow-tool-call-card__icon {
+  display: inline-flex;
+  color: #7a7a7a;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.workflow-tool-call-card__header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.workflow-tool-call-card__status {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.workflow-tool-call-card__status--running {
+  color: #1d4ed8;
+}
+
+.workflow-tool-call-card__copy--header {
+  flex-shrink: 0;
+}
+
+.workflow-tool-call-card__body {
+  border-top: 1px solid var(--agent-border, #e5e7eb);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workflow-tool-call-card__field {
+  background: #fff;
+  border: 1px solid #e9edf3;
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.workflow-tool-call-card__field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #555;
+  margin-bottom: 4px;
+}
+
+.workflow-tool-call-card__copy {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+  line-height: 0;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #666;
+  cursor: pointer;
+
+  &:hover {
+    background: #f7f9fc;
+    color: #4b5563;
+    border-color: #cfd6df;
+  }
+}
+
+.workflow-tool-call-card__copy--copied {
+  color: #16a34a;
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.workflow-tool-call-card__field-value {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #333;
+  max-height: calc(1.5em * 8);
+  overflow-y: auto;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+}
+
+.workflow-tool-call-card__images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.workflow-tool-call-card__thumb-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workflow-tool-call-card__thumb {
+  max-width: 80px;
+  max-height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #eef2f7;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  &--loading {
+    width: 80px;
+    height: 80px;
+    background: #f5f7fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  &--error {
+    width: 80px;
+    height: 80px;
+    background: #fef2f2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    color: #ef4444;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+}
+
+.workflow-tool-call-card__thumb-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: workflow-tool-call-card-thumb-spin 0.8s linear infinite;
+}
+
+@keyframes workflow-tool-call-card-thumb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.workflow-tool-call-card__image-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+}
+
+.workflow-tool-call-card__image-overlay-img {
+  max-width: 85vw;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+  cursor: default;
+}
+
+.workflow-tool-call-card__image-overlay-close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+}
+
+.workflow-main-agent-tool-calls__body {
+  .workflow-tool-call-card-list {
+    margin-top: 0;
+  }
+
+  .workflow-tool-call-card {
+    background: var(--agent-surface1, #fff);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      border-color: rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    }
+  }
+}

@@ -1,0 +1,12 @@
+<div class="resource-preview-file-viewer">
+  <div *ngIf="loading" class="resource-preview-file-viewer__loading">{{ loadingText }}</div>
+  <div *ngIf="!loading && error" class="resource-preview-file-viewer__error">
+    <p>{{ error }}</p>
+    <a *ngIf="url" [href]="url" target="_blank" rel="noopener noreferrer">下载文件</a>
+  </div>
+  <div
+    #host
+    class="resource-preview-file-viewer__host"
+    [class.resource-preview-file-viewer__host--hidden]="loading || !!error"
+  ></div>
+</div>

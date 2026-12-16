@@ -1,0 +1,6 @@
+<!-- <app-user-center></app-user-center> -->
+<router-outlet></router-outlet>
+<!-- /embed、/login 不渲染全局浮层，保证页面纯净 -->
+<app-im-float-ball *ngIf="!isChromeHiddenRoute && hasImFloatBall && showImFloatBall"></app-im-float-ball>
+<app-floating-ball *ngIf="!isChromeHiddenRoute"></app-floating-ball>
+<app-live-stream-panel *ngIf="!isChromeHiddenRoute"></app-live-stream-panel>

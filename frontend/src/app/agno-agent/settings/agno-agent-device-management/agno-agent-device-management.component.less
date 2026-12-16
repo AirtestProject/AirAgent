@@ -1,0 +1,406 @@
+/* 设备管理组件样式 */
+@stat-gradient: linear-gradient(90deg, #d5efff 0%, #efe8ff 100%);
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.device-mgmt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+  padding: 0 20px;
+}
+
+/* 子 tab */
+.device-mgmt__subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.device-mgmt__subtab {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #64748b;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+
+  &:hover {
+    border-color: rgba(55, 53, 47, 0.3);
+    color: #334155;
+  }
+}
+
+.device-mgmt__subtab--active {
+  border-color: #1a1917;
+  background: #1a1917;
+  color: #fff;
+
+  &:hover {
+    border-color: #34322d;
+    background: #34322d;
+    color: #fff;
+  }
+}
+
+.device-mgmt__refresh-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #64748b;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #1a1917;
+    color: #1a1917;
+  }
+
+  &:disabled {
+    color: rgba(0, 0, 0, 0.25);
+    cursor: not-allowed;
+  }
+
+  [nz-icon] {
+    font-size: 14px;
+  }
+}
+
+/* 统计卡片 */
+.device-mgmt__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.device-mgmt__stat-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 74px;
+  background: @stat-gradient;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.device-mgmt__stat-value {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #000;
+}
+
+.device-mgmt__stat-value--idle {
+  color: #52b33f;
+}
+
+.device-mgmt__stat-value--occupied {
+  color: #425af9;
+}
+
+.device-mgmt__stat-value--fault {
+  color: #f94242;
+}
+
+.device-mgmt__stat-label {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.65);
+  text-align: center;
+}
+
+.device-mgmt__stat-icon {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  width: 45px;
+  height: 45px;
+  object-fit: contain;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* 工具栏 */
+.device-mgmt__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.device-mgmt__filter-select {
+  width: 140px;
+}
+
+.device-mgmt__search {
+  flex: 1;
+  min-width: 240px;
+  max-width: 380px;
+  margin-left: auto;
+}
+
+/* 表格 */
+.device-mgmt__table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  border: 1px solid #e9e9e9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+::ng-deep .device-mgmt__nz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > nz-spin {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ant-spin-nested-loading {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ant-spin-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .ant-table {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  nz-table-inner-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ant-table-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    overflow: hidden;
+    border: none !important;
+  }
+
+  .ant-table-body {
+    flex: 1;
+    min-height: 0;
+    max-height: none !important;
+  }
+
+  .ant-table-container::before,
+  .ant-table-container::after {
+    display: none;
+  }
+
+  // 表头
+  .ant-table-thead > tr > th {
+    background: #edf0f9;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.85);
+    border-bottom: none;
+    padding: 0 12px;
+    height: 40px;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  // 单元格
+  .ant-table-tbody > tr > td {
+    font-size: 14px;
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.85);
+    border-bottom: 1px solid #f0f0f0;
+    padding: 6px 12px;
+    height: 48px;
+    box-sizing: border-box;
+    vertical-align: top;
+  }
+
+  // 行 hover
+  .ant-table-tbody > tr:hover > td,
+  .ant-table-tbody > tr.ant-table-row:hover > td {
+    background: #fafbff !important;
+  }
+
+  // 被占用行底色
+  .ant-table-tbody > tr.device-mgmt__row--occupied > td {
+    background: #f9faff;
+  }
+
+  .ant-table-tbody > tr.device-mgmt__row--occupied:hover > td,
+  .ant-table-tbody > tr.device-mgmt__row--occupied.ant-table-row:hover > td {
+    background: #f3f6ff !important;
+  }
+
+  .ant-table-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  // 空态容器
+  .ant-table-placeholder {
+    background: transparent;
+    border-bottom: none;
+  }
+
+  // 分页
+  .ant-pagination {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 8px 4px;
+  }
+
+  // 滚动条
+  .ant-table-body,
+  .ant-table-content {
+    &::-webkit-scrollbar {
+      width: var(--scrollbar-width, 6px);
+      height: var(--scrollbar-width, 6px);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background: var(--scrollbar-thumb, rgba(0, 0, 0, 0.15));
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+}
+
+.device-mgmt__td--status {
+  line-height: 1.4;
+}
+
+.device-mgmt__cell--clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+  line-height: 1.3;
+}
+
+.device-mgmt__status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 43px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  line-height: 1.4;
+}
+
+.device-mgmt__status-pill--idle {
+  color: #52b33f;
+  background: rgba(82, 179, 63, 0.1);
+  border-color: rgba(82, 179, 63, 0.5);
+}
+
+.device-mgmt__status-pill--occupied {
+  color: #759ff7;
+  background: rgba(117, 159, 247, 0.1);
+  border-color: rgba(117, 159, 247, 0.5);
+}
+
+.device-mgmt__status-pill--fault {
+  color: #f94242;
+  background: rgba(249, 66, 66, 0.1);
+  border-color: rgba(249, 66, 66, 0.5);
+}
+
+.device-mgmt__status-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.65);
+  line-height: 1.2;
+}
+
+.device-mgmt__session-icon {
+  color: #425af9;
+  cursor: pointer;
+  font-size: 16px;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    opacity: 0.75;
+  }
+}
+
+.device-mgmt__action-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 14px;
+  color: #006fee;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  &:disabled {
+    color: rgba(0, 0, 0, 0.25);
+    cursor: not-allowed;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 1280px) {
+  .device-mgmt__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

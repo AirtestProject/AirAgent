@@ -1,0 +1,129 @@
+<div class="ctx-queue-panel" *ngIf="showPanel">
+  <!-- ── Panel Header ─────────────────────────────────────── -->
+  <div class="ctx-queue-panel__header">
+    <span class="ctx-queue-panel__header-icon" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <circle cx="2" cy="3.5" r="1" fill="currentColor"/>
+        <line x1="5" y1="3.5" x2="13" y2="3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="2" cy="7" r="1" fill="currentColor"/>
+        <line x1="5" y1="7" x2="13" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="2" cy="10.5" r="1" fill="currentColor"/>
+        <line x1="5" y1="10.5" x2="10" y2="10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="ctx-queue-panel__header-title">Queue</span>
+    <span class="ctx-queue-panel__header-tip">AI 回复期间发送的消息会自动排队，整轮结束后按顺序发出</span>
+    <button type="button" class="ctx-queue-panel__toggle-btn"
+      (click)="togglePanelCollapse()"
+      [attr.aria-label]="isPanelCollapsed ? '展开队列' : '收起队列'">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+        [style.transform]="isPanelCollapsed ? 'rotate(180deg)' : 'none'"
+        style="transition: transform 200ms cubic-bezier(0.16,1,0.3,1)"
+        aria-hidden="true">
+        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <ng-container *ngIf="!isPanelCollapsed">
+    <!-- ── 已采纳折叠组 ───────────────────────────────────── -->
+    <div class="ctx-queue-panel__consumed-header" *ngIf="consumedItems.length > 0"
+      (click)="toggleConsumedGroup()" role="button" tabindex="0"
+      (keydown.enter)="toggleConsumedGroup()" (keydown.space)="toggleConsumedGroup()"
+      [attr.aria-expanded]="isConsumedExpanded" aria-label="已插入的队列项">
+      <span class="ctx-queue-panel__consumed-icon" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M2 6.5L4.5 9L10 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="ctx-queue-panel__consumed-label">已插入 {{ consumedItems.length }} 条</span>
+      <span class="ctx-queue-panel__chevron" [class.ctx-queue-panel__chevron--open]="isConsumedExpanded" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+    </div>
+
+    <!-- ── 已采纳展开内容 ─────────────────────────────────── -->
+    <div class="ctx-queue-panel__consumed-list" *ngIf="isConsumedExpanded && consumedItems.length > 0">
+      <div class="ctx-queue-panel__item ctx-queue-panel__item--consumed"
+        nz-tooltip
+        [nzTooltipTitle]="getItemTooltip(item)"
+        nzTooltipOverlayClassName="ctx-queue-panel__tooltip"
+        nzTooltipPlacement="topLeft"
+        *ngFor="let item of consumedItems; let i = index; trackBy: trackById">
+        <span class="ctx-queue-panel__item-status ctx-queue-panel__item-status--consumed" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 6.5L4.5 9L10 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="ctx-queue-panel__item-text" [title]="item.content">{{ item.content }}</span>
+      </div>
+    </div>
+
+    <!-- ── Pending 列表 ───────────────────────────────────── -->
+    <div class="ctx-queue-panel__scroll" #scrollContainer *ngIf="pendingItems.length > 0">
+      <div class="ctx-queue-panel__item"
+        nz-tooltip
+        [nzTooltipTitle]="getItemTooltip(item)"
+        nzTooltipOverlayClassName="ctx-queue-panel__tooltip"
+        nzTooltipPlacement="topLeft"
+        [class.ctx-queue-panel__item--pending]="editingItemId !== item.id"
+        [class.ctx-queue-panel__item--editing]="editingItemId === item.id"
+        *ngFor="let item of pendingItems; let i = index; trackBy: trackById">
+
+        <span class="ctx-queue-panel__item-status ctx-queue-panel__item-status--pending" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M6 3.5V6L7.5 7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="ctx-queue-panel__item-index">#{{ i + 1 }}</span>
+
+        <!-- 正常态 -->
+        <ng-container *ngIf="editingItemId !== item.id">
+          <span class="ctx-queue-panel__item-text" [title]="item.content">{{ item.content }}</span>
+          <button type="button" class="ctx-queue-panel__edit-btn"
+            (click)="startEdit(item)" aria-label="编辑" title="编辑">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M3.41425e-05 10.8456V13.1256C3.41425e-05 13.1748 0.00973377 13.2236 0.0285793 13.2691C0.0474248 13.3146 0.075047 13.3559 0.109869 13.3908C0.144691 13.4256 0.186031 13.4532 0.231528 13.472C0.277025 13.4909 0.325788 13.5006 0.375034 13.5006H2.65503C2.70422 13.5012 2.753 13.4916 2.79822 13.4722C2.84343 13.4528 2.88408 13.4242 2.91753 13.3881L11.1075 5.20559L8.29503 2.39309L0.112534 10.5756C0.0763341 10.6105 0.0476757 10.6525 0.0283269 10.6989C0.00897804 10.7454 -0.000650856 10.7953 3.41425e-05 10.8456ZM13.2825 3.03059C13.4222 2.89007 13.5006 2.69998 13.5006 2.50184C13.5006 2.30371 13.4222 2.11362 13.2825 1.97309L11.5275 0.218095C11.387 0.0784064 11.1969 0 10.9988 0C10.8006 0 10.6106 0.0784064 10.47 0.218095L9.09754 1.59059L11.91 4.40309L13.2825 3.03059Z" fill="currentColor"/>
+            </svg>
+          </button>
+          <button type="button" class="ctx-queue-panel__remove-btn"
+            (click)="removeItem(item)" aria-label="撤回" title="撤回">
+            <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true">
+              <path d="M0.875 2.625H11.375V14H0.875V2.625ZM2.625 4.375V12.25H9.625V4.375H2.625ZM3.5 6.125H5.25V10.5H3.5V6.125ZM7 6.125H8.75V10.5H7V6.125ZM0 2.625H12.25V4.375H0V2.625ZM3.5 0H8.75V1.75H3.5V0Z" fill="currentColor"/>
+            </svg>
+          </button>
+        </ng-container>
+
+        <!-- 编辑态 -->
+        <ng-container *ngIf="editingItemId === item.id">
+          <textarea
+            class="ctx-queue-panel__item-edit"
+            [value]="editingContent"
+            (input)="onEditInput($event)"
+            (keydown)="onEditKeydown($event, item)"
+            rows="1"
+            maxlength="2000"
+            aria-label="编辑消息内容">
+          </textarea>
+          <!-- 确认按钮（✓） -->
+          <button type="button" class="ctx-queue-panel__confirm-btn"
+            (click)="confirmEdit(item)" aria-label="确认修改" title="确认">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M2 7L5.5 10.5L12 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <!-- 取消按钮（✗） -->
+          <button type="button" class="ctx-queue-panel__cancel-edit-btn"
+            (click)="cancelEdit()" aria-label="取消修改" title="取消">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </ng-container>
+      </div>
+    </div>
+  </ng-container>
+</div>

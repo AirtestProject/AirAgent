@@ -1,0 +1,698 @@
+:host {
+  display: block;
+}
+
+.workflow-hitl {
+  margin: 8px 0 6px;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+// ========== 外部审核等待态 ==========
+.workflow-hitl--external {
+  .workflow-hitl__header-icon {
+    background: #e6f4ff;
+    color: #1677ff;
+  }
+
+  .workflow-hitl__header-title {
+    color: #0958d9;
+  }
+}
+
+.workflow-hitl__external-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #f0f7ff;
+  border: 1px solid #91caff;
+}
+
+.workflow-hitl__external-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1677ff;
+  animation: hitl-external-pulse 1.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.workflow-hitl__external-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #0958d9;
+}
+
+@keyframes hitl-external-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+// ========== 外层容器不再有边框/背景，header 保持 ==========
+
+.workflow-hitl__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.workflow-hitl__header-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.workflow-hitl__redmine-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid #d6e4ff;
+  background: #f0f7ff;
+  color: #1677ff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  img {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    background: #e6f0ff;
+    border-color: #adc6ff;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// ========== 创建Im群按钮 ==========
+.workflow-hitl__im-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #d6e4ff;
+  background: #f0f7ff;
+  color: #1677ff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: #e6f0ff;
+    border-color: #adc6ff;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.workflow-hitl__header-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .workflow-hitl--pending & {
+    background: #fff1e0;
+    color: #fa8c16;
+  }
+
+  .workflow-hitl--submitted & {
+    background: #e6f7ee;
+    color: #52c41a;
+  }
+
+  .workflow-hitl--readonly & {
+    background: #f0f0f0;
+    color: #8c8c8c;
+  }
+}
+
+.workflow-hitl__header-title {
+  font-size: 12px;
+  font-weight: 600;
+
+  .workflow-hitl--pending & {
+    color: #d46b08;
+  }
+
+  .workflow-hitl--submitted & {
+    color: #389e0d;
+  }
+
+  .workflow-hitl--readonly & {
+    color: #8c8c8c;
+  }
+}
+
+// ========== 问题卡片横向排列容器 ==========
+.workflow-hitl__schemas-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// ========== 选择题卡片：固定 1/2 宽度 ==========
+.workflow-hitl__group {
+  flex: 0 0 calc(50% - 5px);
+  max-width: calc(50% - 5px);
+  padding: 12px 14px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+
+  .workflow-hitl--pending & {
+    background: #fffbf5;
+    border: 1px solid #ffd591;
+  }
+
+  .workflow-hitl--submitted & {
+    background: #f6ffed;
+    border: 1px solid #b7eb8f;
+  }
+
+  .workflow-hitl--readonly & {
+    background: #fafafa;
+    border: 1px solid #e8e8e8;
+  }
+}
+
+.workflow-hitl__group-title {
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.workflow-hitl__group-header {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--agent-muted, #999);
+  margin-bottom: 2px;
+}
+
+.workflow-hitl__group-question {
+  font-size: 13px;
+  font-weight: 600;
+  color: #000000d9;
+}
+
+.workflow-hitl__group-hint {
+  color: var(--agent-muted, #999);
+  font-size: 11px;
+  margin-left: 3px;
+}
+
+// ========== 选项列表 ==========
+.workflow-hitl__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.workflow-hitl__option {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  transition: background 0.15s ease;
+
+  .workflow-hitl--pending & {
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(250, 140, 22, 0.04);
+    }
+
+    &:active {
+      transform: scale(0.99);
+    }
+  }
+
+  .workflow-hitl--submitted & {
+    cursor: default;
+    opacity: 0.85;
+  }
+
+  .workflow-hitl--readonly & {
+    cursor: default;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+}
+
+.workflow-hitl__option-label {
+  font-size: 13px;
+  font-weight: 400;
+  color: #000000d9;
+}
+
+.workflow-hitl__option-desc {
+  display: block;
+  font-size: 11px;
+  color: var(--agent-muted, #999);
+  margin-top: 1px;
+  line-height: 1.3;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+// ========== "其他"自由输入框 ==========
+.workflow-hitl__other-input-area {
+  margin-top: 6px;
+  padding-left: 2px;
+  animation: hitl-other-slide 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.workflow-hitl__other-input {
+  width: 100%;
+  font-size: 13px;
+  border-radius: 6px;
+  line-height: 1.5;
+  padding: 6px 10px;
+  resize: none;
+
+  .workflow-hitl--pending & {
+    border-color: #ffe7ba;
+    background: #fff;
+
+    &:focus {
+      border-color: #fa8c16;
+      box-shadow: 0 0 0 2px rgba(250, 140, 22, 0.12);
+    }
+  }
+
+  .workflow-hitl--submitted & {
+    border-color: #d9f0d0;
+    background: #f6ffed;
+    color: var(--agent-text-secondary, #555);
+    cursor: default;
+  }
+
+  .workflow-hitl--readonly & {
+    border-color: #e8e8e8;
+    background: #f5f5f5;
+    color: var(--agent-muted, #999);
+    cursor: default;
+  }
+}
+
+@keyframes hitl-other-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ========== footer（固定在卡片右下角，旧布局，保留以兼容历史使用） ==========
+.workflow-hitl__footer {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+// ========== 统一底部 footer（提交按钮） ==========
+.workflow-hitl__footer-bar {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.workflow-hitl__error {
+  font-size: 11px;
+  color: var(--agent-destructive, #f5222d);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.workflow-hitl__waiting {
+  font-size: 11px;
+  color: var(--agent-muted, #999);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.workflow-hitl__submit {
+  min-width: 56px;
+  height: 26px;
+  font-size: 12px;
+  border-radius: 5px;
+  background: #fa8c16;
+  border-color: #fa8c16;
+
+  &:hover,
+  &:focus {
+    background: #ffa940;
+    border-color: #ffa940;
+  }
+
+  &:active {
+    background: #d46b08;
+    border-color: #d46b08;
+  }
+}
+
+// ========== 历史回显（纯文本） ==========
+.workflow-hitl__text-echo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.workflow-hitl__text-echo-item {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #e6f7ee;
+  color: #389e0d;
+  border: 1px solid #b7eb8f;
+}
+
+// ========== 填空题卡片：固定 1/2 宽度 ==========
+.workflow-hitl__input-group {
+  flex: 0 0 calc(50% - 5px);
+  max-width: calc(50% - 5px);
+  padding: 12px 14px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+
+  .workflow-hitl--pending & {
+    background: #fffbf5;
+    border: 1px solid #ffd591;
+  }
+
+  .workflow-hitl--submitted & {
+    background: #f6ffed;
+    border: 1px solid #b7eb8f;
+  }
+
+  .workflow-hitl--readonly & {
+    background: #fafafa;
+    border: 1px solid #e8e8e8;
+  }
+}
+
+.workflow-hitl__input-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #000000d9;
+  line-height: 1.5;
+}
+
+.workflow-hitl__input-desc {
+  font-size: 12px;
+  color: var(--agent-muted, #999);
+  line-height: 1.4;
+}
+
+.workflow-hitl__input {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+  border-radius: 6px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  resize: vertical;
+  min-height: 52px;
+
+  .workflow-hitl--pending & {
+    border-color: #ffe7ba;
+    background: #fff;
+
+    &:focus {
+      border-color: #fa8c16;
+      box-shadow: 0 0 0 2px rgba(250, 140, 22, 0.12);
+    }
+  }
+
+  .workflow-hitl--submitted & {
+    border-color: #d9f0d0;
+    background: #f6ffed;
+    color: var(--agent-text-secondary, #555);
+    cursor: default;
+    resize: none;
+  }
+
+  .workflow-hitl--readonly & {
+    border-color: #e8e8e8;
+    background: #f5f5f5;
+    color: var(--agent-muted, #999);
+    cursor: default;
+    resize: none;
+  }
+}
+
+// ========== 二次确认（confirmation_requests，复用 __group 卡片容器） ==========
+// 标题区 / 正文区 / 按钮区等样式在卡片内自由布局，不再分独立 __confirmations 容器。
+
+.workflow-hitl__confirm-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  line-height: 1.5;
+}
+
+.workflow-hitl__confirm-tool {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--agent-text-secondary, #555);
+  background: rgba(250, 140, 22, 0.08);
+  border: 1px solid rgba(250, 140, 22, 0.25);
+  padding: 1px 6px;
+  border-radius: 4px;
+
+  .workflow-hitl--submitted & {
+    background: rgba(82, 196, 26, 0.08);
+    border-color: rgba(82, 196, 26, 0.3);
+    color: #389e0d;
+  }
+}
+
+.workflow-hitl__confirm-question {
+  font-size: 13px;
+  font-weight: 600;
+  color: #000000d9;
+}
+
+.workflow-hitl__confirm-message,
+.workflow-hitl__confirm-note {
+  font-size: 12px;
+  color: var(--agent-text-secondary, #555);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.workflow-hitl__confirm-note {
+  color: var(--agent-muted, #999);
+}
+
+// 副标题："由{toolName}发起"
+.workflow-hitl__source-tool {
+  font-size: 12px;
+  color: var(--agent-muted, #999);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.workflow-hitl__confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.workflow-hitl__confirm-btn {
+  min-width: 72px;
+  height: 28px;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 999px;
+  background: transparent;
+  border: 1.5px solid;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &.is-dimmed {
+    opacity: 0.3;
+    background: transparent;
+  }
+}
+
+.workflow-hitl__confirm-btn--confirm {
+  border-color: #22C55E;
+  color: #22C55E;
+
+  &:hover:not(:disabled) {
+    background: rgba(34, 197, 94, 0.08);
+  }
+
+  &.is-active {
+    background: #22C55E;
+    border-color: #22C55E;
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+  }
+}
+
+.workflow-hitl__confirm-btn--reject {
+  border-color: #DC2626;
+  color: #DC2626;
+
+  &:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.08);
+  }
+
+  &.is-active {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  }
+}
+
+// 执行参数 JSON 展示
+.workflow-hitl__tool-args {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  font-family: var(--agent-font-mono, 'Menlo', 'Consolas', monospace);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--agent-text-secondary, #555);
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: break-word;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.workflow-hitl__confirm-reject-area {
+  margin-top: 4px;
+  animation: hitl-reject-slide 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.workflow-hitl__confirm-reject-input {
+  font-size: 13px;
+  border-radius: 6px;
+  border-color: rgba(245, 34, 45, 0.3);
+
+  &:focus {
+    border-color: var(--agent-destructive, #f5222d);
+    box-shadow: 0 0 0 2px rgba(245, 34, 45, 0.12);
+  }
+}
+
+@keyframes hitl-reject-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.workflow-hitl__text-echo-item--reject {
+  background: #fff1f0;
+  color: #cf1322;
+  border-color: #ffa39e;
+}
+
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  // 手机端选择题 / 填空题卡片一行一个，占满宽度
+  .workflow-hitl__schemas-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .workflow-hitl__group,
+  .workflow-hitl__input-group {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .workflow-hitl__options {
+    width: 100%;
+  }
+
+  .workflow-hitl__option {
+    width: 100%;
+  }
+}

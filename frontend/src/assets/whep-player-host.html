@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WHEP Player Host</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+    }
+    #root {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: #000;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <video id="player" autoplay muted playsinline></video>
+  </div>
+
+  <script>
+    (function () {
+      var parentOrigin = window.location.origin;
+      var video = document.getElementById('player');
+      var pc = null;
+      var status = 'offline';
+      var whepUrl = '';
+      var muted = true;
+      var autoConnect = false;
+      var retryCount = 0;
+      var retryTimer = null;
+      var maxRetries = 100;
+
+      function emit(type, payload) {
+        window.parent.postMessage({ type: type, payload: payload }, parentOrigin);
+      }
+
+      function log(message, level) {
+        emit('log', { message: message, level: level || 'info' });
+      }
+
+      function setStatus(next) {
+        status = next;
+        emit('status', { status: next });
+      }
+
+      function clearRetryTimer() {
+        if (retryTimer !== null) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+      }
+
+      function destroyPc() {
+        if (!pc) return;
+        try {
+          pc.ontrack = null;
+          pc.oniceconnectionstatechange = null;
+          pc.onconnectionstatechange = null;
+          pc.close();
+        } catch (_) {}
+        pc = null;
+        video.srcObject = null;
+      }
+
+      function scheduleRetry() {
+        destroyPc();
+        if (retryTimer !== null) return;
+
+        if (retryCount < maxRetries) {
+          retryCount += 1;
+          var delay = Math.min(5000, 1000 * retryCount);
+          var sec = (delay / 1000).toFixed(1);
+          log(sec + 's 后重试... (' + retryCount + '/' + maxRetries + ')', 'info');
+          setStatus('connecting');
+          retryTimer = setTimeout(function () {
+            retryTimer = null;
+            connect(true);
+          }, delay);
+        } else {
+          setStatus('offline');
+          log('已达最大重试次数，请手动点击连接', 'error');
+        }
+      }
+
+      function connect(force) {
+        if (!force && (status === 'connecting' || status === 'live')) {
+          return;
+        }
+        if (!whepUrl) {
+          log('WHEP 直播流地址为空', 'error');
+          return;
+        }
+        if (typeof RTCPeerConnection === 'undefined') {
+          log('当前浏览器不支持 WebRTC', 'error');
+          return;
+        }
+
+        destroyPc();
+        clearRetryTimer();
+        setStatus('connecting');
+        log('正在通过 WHEP 连接直播流...', 'info');
+
+        video.muted = muted;
+
+        var connected = false;
+
+        try {
+          pc = new RTCPeerConnection({ iceServers: [] });
+
+          pc.addTransceiver('video', { direction: 'recvonly' });
+            log('当前以视频-only 模式连接 WHEP 流', 'info');
+
+          pc.ontrack = function (event) {
+            if (event.streams && event.streams[0]) {
+              video.srcObject = event.streams[0];
+              video.play().catch(function () {
+                log('浏览器阻止了自动播放，请点击视频开始播放', 'info');
+              });
+            }
+          };
+
+          pc.oniceconnectionstatechange = function () {
+            var iceState = pc ? pc.iceConnectionState : 'closed';
+            log('ICE 状态: ' + iceState, 'info');
+            if (iceState === 'connected' || iceState === 'completed') {
+              if (!connected) {
+                connected = true;
+                retryCount = 0;
+                setStatus('live');
+                log('WHEP 直播已连接！', 'success');
+              }
+            } else if (iceState === 'failed') {
+              log('ICE 连接失败，尝试重连...', 'error');
+              scheduleRetry();
+            }
+          };
+
+          pc.onconnectionstatechange = function () {
+            var connState = pc ? pc.connectionState : 'closed';
+            if (connState === 'disconnected' || connState === 'failed' || connState === 'closed') {
+              if (status === 'live') {
+                log('连接中断，尝试重连...', 'info');
+                scheduleRetry();
+              }
+            }
+          };
+
+          pc.createOffer().then(function (offer) {
+            return pc.setLocalDescription(offer);
+          }).then(function () {
+            return fetch(whepUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/sdp',
+                'Accept': 'application/sdp'
+              },
+              body: pc.localDescription.sdp
+            });
+          }).then(function (response) {
+            if (!response.ok) {
+              return response.text().then(function (body) {
+                throw new Error('WHEP 服务器响应错误 ' + response.status + ': ' + body);
+              });
+            }
+            return response.text();
+          }).then(function (answerSdp) {
+            return pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+          }).catch(function (err) {
+            log('连接失败: ' + (err && err.message ? err.message : String(err)), 'error');
+            scheduleRetry();
+          });
+
+        } catch (err) {
+          log('初始化失败: ' + (err && err.message ? err.message : String(err)), 'error');
+          scheduleRetry();
+        }
+      }
+
+      function disconnect() {
+        retryCount = maxRetries;
+        clearRetryTimer();
+        destroyPc();
+        retryCount = 0;
+        setStatus('offline');
+        log('已断开连接', 'info');
+      }
+
+      window.addEventListener('message', function (event) {
+        if (event.origin !== parentOrigin) return;
+        var data = event.data || {};
+        var action = data.action;
+        var payload = data.payload || {};
+
+        if (action === 'init') {
+          whepUrl = payload.streamUrl || '';
+          muted = payload.muted !== false;
+          autoConnect = !!payload.autoConnect;
+          video.muted = muted;
+          if (autoConnect) connect(false);
+          return;
+        }
+        if (action === 'connect') {
+          connect(!!payload.force);
+          return;
+        }
+        if (action === 'disconnect') {
+          disconnect();
+          return;
+        }
+        if (action === 'setMuted') {
+          muted = !!payload.muted;
+          video.muted = muted;
+          return;
+        }
+        if (action === 'setStreamUrl') {
+          var changed = payload.streamUrl && payload.streamUrl !== whepUrl;
+          whepUrl = payload.streamUrl || whepUrl;
+          if (changed && status !== 'offline') {
+            log('直播地址已更新，重新连接...', 'info');
+            connect(true);
+          }
+        }
+      });
+
+      video.addEventListener('click', function () {
+        video.play().catch(function () {});
+      });
+
+      emit('ready', {});
+    })();
+  </script>
+</body>
+</html>

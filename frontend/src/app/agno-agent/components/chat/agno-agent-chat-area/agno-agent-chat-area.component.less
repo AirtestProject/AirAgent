@@ -1,0 +1,941 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: chat-area;
+}
+
+.agno-chat__session-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 24px;
+  animation: session-title-fadein 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// 创建Im群按钮（标题栏，紧挨标题/编辑按钮，样式与 HITL 卡片 Im-btn 一致）
+.agno-chat__im-btn {
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #d6e4ff;
+  background: #f0f7ff;
+  color: #1677ff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  .agno-chat__im-btn-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: #e6f0ff;
+    border-color: #adc6ff;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    background: #f5f5f5;
+    border-color: #e8e8e8;
+    color: #999;
+    transform: none;
+    pointer-events: none;
+  }
+}
+
+// 标题栏并排操作按钮：固定图标尺寸，文案只走 tooltip，悬停不再把按钮撑开
+.agno-chat__im-btn--icon-mobile {
+  position: relative;
+  box-sizing: border-box;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+
+  .agno-chat__im-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+.agno-chat__icon-tip {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.agno-chat__fork-session-btn {
+  margin-left: 8px;
+}
+
+.agno-chat__redmine-btn {
+  margin-left: 8px;
+}
+
+// 异步任务：琥珀色时钟，和蓝色操作按钮分开
+.agno-chat__async-task-btn {
+  position: relative;
+  border-color: #ffe7ba;
+  background: #fff7e6;
+  color: #d46b08;
+
+  &:hover,
+  &:focus-visible {
+    background: #fff1d6;
+    border-color: #ffd591;
+  }
+}
+
+.agno-chat__async-task-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 1;
+  box-sizing: border-box;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: #d46b08;
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 12px;
+  text-align: center;
+  pointer-events: none;
+
+  // 仍有未完成任务时用绿色；全部完成则沿用上面的琥珀色
+  &--open {
+    background: var(--agent-success);
+  }
+}
+
+::ng-deep .agno-async-task-popover {
+  .ant-popover-inner {
+    border-radius: 12px;
+  }
+
+  .ant-popover-inner-content {
+    padding: 0;
+  }
+}
+
+.agno-async-task {
+  width: min(36rem, calc(100vw - 1.5rem));
+  padding: 0.75rem 0.75rem 0.375rem;
+  color: var(--agent-primary);
+}
+
+.agno-async-task__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--agent-border);
+}
+
+.agno-async-task__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.agno-async-task__count {
+  font-size: 0.75rem;
+  color: var(--agent-muted);
+}
+
+.agno-async-task__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  max-height: 60dvh;
+  overflow: auto;
+}
+
+.agno-async-task__item {
+  padding: 0.625rem 0;
+
+  & + & {
+    border-top: 1px solid var(--agent-border);
+  }
+}
+
+.agno-async-task__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.agno-async-task__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.agno-async-task__status {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--agent-bg-secondary);
+  color: var(--agent-muted);
+
+  &[data-status='running'] {
+    color: #1677ff;
+    background: #f0f7ff;
+  }
+
+  &[data-status='succeeded'] {
+    color: var(--agent-success);
+    background: color-mix(in srgb, var(--agent-success) 12%, transparent);
+  }
+
+  &[data-status='failed'] {
+    color: var(--agent-destructive);
+    background: color-mix(in srgb, var(--agent-destructive) 12%, transparent);
+  }
+}
+
+.agno-async-task__time {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--agent-muted);
+}
+
+.agno-async-task__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.agno-async-task__detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--agent-muted);
+}
+
+.agno-async-task__percent {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--agent-muted);
+}
+
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  // 手机端热区放大。文案仍不占位，长按走按钮 title。
+  .agno-chat__im-btn--icon-mobile {
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .agno-async-task__name,
+  .agno-async-task__status,
+  .agno-async-task__percent,
+  .agno-async-task__detail,
+  .agno-async-task__time,
+  .agno-async-task__title {
+    font-size: 0.875rem;
+  }
+}
+
+// 展示态：透明按钮，hover 时显示铅笔图标
+.agno-chat__session-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 480px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--agent-accent);
+    outline-offset: 2px;
+  }
+}
+
+.agno-chat__session-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--agent-primary);
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+// 铅笔图标：常显
+.agno-chat__session-title-edit-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  color: var(--agent-muted);
+  opacity: 0.5;
+  transition: opacity 0.15s ease;
+}
+
+// hover 时图标更明显
+.agno-chat__session-title-btn:hover .agno-chat__session-title-edit-icon {
+  opacity: 1;
+}
+
+// 编辑态：input
+.agno-chat__session-title-input {
+  width: 320px;
+  max-width: 480px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--agent-primary);
+  background: var(--agent-bg);
+  border: 1.5px solid var(--agent-accent);
+  border-radius: 8px;
+  outline: none;
+  transition: box-shadow 0.15s ease;
+
+  &:focus {
+    box-shadow: var(--agent-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// 保存中 loading 图标
+.agno-chat__session-title-saving {
+  margin-left: 8px;
+  color: var(--agent-accent);
+  font-size: 14px;
+}
+
+@keyframes session-title-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// WebSocket 重连中 — 内联卡片（追加在消息列表末尾）
+.agno-ws-reconnecting-inline {
+  animation: ws-card-fadein 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agno-ws-reconnecting-card {
+  background-color: color-mix(in srgb, var(--agent-warning) 10%, var(--agent-bg-secondary));
+  border: 1px solid color-mix(in srgb, var(--agent-warning) 30%, transparent);
+  border-radius: 12px;
+}
+
+.agno-ws-reconnecting-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--agent-warning) 15%, transparent);
+  color: var(--agent-warning);
+  font-size: 16px;
+
+  .anticon {
+    animation: spin 1s linear infinite;
+  }
+}
+
+.agno-ws-reconnecting-title {
+  color: var(--agent-warning);
+}
+
+.agno-ws-reconnecting-sub {
+  color: var(--agent-text-secondary);
+}
+
+@keyframes ws-card-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.agno-chat__body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  container-type: inline-size;
+  container-name: chat-body;
+
+  &--no-header {
+    padding-top: 60px;
+  }
+}
+
+// 默认情况下（非 blank state）：基于容器宽度响应 60% / 82% / 92% / 100%
+.agno-chat__body-inner {
+  width: 60%;
+  margin: 0 auto;
+
+  @container chat-body (max-width: 1200px) {
+    width: 82%;
+  }
+
+  @container chat-body (max-width: 992px) {
+    width: 92%;
+  }
+
+  @container chat-body (max-width: 768px) {
+    width: 100%;
+  }
+}
+
+// 当处于 blank state 时：90% 大屏 / 100% 小屏
+:host.blank-state {
+  .agno-chat__body-inner {
+    width: 90%;
+
+    @container chat-body (max-width: 768px) {
+      width: 100%;
+    }
+  }
+}
+
+.agno-chat__body-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.agno-chat__blank-container {
+  // justify-center 垂直居中于 body 空间内；
+  // 底部 padding 吸收编辑器高度 + 10vh（上移 5vh），避免 visual 重心偏下。
+  padding-bottom: calc(var(--agno-empty-footer-height, 120px) + 2rem + 10vh);
+}
+
+.agno-chat__quick-actions-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin-top: calc(90px + (var(--agno-empty-footer-height, 120px) - 120px));
+}
+
+// ─── 中止生成按钮行 ──────────────────────────────────────────────
+.agno-chat__cancel-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+  animation: ctx-cancel-fadein 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ctx-cancel-fadein {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.agno-chat__cancel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.92);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  backdrop-filter: blur(8px);
+  transition:
+    background 150ms,
+    transform 100ms,
+    box-shadow 150ms,
+    border-color 150ms;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+
+  &:hover {
+    background: rgba(30, 30, 30, 0.96);
+    box-shadow:
+      0 4px 14px rgba(0, 0, 0, 0.24),
+      0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  &:active {
+    transform: scale(0.97);
+    background: rgba(10, 10, 10, 0.98);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.4), 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+
+  svg {
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+}
+
+.box {
+  position: relative;
+  width: 60%;
+  margin: 0 auto;
+
+  @container chat-area (max-width: 1200px) {
+    width: 82%;
+  }
+
+  @container chat-area (max-width: 992px) {
+    width: 92%;
+  }
+
+  @container chat-area (max-width: 768px) {
+    width: 100%;
+  }
+}
+.agno-chat-editor {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--agent-border);
+  border-radius: 28px;
+  background-color: var(--agent-bg);
+  padding: 16px;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  border: none;
+  //box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: 0px 0px 49.5px #606da726;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgba(207, 222, 255, 1) 0%, rgba(111, 156, 247, 1) 100%);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    z-index: 1;
+    pointer-events: none;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: rgba(63, 111, 255, 0.22);
+    box-shadow:
+      0 0 56px rgba(94, 107, 169, 0.22),
+      0 10px 24px rgba(59, 90, 168, 0.12);
+  }
+
+  &:focus-within {
+    border-color: rgba(63, 111, 255, 0.22);
+    box-shadow:
+      0 0 56px rgba(94, 107, 169, 0.22),
+      0 10px 24px rgba(59, 90, 168, 0.12);
+  }
+}
+
+@media (max-width: @bp-mobile) {
+  // 未聚焦：单行输入；边框 / 圆角 / 渐变描边保持一致
+  .agno-chat-editor--mobile-collapsed {
+    padding: 0.625rem 0.875rem;
+
+    app-agno-agent-chat-input-bar,
+    app-agno-agent-file-attachments {
+      display: none;
+    }
+
+    ::ng-deep app-agno-agent-chat-input {
+      .agno-input__editor-container {
+        min-height: 1.5rem;
+        max-height: 1.5rem;
+        overflow: hidden;
+      }
+
+      .agno-input__field {
+        min-height: 1.5rem;
+        max-height: 1.5rem;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .agno-input--blank .agno-input__field {
+        min-height: 1.5rem;
+        // 保持 1rem，避免 iOS 聚焦自动放大页面
+      }
+    }
+  }
+
+  .agno-chat-editor:not(.agno-chat-editor--mobile-collapsed) {
+    ::ng-deep app-agno-agent-chat-input {
+      .agno-input__editor-container {
+        min-height: 5rem;
+        max-height: 12.5rem;
+      }
+
+      .agno-input__field {
+        min-height: 5rem;
+        white-space: pre-wrap;
+        text-overflow: unset;
+      }
+    }
+  }
+}
+
+.agno-chat-editor-blank {
+  .agno-chat-editor {
+    box-shadow: 0 0px 20px rgba(0, 0, 0, 0.05);
+  }
+}
+
+.agno-chat__footer--readonly-notice {
+  display: none;
+}
+
+.agno-chat__footer--empty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--agno-empty-footer-top, 45%);
+  z-index: 2;
+  transform: none;
+  border-top: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+@media (max-width: 1200px) {
+  .box {
+    width: 82%;
+  }
+}
+
+@media (max-width: 992px) {
+  .box {
+    width: 92%;
+  }
+}
+
+@media (max-width: 768px) {
+  .box {
+    width: 100%;
+  }
+}
+
+/* ===== 会话快速导航 ===== */
+.agno-session-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 60%;
+  margin: 0 auto;
+  padding: 0 4px 6px 0;
+  animation: agno-session-nav-fadein 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  @container chat-area (max-width: 1200px) {
+    width: 82%;
+  }
+
+  @container chat-area (max-width: 992px) {
+    width: 92%;
+  }
+
+  @container chat-area (max-width: 768px) {
+    width: 100%;
+  }
+}
+
+@keyframes agno-session-nav-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.agno-session-nav__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.06));
+  border-radius: 6px;
+  background: var(--agent-bg, #fff);
+  color: #667085;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.12s ease;
+
+  &:hover:not(:disabled) {
+    color: #344054;
+    background: rgba(0, 0, 0, 0.03);
+    border-color: var(--agent-border, rgba(0, 0, 0, 0.1));
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--agent-accent, #629bfd);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.agno-session-nav__indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #667085;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* ─── @ 数字员工建议提问浮层（聊天工作区弹出层） ─── */
+@keyframes dw-prompt-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dw-prompt-hint {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 4px;
+  background: var(--agent-bg, #ffffff);
+  border: 1px solid var(--agent-border-light, rgba(0, 0, 0, 0.08));
+  border-radius: 12px;
+  box-shadow: 0 0 40px rgba(96, 109, 167, 0.12);
+  overflow: hidden;
+  max-height: 280px;
+  overflow-y: auto;
+  font-family: var(--agent-font-body);
+  animation: dw-prompt-hint-in 150ms cubic-bezier(0.2, 0, 0, 1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 400;
+    color: var(--agent-text-secondary, #57534e);
+    cursor: default;
+    user-select: none;
+  }
+
+  &__bulb {
+    flex-shrink: 0;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--agent-muted, #78716c);
+  }
+
+  &__lead {
+    min-width: 0;
+  }
+
+  &__name {
+    color: var(--agent-accent, #629bfd);
+    font-weight: 500;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 0 4px;
+  }
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--agent-primary, #0f172a);
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      transform 100ms ease;
+
+    &:hover {
+      background: var(--agent-hover, #dfe4f9);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+    }
+
+    &:active {
+      transform: scale(0.99);
+      background: var(--agent-hover, #dfe4f9);
+    }
+  }
+
+  &__ord {
+    flex-shrink: 0;
+    width: 16px;
+    padding-top: 1px;
+    color: var(--agent-muted, #78716c);
+    font-size: 12px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+  }
+}

@@ -1,0 +1,43 @@
+<div class="agno-user-search" [class.agno-user-search--disabled]="disabled">
+  <div *ngIf="displayMode === 'selected' && selectedLabel && !keyword; else searchMode"
+    class="agno-user-search__selected" (click)="clearSelected()">
+    <span nz-icon nzType="user" class="agno-user-search__icon" aria-hidden="true"></span>
+    <span class="agno-user-search__selected-label">{{ selectedLabel }}</span>
+    <button type="button" class="agno-user-search__clear" [disabled]="disabled"
+      (click)="$event.stopPropagation(); clearSelected()" aria-label="清除已选用户">
+      <span nz-icon nzType="close" nzTheme="outline"></span>
+    </button>
+  </div>
+
+  <ng-template #searchMode>
+    <div class="agno-user-search__bar">
+      <span nz-icon [nzType]="loading ? 'loading' : 'search'" class="agno-user-search__icon" aria-hidden="true"></span>
+      <input #searchInput class="agno-user-search__input" type="text" autocomplete="off" autocorrect="off"
+        autocapitalize="off" spellcheck="false" [placeholder]="placeholder" [disabled]="disabled"
+        [autofocus]="autoFocus" [ngModel]="keyword" (ngModelChange)="onKeywordChange($event)" />
+    </div>
+  </ng-template>
+
+  <div class="agno-user-search__dropdown" *ngIf="keyword.trim()">
+    <div *ngIf="loading" class="agno-user-search__loading">
+      <span nz-icon nzType="loading" aria-hidden="true"></span> 搜索中…
+    </div>
+
+    <ul *ngIf="!loading && results.length" class="agno-user-search__results">
+      <li *ngFor="let user of results" class="agno-user-search__result"
+        [class.agno-user-search__result--disabled]="disabled" (click)="selectUser(user)">
+        <div class="agno-user-search__result-info">
+          <span class="agno-user-search__result-name">{{ user.lastName || user.username }}</span>
+          <span class="agno-user-search__result-meta">{{ user.username }}<ng-container *ngIf="user.email"> · {{ user.email
+              }}</ng-container></span>
+        </div>
+        <span nz-icon nzType="plus" class="agno-user-search__result-action" aria-hidden="true"></span>
+      </li>
+    </ul>
+
+    <app-agno-empty-state *ngIf="!loading && !results.length && !searchFailed" inline [text]="emptyText">
+    </app-agno-empty-state>
+    <app-agno-empty-state *ngIf="!loading && !results.length && searchFailed" inline text="搜索用户失败，请重试">
+    </app-agno-empty-state>
+  </div>
+</div>

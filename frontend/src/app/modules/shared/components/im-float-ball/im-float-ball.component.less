@@ -1,0 +1,152 @@
+:host {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  z-index: 9998;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.im-float {
+  position: relative;
+  width: 88px;
+  height: 79px;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: var(--agent-font-body);
+  cursor: grab;
+  animation: im-float-bob 3.2s ease-in-out infinite;
+  touch-action: none;
+
+  &--dragging {
+    cursor: grabbing;
+    animation: none;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    .im-float__ball {
+      box-shadow: var(--agent-focus-ring);
+    }
+  }
+
+  &:hover .im-float__ball {
+    transform: scale(1.06);
+  }
+
+  &:active .im-float__ball {
+    transform: scale(0.97);
+  }
+
+  &--dragging .im-float__ball {
+    transform: scale(1.04);
+  }
+}
+
+.im-float__tip {
+  position: absolute;
+  z-index: 1;
+  /* 箭头中心对齐球心：inset 16 + 半宽 6 = 22 */
+  right: calc(50% - 22px);
+  left: auto;
+  bottom: calc(100% + 6px);
+  max-width: 280px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 4px 24px rgba(15, 23, 42, 0.1),
+    0 0 0 1px rgba(15, 23, 42, 0.04);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition:
+    opacity 0.18s ease,
+    visibility 0.18s ease,
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.im-float:hover:not(.im-float--dragging) .im-float__tip,
+.im-float:focus-visible:not(.im-float--dragging) .im-float__tip {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.im-float--tip-right .im-float__tip {
+  left: calc(50% - 22px);
+  right: auto;
+}
+
+.im-float__tip-text {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--agent-primary);
+  white-space: nowrap;
+}
+
+.im-float__tip-arrow {
+  position: absolute;
+  right: 16px;
+  left: auto;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  transform: rotate(45deg);
+  box-shadow: 2px 2px 4px rgba(15, 23, 42, 0.06);
+}
+
+.im-float--tip-right .im-float__tip-arrow {
+  left: 16px;
+  right: auto;
+  box-shadow: -2px 2px 4px rgba(15, 23, 42, 0.06);
+}
+
+.im-float__ball {
+  position: relative;
+  width: 88px;
+  height: 79px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 18px rgba(15, 23, 42, 0.16));
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: center center;
+}
+
+.im-float__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.im-float__loading {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes im-float-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}

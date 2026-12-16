@@ -1,0 +1,165 @@
+<section class="device-mgmt">
+  <!-- 顶部子 tab：移动端 / PC 端 -->
+  <nav class="device-mgmt__subtabs" role="tablist" aria-label="设备类型">
+    <button *ngFor="let t of deviceTabs" type="button" class="device-mgmt__subtab" role="tab"
+      [attr.aria-selected]="deviceType() === t.key" [class.device-mgmt__subtab--active]="deviceType() === t.key"
+      (click)="switchDeviceType(t.key)">
+      {{ t.label }}
+    </button>
+    <button type="button" class="device-mgmt__refresh-btn" (click)="refreshDevices()" [disabled]="loading()"
+      aria-label="刷新设备列表">
+      <span nz-icon nzType="reload" nzTheme="outline"></span>
+      刷新
+    </button>
+  </nav>
+
+  <!-- 统计卡片 -->
+  <div class="device-mgmt__stats">
+    <div class="device-mgmt__stat-card">
+      <div class="device-mgmt__stat-value">{{ stats().total }}</div>
+      <div class="device-mgmt__stat-label">设备总数</div>
+      <img class="device-mgmt__stat-icon" src="assets/icon/device.png" alt="" aria-hidden="true" />
+    </div>
+    <div class="device-mgmt__stat-card">
+      <div class="device-mgmt__stat-value device-mgmt__stat-value--idle">{{ stats().idle }}</div>
+      <div class="device-mgmt__stat-label">空闲</div>
+      <img class="device-mgmt__stat-icon" src="assets/icon/coffee.png" alt="" aria-hidden="true" />
+    </div>
+    <div class="device-mgmt__stat-card">
+      <div class="device-mgmt__stat-value device-mgmt__stat-value--occupied">{{ stats().occupied }}</div>
+      <div class="device-mgmt__stat-label">被占用</div>
+      <img class="device-mgmt__stat-icon" src="assets/icon/occupy.png" alt="" aria-hidden="true" />
+    </div>
+    <div class="device-mgmt__stat-card">
+      <div class="device-mgmt__stat-value device-mgmt__stat-value--fault">{{ stats().fault }}</div>
+      <div class="device-mgmt__stat-label">故障</div>
+      <img class="device-mgmt__stat-icon" src="assets/icon/fault.png" alt="" aria-hidden="true" />
+    </div>
+  </div>
+
+  <!-- 工具栏：状态筛选 / 品牌筛选(仅移动端) / 搜索 -->
+  <div class="device-mgmt__toolbar">
+    <nz-select class="device-mgmt__filter-select" [ngModel]="statusFilter()" nzPlaceHolder="全部状态" nzAllowClear
+      (ngModelChange)="onStatusChange($event)">
+      <nz-option *ngFor="let s of statusFilters" [nzValue]="s.value" [nzLabel]="s.label"></nz-option>
+    </nz-select>
+
+    <nz-select *ngIf="deviceType() === 'mobile'" class="device-mgmt__filter-select" [ngModel]="brandFilter()"
+      nzPlaceHolder="全部品牌" nzAllowClear (ngModelChange)="onBrandChange($event)">
+      <nz-option *ngFor="let b of brandOptions()" [nzValue]="b" [nzLabel]="b"></nz-option>
+    </nz-select>
+
+    <nz-select *ngIf="deviceType() === 'mobile'" class="device-mgmt__filter-select" [ngModel]="platformFilter()"
+      nzPlaceHolder="全部系统" nzAllowClear (ngModelChange)="onPlatformChange($event)">
+      <nz-option *ngFor="let p of platformFilters" [nzValue]="p.value" [nzLabel]="p.label"></nz-option>
+    </nz-select>
+
+    <nz-input-group class="device-mgmt__search" [nzPrefix]="searchPrefix">
+      <input nz-input type="text" [placeholder]="deviceType() === 'mobile' ? '搜索序列号、品牌或型号...' : '搜索名称、序列号或 IP...'"
+        [ngModel]="searchValue()" (ngModelChange)="onSearch($event)" />
+    </nz-input-group>
+    <ng-template #searchPrefix>
+      <span nz-icon nzType="search" nzTheme="outline"></span>
+    </ng-template>
+  </div>
+
+  <!-- 设备表格 -->
+  <div class="device-mgmt__table">
+    <!-- 移动端表格 -->
+    <nz-table *ngIf="deviceType() === 'mobile'; else pcTable" #mobileTableRef class="device-mgmt__nz"
+      [nzData]="filteredDevices()" [nzLoading]="loading()" [nzFrontPagination]="true" [nzPageSize]="20"
+      [nzShowSizeChanger]="true" [nzShowQuickJumper]="true" [nzPageSizeOptions]="[10, 20, 50, 100]"
+      [nzShowTotal]="totalTpl" [nzScroll]="{ y: 'calc(100vh - 470px)' }" [nzNoResult]="emptyTpl" nzSize="middle">
+      <thead>
+        <tr>
+          <th nzWidth="18%">序列号</th>
+          <th nzWidth="12%">品牌</th>
+          <th nzWidth="14%">型号</th>
+          <th nzWidth="14%">系统版本</th>
+          <th nzWidth="16%">状态</th>
+          <th nzWidth="16%">会话session</th>
+          <th nzWidth="10%">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let d of mobileTableRef.data; trackBy: trackByDevice"
+          [class.device-mgmt__row--occupied]="resolveStatus(d) === 'occupied'">
+          <td [title]="readSerialno(d)"><span class="device-mgmt__cell--clamp-2">{{ readSerialno(d) }}</span></td>
+          <td>{{ readBrand(d) }}</td>
+          <td [title]="readModel(d)">{{ readModel(d) }}</td>
+          <td>{{ readOsVersion(d) }}</td>
+          <td class="device-mgmt__td--status">
+            <span class="device-mgmt__status-pill" [class.device-mgmt__status-pill--idle]="resolveStatus(d) === 'idle'"
+              [class.device-mgmt__status-pill--occupied]="resolveStatus(d) === 'occupied'"
+              [class.device-mgmt__status-pill--fault]="resolveStatus(d) === 'fault'">
+              {{ resolveStatus(d) === 'idle' ? '空闲' : resolveStatus(d) === 'occupied' ? '被占用' : '故障' }}
+            </span>
+            <span class="device-mgmt__status-sub" *ngIf="statusSubText(d)">{{ statusSubText(d) }}</span>
+          </td>
+          <td>
+            <span *ngIf="d.sessionId; else noSessionMobile" class="device-mgmt__session-icon" nz-icon nzType="export"
+              nzTheme="outline" nz-tooltip nzTooltipTitle="跳转到对应会话" (click)="openSession(d.sessionId!)"></span>
+            <ng-template #noSessionMobile>-</ng-template>
+          </td>
+          <td>
+            <button *ngIf="canOpenAirlab" type="button" class="device-mgmt__action-btn" [disabled]="resolveStatus(d) !== 'idle'"
+              (click)="viewScreen(d)">查看画面</button>
+          </td>
+        </tr>
+      </tbody>
+    </nz-table>
+
+    <!-- PC 端表格 -->
+    <ng-template #pcTable>
+      <nz-table #pcTableRef class="device-mgmt__nz" [nzData]="filteredDevices()" [nzLoading]="loading()"
+        [nzFrontPagination]="true" [nzPageSize]="20" [nzShowSizeChanger]="true" [nzShowQuickJumper]="true"
+        [nzPageSizeOptions]="[10, 20, 50, 100]" [nzShowTotal]="totalTpl" [nzScroll]="{ y: 'calc(100vh - 470px)' }"
+        [nzNoResult]="emptyTpl" nzSize="middle">
+
+        <thead>
+          <tr>
+            <th nzWidth="22%">名称</th>
+            <th nzWidth="22%">序列号</th>
+            <th nzWidth="16%">IP</th>
+            <th nzWidth="16%">状态</th>
+            <th nzWidth="16%">会话session</th>
+            <th nzWidth="8%">操作</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let d of pcTableRef.data; trackBy: trackByDevice"
+            [class.device-mgmt__row--occupied]="resolveStatus(d) === 'occupied'">
+            <td [title]="readName(d)">{{ readName(d) }}</td>
+            <td [title]="readSerialno(d)"><span class="device-mgmt__cell--clamp-2">{{ readSerialno(d) }}</span></td>
+            <td>{{ readIp(d) }}</td>
+            <td class="device-mgmt__td--status">
+              <span class="device-mgmt__status-pill"
+                [class.device-mgmt__status-pill--idle]="resolveStatus(d) === 'idle'"
+                [class.device-mgmt__status-pill--occupied]="resolveStatus(d) === 'occupied'"
+                [class.device-mgmt__status-pill--fault]="resolveStatus(d) === 'fault'">
+                {{ resolveStatus(d) === 'idle' ? '空闲' : resolveStatus(d) === 'occupied' ? '被占用' : '故障' }}
+              </span>
+              <span class="device-mgmt__status-sub" *ngIf="statusSubText(d)">{{ statusSubText(d) }}</span>
+            </td>
+            <td>
+              <span *ngIf="d.sessionId; else noSessionPc" class="device-mgmt__session-icon" nz-icon nzType="export"
+                nzTheme="outline" nz-tooltip nzTooltipTitle="跳转到对应会话" (click)="openSession(d.sessionId!)"></span>
+              <ng-template #noSessionPc>-</ng-template>
+            </td>
+            <td>
+              <button *ngIf="canOpenAirlab" type="button" class="device-mgmt__action-btn" [disabled]="resolveStatus(d) !== 'idle'"
+                (click)="viewScreen(d)">查看画面</button>
+            </td>
+          </tr>
+        </tbody>
+      </nz-table>
+    </ng-template>
+
+    <ng-template #emptyTpl>
+      <app-agno-empty-state text="暂无设备数据" plain size="medium"></app-agno-empty-state>
+    </ng-template>
+
+    <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+  </div>
+</section>

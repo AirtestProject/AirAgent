@@ -1,0 +1,49 @@
+// 定时任务新建/编辑弹窗样式
+// 用法：nz-modal nzClassName="st-task-modal"
+.st-task-modal {
+  .ant-modal-content {
+    border-radius: 28px;
+    border: 1px solid #759ff7;
+    background: linear-gradient(180deg, rgba(117, 159, 247, 0.21) 0%, rgba(255, 255, 255, 0) 100%), #fff;
+    box-shadow: 0 0 22px rgba(156, 165, 178, 0.55);
+    overflow: hidden;
+  }
+
+  .ant-modal-header {
+    padding: 21px 37px 12px;
+    border-bottom: none;
+    background: transparent;
+  }
+
+  .ant-modal-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: #000;
+  }
+
+  .ant-modal-body {
+    padding: 0 37px 21px;
+  }
+
+  .ant-modal-close {
+    top: 21px;
+    right: 29px;
+  }
+
+  .ant-modal-close-x {
+    width: 12px;
+    height: 12px;
+    line-height: 12px;
+    font-size: 12px;
+    color: #666;
+    border-radius: 999px;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .ant-modal-close:hover .ant-modal-close-x {
+    color: rgba(0, 0, 0, 0.75);
+    background: transparent;
+  }
+}

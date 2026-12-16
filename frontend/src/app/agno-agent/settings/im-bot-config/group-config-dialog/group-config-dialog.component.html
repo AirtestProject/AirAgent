@@ -1,0 +1,363 @@
+<nz-modal
+  [nzVisible]="visible"
+  [nzTitle]="dialogTitle()"
+  [nzFooter]="null"
+  [nzWidth]="760"
+  [nzCentered]="true"
+  [nzMaskClosable]="false"
+  nzClassName="im-group-config-modal"
+  (nzOnCancel)="requestClose()"
+>
+  <ng-container *nzModalContent>
+    <!-- 加载态 -->
+    <div *ngIf="loading" class="group-dlg__loading" aria-busy="true">
+      <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 6 }"></nz-skeleton>
+    </div>
+
+    <!-- 错误态 -->
+    <div *ngIf="!loading && loadError" class="group-dlg__error" role="alert">
+      <app-agno-empty-state text="群聊配置加载失败或已失去访问权限" size="small"></app-agno-empty-state>
+      <div class="group-dlg__error-actions">
+        <button nz-button nzType="default" nzSize="small" (click)="reloadRequested.emit()">重试</button>
+        <button nz-button nzType="primary" nzSize="small" (click)="requestClose()">关闭</button>
+      </div>
+    </div>
+
+    <!-- 详情内容 -->
+    <div *ngIf="!loading && !loadError && detailSig() as d" class="group-dlg">
+      <!-- 顶部：感知总开关与运行前提 -->
+      <div class="group-dlg__top-card">
+        <div class="group-dlg__switch-row">
+          <div class="group-dlg__switch-info">
+            <div class="group-dlg__switch-title-line">
+              <span class="group-dlg__switch-title">群聊自动感知总开关</span>
+              <span
+                class="readiness-pill"
+                [class.readiness-pill--ready]="d.readiness.state === 'ready'"
+                [class.readiness-pill--not-ready]="d.readiness.state === 'not_ready'"
+                [class.readiness-pill--unknown]="d.readiness.state === 'unknown'"
+              >
+                {{ readinessPillText() }}
+              </span>
+            </div>
+            <span class="group-dlg__switch-desc">
+              群号：{{ d.imSessionId }} · 关联项目：{{ d.project.name }}。项目规则与群自有规则按优先级（0–999，数字越大越优先，同值先创建者优先）统一参与评估。
+            </span>
+          </div>
+          <nz-switch
+            [ngModel]="d.awarenessEnabled"
+            [nzDisabled]="!canEnableSwitch()"
+            [nzLoading]="switchSaving()"
+            (ngModelChange)="onToggleAwarenessSwitch($event)"
+            aria-label="切换群聊自动感知总开关"
+          ></nz-switch>
+        </div>
+
+        <!-- 官方全量群消息订阅白名单申请 -->
+        <div class="group-dlg__subscribe-row" *ngIf="d.readiness.state !== 'ready'">
+          <span class="group-dlg__subscribe-desc">
+            官方订阅渠道：申请将机器人加入本群消息订阅白名单，审批通过并收到首条消息后自动就绪
+          </span>
+          <div class="group-dlg__subscribe-actions">
+            <button
+              nz-button
+              nzType="default"
+              nzSize="small"
+              class="group-dlg__subscribe-btn"
+              [nzLoading]="applyWhitelistSubmitting()"
+              [disabled]="!canApplyWhitelist()"
+              (click)="onApplyWhitelist()"
+            >
+              <i class="ph ph-broadcast" aria-hidden="true"></i>
+              {{ applyWhitelistSubmitting() ? '申请中…' : '申请官方订阅' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- 缺失前提告警 -->
+        <div class="group-dlg__alerts">
+          <div
+            *ngIf="d.readiness.state === 'not_ready'"
+            class="group-dlg__alert group-dlg__alert--warn"
+            role="status"
+          >
+            {{ d.readiness.reason || '官方全量群消息订阅尚未就绪，请先提交申请并等待首条消息到达。' }}
+          </div>
+          <div
+            *ngIf="d.readiness.state === 'unknown'"
+            class="group-dlg__alert group-dlg__alert--warn"
+            role="status"
+          >
+            {{ d.readiness.reason || '尚未提交官方全量群消息订阅申请，请点击上方「申请官方订阅」后再开启感知。' }}
+          </div>
+          <div
+            *ngIf="hasNoEffectiveRuleHint()"
+            class="group-dlg__alert group-dlg__alert--info"
+            role="status"
+          >
+            当前无有效规则（需存在至少一条启用的群自有规则或本群启用的共享项目规则），补充有效规则后感知将自动生效。
+          </div>
+        </div>
+      </div>
+
+      <!-- 第一区：项目共享规则引用 -->
+      <section class="group-dlg__section" aria-label="项目共享规则引用">
+        <div class="group-dlg__section-header">
+          <div>
+            <h4 class="group-dlg__section-title">项目共享规则引用</h4>
+            <span class="group-dlg__section-sub">
+              引用自所属项目「{{ d.project.name }}」，规则内容与优先级只读；可在保留绑定的前提下临时停用本群生效
+            </span>
+          </div>
+          <button
+            type="button"
+            class="group-dlg__link-btn"
+            (click)="onManageProjectRulesClick()"
+          >
+            {{ d.canManageProjectRules ? '管理项目规则' : '查看项目规则' }}
+          </button>
+        </div>
+
+        <!-- 绑定同项目已有规则 -->
+        <div class="group-dlg__bind-bar" *ngIf="d.availableProjectRules.length > 0">
+          <nz-select
+            class="group-dlg__bind-select"
+            [(ngModel)]="selectedAvailableRuleId"
+            nzPlaceHolder="选择同项目共享规则绑定到本群..."
+            [nzAllowClear]="true"
+          >
+            <nz-option
+              *ngFor="let pr of d.availableProjectRules"
+              [nzValue]="pr.id"
+              [nzLabel]="
+                '[优先级 ' + pr.priority + (pr.enabled ? '' : ' · 共享已停用') + '] ' + pr.description
+              "
+            ></nz-option>
+          </nz-select>
+          <button
+            type="button"
+            class="group-dlg__btn-primary"
+            [disabled]="!selectedAvailableRuleId || refSubmitting()"
+            (click)="bindSelectedProjectRule()"
+          >
+            绑定规则
+          </button>
+        </div>
+
+        <!-- 已引用项目规则列表 -->
+        <div class="group-dlg__rule-list" *ngIf="d.projectRuleRefs.length > 0; else emptyProjectRefs">
+          <div
+            class="dlg-rule-item"
+            *ngFor="let refItem of d.projectRuleRefs; trackBy: trackByRefRuleId"
+            [class.dlg-rule-item--inactive]="!refItem.effective"
+          >
+            <div class="dlg-rule-item__main">
+              <div class="dlg-rule-item__badges">
+                <span class="dlg-badge dlg-badge--project">项目共享</span>
+                <span class="dlg-badge">优先级 {{ refItem.projectRule.priority }}</span>
+                <span
+                  class="dlg-badge"
+                  [class.dlg-badge--ok]="refItem.projectRule.enabled"
+                  [class.dlg-badge--muted]="!refItem.projectRule.enabled"
+                >
+                  {{ refItem.projectRule.enabled ? '共享已启用' : '共享已停用' }}
+                </span>
+                <span *ngIf="!refItem.localEnabled" class="dlg-badge dlg-badge--muted">
+                  本群已停用
+                </span>
+              </div>
+              <div class="dlg-rule-item__desc">{{ refItem.projectRule.description }}</div>
+            </div>
+            <div class="dlg-rule-item__actions">
+              <span
+                nz-tooltip
+                [nzTooltipTitle]="
+                  !refItem.projectRule.enabled
+                    ? '该项目规则已被管理员在项目级停用，本群开关暂不生效'
+                    : '切换本群是否启用该共享规则（不影响其他群）'
+                "
+              >
+                <nz-switch
+                  nzSize="small"
+                  [ngModel]="refItem.localEnabled"
+                  [nzDisabled]="!refItem.projectRule.enabled || refSubmitting()"
+                  (ngModelChange)="toggleProjectRuleLocalEnabled(refItem, $event)"
+                  aria-label="切换本群是否启用该引用规则"
+                ></nz-switch>
+              </span>
+              <button
+                nz-button
+                nzType="link"
+                nzDanger
+                nzSize="small"
+                [disabled]="refSubmitting()"
+                (click)="unbindProjectRule(refItem)"
+              >
+                解除引用
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #emptyProjectRefs>
+          <div class="group-dlg__empty-inline">
+            当前群暂未引用任何项目共享规则
+          </div>
+        </ng-template>
+      </section>
+
+      <!-- 第二区：群自有感知规则 -->
+      <section class="group-dlg__section" aria-label="群自有感知规则">
+        <div class="group-dlg__section-header">
+          <div>
+            <h4 class="group-dlg__section-title">群自有感知规则</h4>
+            <span class="group-dlg__section-sub">仅对当前群聊生效的自然语言感知规则</span>
+          </div>
+        </div>
+
+        <!-- 新增群自有规则 -->
+        <div class="group-dlg__create-box">
+          <textarea
+            nz-input
+            class="group-dlg__textarea"
+            rows="2"
+            [(ngModel)]="newRuleText"
+            placeholder="输入自然语言群感知规则，例如：当群成员询问版本提测进度时主动汇总回复"
+            aria-label="新增群自有感知规则描述"
+          ></textarea>
+          <div class="group-dlg__create-footer">
+            <div class="group-dlg__priority-wrap">
+              <span>优先级（0–999，数字越大越优先）</span>
+              <nz-input-number
+                class="group-dlg__priority-input"
+                [(ngModel)]="newRulePriority"
+                [nzMin]="0"
+                [nzMax]="999"
+                [nzStep]="1"
+                nzSize="small"
+              ></nz-input-number>
+            </div>
+            <button
+              type="button"
+              class="group-dlg__btn-primary"
+              [disabled]="!newRuleText.trim() || ruleSubmitting()"
+              (click)="addGroupRule()"
+            >
+              新增群规则
+            </button>
+          </div>
+        </div>
+
+        <!-- 群自有规则列表 -->
+        <div class="group-dlg__rule-list" *ngIf="d.groupRules.length > 0; else emptyGroupRules">
+          <div
+            class="dlg-rule-item"
+            *ngFor="let rule of d.groupRules; trackBy: trackByRuleId"
+            [class.dlg-rule-item--inactive]="!rule.enabled"
+          >
+            <ng-container *ngIf="editingRuleId !== rule.id; else editRuleTpl">
+              <div class="dlg-rule-item__main">
+                <div class="dlg-rule-item__badges">
+                  <span class="dlg-badge">群自有</span>
+                  <span class="dlg-badge">优先级 {{ rule.priority }}</span>
+                </div>
+                <div class="dlg-rule-item__desc">{{ rule.description }}</div>
+              </div>
+              <div class="dlg-rule-item__actions">
+                <nz-switch
+                  nzSize="small"
+                  [ngModel]="rule.enabled"
+                  (ngModelChange)="toggleGroupRuleEnabled(rule, $event)"
+                  aria-label="切换群自有规则启停"
+                ></nz-switch>
+                <button
+                  type="button"
+                  class="dlg-icon-btn"
+                  aria-label="编辑"
+                  nz-tooltip
+                  nzTooltipTitle="编辑"
+                  (click)="startEditGroupRule(rule)"
+                >
+                  <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  class="dlg-icon-btn dlg-icon-btn--danger"
+                  aria-label="删除"
+                  nz-tooltip
+                  nzTooltipTitle="删除"
+                  [disabled]="ruleSubmitting()"
+                  (click)="deleteGroupRule(rule)"
+                >
+                  <i class="ph ph-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </ng-container>
+
+            <ng-template #editRuleTpl>
+              <div class="dlg-rule-item__edit">
+                <textarea nz-input class="group-dlg__textarea" rows="2" [(ngModel)]="editingText"></textarea>
+                <div class="dlg-rule-item__edit-footer">
+                  <div class="group-dlg__priority-wrap">
+                    <span>优先级（0–999）</span>
+                    <nz-input-number
+                      class="group-dlg__priority-input"
+                      [(ngModel)]="editingPriority"
+                      [nzMin]="0"
+                      [nzMax]="999"
+                      [nzStep]="1"
+                      nzSize="small"
+                    ></nz-input-number>
+                  </div>
+                  <div class="dlg-rule-item__edit-btns">
+                    <button type="button" class="group-dlg__btn-cancel" (click)="cancelEditGroupRule()">取消</button>
+                    <button
+                      type="button"
+                      class="group-dlg__btn-primary"
+                      [disabled]="!editingText.trim() || ruleSubmitting()"
+                      (click)="saveEditGroupRule(rule)"
+                    >
+                      保存
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <ng-template #emptyGroupRules>
+          <div class="group-dlg__empty-inline">
+            暂无群自有感知规则
+          </div>
+        </ng-template>
+      </section>
+    </div>
+  </ng-container>
+</nz-modal>
+
+<!-- 放弃未保存编辑确认框（统一 agno-confirm-modal 规范） -->
+<ng-template #discardConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">放弃未保存的规则编辑？</h3>
+    <p class="agno-confirm-modal__text">
+      当前对话框中存在尚未保存的群规则编辑内容，关闭或切换视图将丢弃未保存的草稿（已独立提交的开关或引用操作不受影响）。
+    </p>
+    <div class="agno-confirm-modal__footer">
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="cancelDiscard()"
+      >
+        继续编辑
+      </button>
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="confirmDiscard()"
+      >
+        放弃并离开
+      </button>
+    </div>
+  </div>
+</ng-template>

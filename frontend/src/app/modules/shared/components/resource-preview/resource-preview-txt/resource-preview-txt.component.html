@@ -1,0 +1,5 @@
+<div class="resource-preview-txt">
+  <div *ngIf="loading" class="resource-preview-txt__loading">加载中…</div>
+  <div *ngIf="!loading && error" class="resource-preview-txt__error">{{ error }}</div>
+  <pre *ngIf="!loading && !error" class="resource-preview-txt__content">{{ content }}</pre>
+</div>

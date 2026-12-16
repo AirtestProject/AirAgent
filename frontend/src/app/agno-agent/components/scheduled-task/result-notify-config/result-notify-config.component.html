@@ -1,0 +1,122 @@
+<div class="result-notify">
+  <!-- 开关 -->
+  <div class="result-notify__toggle-row">
+    <div class="result-notify__toggle-info">
+      <span class="result-notify__toggle-label">结果推送
+        <span nz-icon nzType="question-circle" nzTheme="outline" class="result-notify__toggle-help"
+          nz-tooltip [nzTooltipTitle]="'开启后，任务每次执行完成会自动将本次运行的最终结果报告通过 ' + imName + ' 推送给指定的群聊或个人，无需回平台手动查看；执行失败时推送一条简明失败说明。'"></span>
+      </span>
+      <span class="result-notify__toggle-sub">{{ enabled() ? '已开启' : '已关闭' }}</span>
+    </div>
+    <nz-switch [ngModel]="enabled()" (ngModelChange)="setEnabled($event)"></nz-switch>
+  </div>
+
+  <!-- 展开区 -->
+  <div class="result-notify__area" *ngIf="enabled()">
+
+    <!-- 发送机器人 -->
+    <div class="result-notify__field">
+      <label class="result-notify__field-label">发送机器人</label>
+      <nz-select class="result-notify__robot-select" [ngModel]="robot()"
+        (ngModelChange)="onRobotChange($event)" nzPlaceHolder="默认（qa-agent）">
+        <nz-option *ngFor="let opt of robotOptions()" [nzValue]="opt.value" [nzLabel]="opt.label"></nz-option>
+      </nz-select>
+      <div class="result-notify__hint">机器人下线/不可用时自动回退默认 qa-agent 发送</div>
+    </div>
+
+    <!-- 通知目标 -->
+    <div class="result-notify__field">
+      <label class="result-notify__field-label">
+        通知目标 <span class="result-notify__field-hint">（上限 {{ MAX_TARGETS }} 个）</span>
+      </label>
+      <div class="result-notify__target-chips">
+        <span *ngFor="let target of targets(); let i = index" class="result-notify__target-chip"
+          [class.result-notify__target-chip--creator]="target.targetType === 'task_creator' || target.targetType === 'im_user'"
+          [class.result-notify__target-chip--group]="target.targetType === 'im_group'">
+          <span nz-icon [nzType]="iconForType(target.targetType)" nzTheme="outline"></span>
+          {{ target.displayName || target.targetId }}
+          <button type="button" class="result-notify__chip-remove" (click)="removeTarget(i)"
+            [disabled]="targets().length <= 1"
+            [nz-tooltip]="targets().length <= 1 ? '至少保留一个通知目标' : null" aria-label="移除">
+            <span nz-icon nzType="close" nzTheme="outline"></span>
+          </button>
+        </span>
+        <app-agno-empty-state *ngIf="!targets().length" text="尚未添加通知目标" inline></app-agno-empty-state>
+      </div>
+      <div class="result-notify__hint">已添加 {{ targets().length }} / {{ MAX_TARGETS }} 个目标。默认为「任务发起人」，可移除</div>
+
+      <!-- 添加区域 -->
+      <div class="result-notify__add-area" *ngIf="targets().length < MAX_TARGETS">
+        <button type="button" class="result-notify__add-btn" (click)="openAddMenu()" *ngIf="!addType()">
+          <span nz-icon nzType="plus" nzTheme="outline"></span> 添加通知对象
+        </button>
+        <div class="result-notify__add-menu" *ngIf="addMenuOpen()">
+          <div class="result-notify__add-menu-item" (click)="selectAddType('im_user')">
+            <span nz-icon nzType="user" nzTheme="outline"></span> {{ imName }} 个人
+          </div>
+          <div class="result-notify__add-menu-item" (click)="selectAddType('im_group')">
+            <span nz-icon nzType="message" nzTheme="outline"></span> {{ imName }} 群
+          </div>
+          <div class="result-notify__add-menu-item" *ngIf="showCreatorMenuItem" (click)="addCreatorTarget()">
+            <span nz-icon nzType="user" nzTheme="outline"></span> 任务发起人
+          </div>
+        </div>
+
+        <div class="result-notify__add-input-row" *ngIf="addType()">
+          <!-- Im 个人：搜索选择 -->
+          <ng-container *ngIf="addType() === 'im_user'; else groupInput">
+              <app-agno-user-search
+                [selectedUsernames]="userSearchSelectedUsernames"
+                emptyText="无匹配用户（或全部已添加）" (userSelect)="addUserTarget($event)">
+              </app-agno-user-search>
+            <button type="button" class="result-notify__cancel-btn" (click)="cancelAdd()">取消</button>
+          </ng-container>
+
+          <!-- Im 群：群号输入 -->
+          <ng-template #groupInput>
+            <div class="result-notify__add-input-wrap">
+              <input nz-input [(ngModel)]="addValue" (ngModelChange)="onAddValueChange()"
+                [placeholder]="'请输入' + imName + '群号（仅数字）'"
+                [class.result-notify__add-input--error]="addError()" class="result-notify__add-input" />
+              <span *ngIf="addError()" class="result-notify__add-error">{{ addError() }}</span>
+            </div>
+            <button type="button" class="result-notify__confirm-btn" [disabled]="!addValue.trim()"
+              (click)="confirmAdd()">确认添加</button>
+            <button type="button" class="result-notify__cancel-btn" (click)="cancelAdd()">取消</button>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <!-- 任务级 @配置（仅群聊生效） -->
+    <div class="result-notify__field" *ngIf="hasGroupTarget">
+      <label class="result-notify__field-label">群聊 &#64;提醒 <span class="result-notify__field-hint">（仅群聊目标生效）</span></label>
+      <div class="result-notify__at-row">
+        <span class="result-notify__at-label">&#64;所有人</span>
+        <nz-switch [ngModel]="atAll()" (ngModelChange)="setAtAll($event)"></nz-switch>
+      </div>
+      <div class="result-notify__at-uids" *ngIf="!atAll()">
+        <!-- 已选 @人员 -->
+        <div class="result-notify__at-chips" *ngIf="atUids.length">
+          <span *ngFor="let uid of atUids; let i = index" class="result-notify__at-chip">
+            <span nz-icon nzType="user" nzTheme="outline"></span>
+            {{ uid }}
+            <button type="button" class="result-notify__chip-remove" (click)="removeAtUid(i)" aria-label="移除">
+              <span nz-icon nzType="close" nzTheme="outline"></span>
+            </button>
+          </span>
+        </div>
+
+        <!-- 人员搜索下拉（复用 Im 个人同款交互，不在系统内允许创建） -->
+          <app-agno-user-search placeholder="输入姓名/邮箱搜索被 @人员" emptyText="无匹配用户"
+            [selectedUsernames]="atUids" (keywordChange)="atSearchKeyword = $event" (userSelect)="addAtUidFromResult($event)">
+          </app-agno-user-search>
+          <button *ngIf="atSearchKeyword.trim() && !atUids.includes(atSearchKeyword.trim())" type="button"
+            class="result-notify__user-result result-notify__user-result--create" (click)="createAtUid()">
+            使用 “{{ atSearchKeyword.trim() }}” 添加
+          </button>
+      </div>
+    </div>
+
+  </div>
+</div>

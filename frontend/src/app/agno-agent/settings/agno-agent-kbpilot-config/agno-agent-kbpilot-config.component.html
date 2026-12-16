@@ -1,0 +1,825 @@
+<div class="agno-kbpilot-config">
+  <div class="agno-kbpilot-config__header-wrap">
+    <div class="agno-kbpilot-config__header">
+      <!-- <h3>kbpilot 配置</h3> -->
+      <p class="agno-kbpilot-config__header-hint" *ngIf="kmGuideUrl">
+        使用前请先查阅
+        <a class="agno-kbpilot-config__source-link" [href]="kmGuideUrl" target="_blank"
+          rel="noopener noreferrer">
+          KBPilot 全流程使用指引
+          <svg viewBox="0 0 12 12" class="agno-kbpilot-config__source-link-icon" focusable="false" aria-hidden="true">
+            <path d="M4 3 H9 V8 M9 3 L3 9" />
+          </svg>
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <!-- 顶部 stepper：仅在有 group + 非 error 时显示 -->
+  <nav *ngIf="groupName && loadState !== 'error'" class="agno-kbpilot-config__stepper" aria-label="配置步骤导航">
+    <ng-container *ngFor="let s of stepperSections; let i = index; trackBy: trackBySectionIndex">
+      <button type="button" class="agno-kbpilot-config__step"
+        [class.agno-kbpilot-config__step--active]="activeSection === s.index" (click)="scrollToSection(s.index)"
+        [attr.aria-current]="activeSection === s.index ? 'step' : null">
+        <span class="agno-kbpilot-config__step-index" aria-hidden="true">{{ s.index }}</span>
+        <span class="agno-kbpilot-config__step-text">
+          <span class="agno-kbpilot-config__step-name">{{ s.name }}</span>
+          <span class="agno-kbpilot-config__step-desc">{{ s.desc }}</span>
+        </span>
+      </button>
+      <span *ngIf="i < stepperSections.length - 1" class="agno-kbpilot-config__step-connector"
+        aria-hidden="true">›</span>
+    </ng-container>
+  </nav>
+
+  <div class="agno-kbpilot-config__content">
+    <!-- 空态：未选 group -->
+    <app-agno-empty-state *ngIf="!groupName" text="请先在顶部选择一个 Group" [hideIcon]="true"
+      size="large"></app-agno-empty-state>
+
+    <!-- 加载错误（整体配置拉取失败） -->
+    <div *ngIf="groupName && loadState === 'error'" class="agno-kbpilot-config__load-error" role="alert">
+      <span nz-icon nzType="exclamation-circle" class="agno-kbpilot-config__load-error-icon"></span>
+      <div class="agno-kbpilot-config__load-error-text">
+        <strong>配置加载失败</strong>
+        <span>{{ loadError }}</span>
+      </div>
+      <button type="button" class="agno-kbpilot-config__load-error-btn" (click)="loadConfig()">
+        <span nz-icon nzType="reload"></span>
+        重试
+      </button>
+    </div>
+
+    <!-- 主体：加载中 / 成功 都展示卡片，失败态由上方占位 -->
+    <ng-container *ngIf="groupName && loadState !== 'error'">
+      <!-- 同步周期卡片 -->
+      <section class="agno-kbpilot-config__card" aria-labelledby="kbpilot-card-sync-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-sync-title" class="agno-kbpilot-config__card-title">同步周期</h4>
+            <p class="agno-kbpilot-config__source-desc">所有已开启的来源会在每天指定时间统一进行同步</p>
+          </div>
+        </header>
+        <div class="agno-kbpilot-config__card-body">
+          <div class="agno-kbpilot-config__sync-row">
+            <span class="agno-kbpilot-config__sync-freq-label">每天</span>
+            <nz-time-picker class="agno-kbpilot-config__sync-time-picker" [(ngModel)]="syncExecTimeObj"
+              (ngModelChange)="onSyncFormChange()" [disabled]="loadState !== 'success'" nzFormat="HH:mm"
+              nzPlaceHolder="选择时间" [nzNowText]="null" aria-label="同步执行时间">
+            </nz-time-picker>
+            <span class="agno-kbpilot-config__sync-once-label">同步一次</span>
+          </div>
+          <p class="agno-kbpilot-config__sync-hint">
+            kbpilot 测试期，目前仅开放每天一次同步，后续将开放更灵活的周期配置
+          </p>
+        </div>
+      </section>
+
+      <!-- 分组标题：知识来源 -->
+      <div #section1 id="kbpilot-section-1" class="agno-kbpilot-config__section-title">
+        <span class="agno-kbpilot-config__section-index">1</span>
+        <span class="agno-kbpilot-config__section-name">知识来源</span>
+        <span class="agno-kbpilot-config__section-desc">配置数据从哪些地方收集进来</span>
+      </div>
+
+      <!-- 信源配置（知识库，置顶展示） -->
+      <section class="agno-kbpilot-config__card agno-kbpilot-config__card--source"
+        aria-labelledby="kbpilot-card-source-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-source-title" class="agno-kbpilot-config__card-title">来自 {{ imName }} 文档和 KM</h4>
+            <p class="agno-kbpilot-config__source-desc">
+              {{ imName }} 文档和 KM 通过知识库同步管理<span *ngIf="bmDocsetUrl">，配置可前往
+              <a class="agno-kbpilot-config__source-link" [href]="bmDocsetUrl"
+                target="_blank" rel="noopener noreferrer">
+                知识库
+                <svg viewBox="0 0 12 12" class="agno-kbpilot-config__source-link-icon" focusable="false"
+                  aria-hidden="true">
+                  <path d="M4 3 H9 V8 M9 3 L3 9" />
+                </svg>
+              </a></span>
+            </p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" role="switch"
+            [class.agno-kbpilot-config__switch--on]="sourceForm.bmSyncEnabled"
+            [attr.aria-checked]="sourceForm.bmSyncEnabled" aria-label="知识库同步开关"
+            [disabled]="loadState !== 'success'" (click)="onSourceEnabledToggle()">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+
+        <!-- 展开区：仅在主开关开启时渲染 -->
+        <div class="agno-kbpilot-config__source-body" *ngIf="sourceForm.bmSyncEnabled">
+          <div class="agno-kbpilot-config__row">
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--env">
+              <label class="agno-kbpilot-config__label" for="kbpilot-bm-env">
+                环境
+                <span class="agno-kbpilot-config__required" aria-hidden="true">*</span>
+              </label>
+              <div [class.agno-kbpilot-config__field--error-active]="validationErrors['bmEnv']">
+                <nz-select id="kbpilot-bm-env" class="agno-kbpilot-config__select" nzSize="default" nzPlaceHolder="选择环境"
+                  nzAllowClear [(ngModel)]="sourceForm.bmEnv" (ngModelChange)="onSourceFormChange()"
+                  [nzDisabled]="loadState !== 'success'">
+                  <nz-option *ngFor="let opt of bmEnvOptions" [nzValue]="opt.value" [nzLabel]="opt.label"></nz-option>
+                </nz-select>
+              </div>
+              <span *ngIf="validationErrors['bmEnv']" class="agno-kbpilot-config__field-error-msg" role="alert">
+                {{ validationErrors['bmEnv'] }}
+              </span>
+            </div>
+
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--docset">
+              <label class="agno-kbpilot-config__label" for="kbpilot-bm-docset-id">
+                docset_id
+                <span class="agno-kbpilot-config__required" aria-hidden="true">*</span>
+              </label>
+              <input id="kbpilot-bm-docset-id" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" [placeholder]="'请填入知识库中管理 ' + imName + ' 文档和 KM 的数据集 id'"
+                [(ngModel)]="sourceForm.bmDocsetId" (ngModelChange)="onSourceFormChange()"
+                [disabled]="loadState !== 'success'"
+                [class.agno-kbpilot-config__input--error]="validationErrors['bmDocsetId']" />
+              <span *ngIf="validationErrors['bmDocsetId']" class="agno-kbpilot-config__field-error-msg" role="alert">
+                {{ validationErrors['bmDocsetId'] }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 来自 agent 会话信源卡片（my-kb-sync skill） -->
+      <section class="agno-kbpilot-config__card agno-kbpilot-config__card--source"
+        aria-labelledby="kbpilot-card-chat-insight-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-chat-insight-title" class="agno-kbpilot-config__card-title">
+              来自 agent 会话（
+              <a *ngIf="skillsMyKbSyncUrl" class="agno-kbpilot-config__source-link" [href]="skillsMyKbSyncUrl"
+                target="_blank" rel="noopener noreferrer">
+                my-kb-sync skill
+                <svg viewBox="0 0 12 12" class="agno-kbpilot-config__source-link-icon" focusable="false"
+                  aria-hidden="true">
+                  <path d="M4 3 H9 V8 M9 3 L3 9" />
+                </svg>
+              </a>
+              <ng-container *ngIf="!skillsMyKbSyncUrl">my-kb-sync skill</ng-container>
+              ）
+            </h4>
+            <p class="agno-kbpilot-config__source-desc">从 Claude Code
+              会话中采集沉淀的关键知识，支持输出到本地/推送到qa-agent个人目录/收录到kbpilot团队知识库</p>
+          </div>
+        </header>
+      </section>
+
+      <!-- 来自 Git 仓库信源卡片 -->
+      <section class="agno-kbpilot-config__card agno-kbpilot-config__card--source"
+        aria-labelledby="kbpilot-card-git-source-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-git-source-title" class="agno-kbpilot-config__card-title">来自 Git 仓库</h4>
+            <p class="agno-kbpilot-config__source-desc">从 Git 仓库同步 Markdown 文档到知识库</p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" role="switch"
+            [class.agno-kbpilot-config__switch--on]="gitSourceForm.gitSourceEnabled"
+            [attr.aria-checked]="gitSourceForm.gitSourceEnabled" aria-label="Git 仓库信源开关"
+            [disabled]="loadState !== 'success'" (click)="onGitSourceEnabledToggle()">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+
+        <!-- 展开区：仅在开关开启时渲染 -->
+        <div class="agno-kbpilot-config__source-body" *ngIf="gitSourceForm.gitSourceEnabled">
+          <div class="agno-kbpilot-config__row">
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--full">
+              <label class="agno-kbpilot-config__label" for="kbpilot-git-source-url">
+                仓库地址
+                <span class="agno-kbpilot-config__required" aria-hidden="true">*</span>
+              </label>
+              <input id="kbpilot-git-source-url" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" [placeholder]="gitSshPlaceholder"
+                [(ngModel)]="gitSourceForm.gitRepoUrl" (ngModelChange)="onGitSourceFormChange()"
+                [disabled]="loadState !== 'success'"
+                [class.agno-kbpilot-config__input--error]="validationErrors['gitRepoUrl']" />
+              <span *ngIf="validationErrors['gitRepoUrl']" class="agno-kbpilot-config__field-error-msg" role="alert">
+                {{ validationErrors['gitRepoUrl'] }}
+              </span>
+            </div>
+          </div>
+          <div class="agno-kbpilot-config__row">
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--env">
+              <label class="agno-kbpilot-config__label" for="kbpilot-git-source-branch">
+                分支
+                <span class="agno-kbpilot-config__required" aria-hidden="true">*</span>
+              </label>
+              <input id="kbpilot-git-source-branch" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" placeholder="main" [(ngModel)]="gitSourceForm.gitRepoBranch"
+                (ngModelChange)="onGitSourceFormChange()" [disabled]="loadState !== 'success'"
+                [class.agno-kbpilot-config__input--error]="validationErrors['gitRepoBranch']" />
+              <span *ngIf="validationErrors['gitRepoBranch']" class="agno-kbpilot-config__field-error-msg" role="alert">
+                {{ validationErrors['gitRepoBranch'] }}
+              </span>
+            </div>
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--docset">
+              <label class="agno-kbpilot-config__label" for="kbpilot-git-source-paths">
+                收集范围
+                <span class="agno-kbpilot-config__label-hint">（当前阶段仅收集仓库内的 Markdown 文件（*.md），后续版本将开放更多类型）</span>
+              </label>
+              <input id="kbpilot-git-source-paths" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" [value]="'*.md'" [disabled]="true" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== 即将上线：SVN ====== -->
+      <section class="agno-kbpilot-config__card agno-kbpilot-config__card--soon"
+        aria-labelledby="kbpilot-card-svn-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-svn-title" class="agno-kbpilot-config__card-title">
+              来自 SVN
+              <span class="agno-kbpilot-config__soon-badge" aria-hidden="true">即将上线</span>
+            </h4>
+            <p class="agno-kbpilot-config__source-desc">自动收集 SVN 仓库中的资料文件</p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" disabled aria-label="SVN 信源（即将上线）"
+            [attr.aria-checked]="false" tabindex="-1">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+      </section>
+
+      <!-- ====== 即将上线：需求管理系统 ====== -->
+      <section class="agno-kbpilot-config__card agno-kbpilot-config__card--soon"
+        aria-labelledby="kbpilot-card-yi-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-yi-title" class="agno-kbpilot-config__card-title">
+              来自 Redmine
+              <span class="agno-kbpilot-config__soon-badge" aria-hidden="true">即将上线</span>
+            </h4>
+            <p class="agno-kbpilot-config__source-desc">自动收集Redmine中的协作文档</p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" disabled aria-label="Redmine信源（即将上线）"
+            [attr.aria-checked]="false" tabindex="-1">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+      </section>
+
+      <!-- 分组标题：知识审核 -->
+      <div #section2 id="kbpilot-section-2" class="agno-kbpilot-config__section-title">
+        <span class="agno-kbpilot-config__section-index">2</span>
+        <span class="agno-kbpilot-config__section-name">知识审核</span>
+        <span class="agno-kbpilot-config__section-desc">配置入库前需要谁来把关</span>
+      </div>
+
+      <!-- 知识审核配置 -->
+      <section class="agno-kbpilot-config__card" aria-labelledby="kbpilot-card-review-title">
+
+        <!-- 知识审核流向图：个人知识库 → 预收录文件夹 → 组知识库 -->
+        <div class="agno-kbpilot-config__flow-diagram" role="img" aria-label="知识审核流程：个人知识库经过推送审核进入预收录文件夹，再经过内容审核进入组知识库">
+          <div class="agno-kbpilot-config__flow-node">
+            <div class="agno-kbpilot-config__flow-node-box agno-kbpilot-config__flow-node-box--personal"><span nz-icon
+                nzType="user" nzTheme="outline" aria-hidden="true"></span> 个人知识库</div>
+            <div class="agno-kbpilot-config__flow-node-sub">成员知识条目</div>
+          </div>
+          <div class="agno-kbpilot-config__flow-conn">
+            <div class="agno-kbpilot-config__flow-arrow" aria-hidden="true">
+              <span class="agno-kbpilot-config__flow-arrow-line"></span>
+              <span class="agno-kbpilot-config__flow-arrow-head"></span>
+            </div>
+            <span class="agno-kbpilot-config__flow-switch-tag"
+              [class.agno-kbpilot-config__flow-switch-tag--on]="personalReviewForm.personalReviewEnabled">
+              <span class="agno-kbpilot-config__flow-switch-num">1</span>个人知识入组审核
+            </span>
+          </div>
+          <div class="agno-kbpilot-config__flow-node">
+            <div class="agno-kbpilot-config__flow-node-box agno-kbpilot-config__flow-node-box--pending"><span nz-icon
+                nzType="folder-add" nzTheme="outline" aria-hidden="true"></span> 预收录文件夹</div>
+            <div class="agno-kbpilot-config__flow-node-sub">待审内容暂存</div>
+          </div>
+          <div class="agno-kbpilot-config__flow-conn">
+            <div class="agno-kbpilot-config__flow-arrow" aria-hidden="true">
+              <span class="agno-kbpilot-config__flow-arrow-line"></span>
+              <span class="agno-kbpilot-config__flow-arrow-head"></span>
+            </div>
+            <span class="agno-kbpilot-config__flow-switch-tag"
+              [class.agno-kbpilot-config__flow-switch-tag--on]="reviewForm.reviewEnabled">
+              <span class="agno-kbpilot-config__flow-switch-num">2</span>复核AI输出结构化知识
+            </span>
+          </div>
+          <div class="agno-kbpilot-config__flow-node">
+            <div class="agno-kbpilot-config__flow-node-box agno-kbpilot-config__flow-node-box--group"><span nz-icon
+                nzType="team" nzTheme="outline" aria-hidden="true"></span> 组知识库</div>
+            <div class="agno-kbpilot-config__flow-node-sub">正式发布条目</div>
+          </div>
+        </div>
+
+        <!-- 个人知识推送审核 -->
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-personal-review-title" class="agno-kbpilot-config__card-title">1.个人知识入组审核</h4>
+            <p class="agno-kbpilot-config__source-desc">个人知识收录到团队知识库时需要审核，每日10点集中通知审核人</p>
+            <p class="agno-kbpilot-config__source-scope">作用范围：个人知识库 → 预收录文件夹</p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" role="switch"
+            [class.agno-kbpilot-config__switch--on]="personalReviewForm.personalReviewEnabled"
+            [attr.aria-checked]="personalReviewForm.personalReviewEnabled" aria-label="个人知识入组审核开关"
+            [disabled]="loadState !== 'success'" (click)="onPersonalReviewEnabledToggle()">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+        <!-- <div *ngIf="personalReviewForm.personalReviewEnabled" class="agno-kbpilot-config__divider"></div> -->
+        <!-- <ng-container *ngIf="personalReviewForm.personalReviewEnabled">
+          <div class="agno-kbpilot-config__card-body">
+            <div class="agno-kbpilot-config__sub-section-heading">
+              <span class="agno-kbpilot-config__sub-section-title">每日通知时间</span>
+              <p class="agno-kbpilot-config__source-desc">仅对「个人知识入组审核」生效。每天在此时刻将攒下的待审内容汇总为一条 {{ imName }} 通知</p>
+            </div>
+            <div class="agno-kbpilot-config__sync-row">
+              <span class="agno-kbpilot-config__sync-freq-label">每天</span>
+              <nz-time-picker  class="agno-kbpilot-config__sync-time-picker" [(ngModel)]="personalReviewNotifyTimeObj"
+                (ngModelChange)="onPersonalReviewTimeChange()" [disabled]="loadState !== 'success'" nzFormat="HH:mm"
+                nzPlaceHolder="选择时间" [nzNowText]="null" aria-label="每日通知时间">
+              </nz-time-picker>
+              <span class="agno-kbpilot-config__sync-once-label">发送通知</span>
+            </div>
+          </div>
+        </ng-container> -->
+
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-review-title" class="agno-kbpilot-config__card-title">2.复核AI输出结构化知识</h4>
+            <p class="agno-kbpilot-config__source-desc">AI对各渠道收录的知识进行结构化后，人工复查审核AI结构化生成的内容</p>
+            <p class="agno-kbpilot-config__source-scope">作用范围：预收录文件夹 → 组知识库</p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" role="switch"
+            [class.agno-kbpilot-config__switch--on]="reviewForm.reviewEnabled"
+            [attr.aria-checked]="reviewForm.reviewEnabled" aria-label="复核AI输出结构化知识开关" [disabled]="loadState !== 'success'"
+            (click)="onReviewEnabledToggle()">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+
+
+        <!-- 分隔线：仅开启时显示 -->
+        <div *ngIf="reviewForm.reviewEnabled || personalReviewForm.personalReviewEnabled"
+          class="agno-kbpilot-config__divider"></div>
+
+        <!-- B + C. 仅在主开关开启时展示 -->
+        <ng-container *ngIf="reviewForm.reviewEnabled || personalReviewForm.personalReviewEnabled">
+          <!-- B. 知识目录管理员配置 + 表 -->
+          <div class="agno-kbpilot-config__sub-section">
+            <!-- 审核人配置小标题 -->
+            <div class="agno-kbpilot-config__sub-section-heading">
+              <span class="agno-kbpilot-config__sub-section-title">审核人配置</span>
+              <p class="agno-kbpilot-config__source-desc">按目录指定管理员，管理员将同时负责该目录下两类审核（生成内容、个人推送）</p>
+            </div>
+            <!-- 知识库根目录：树形管理员表的入口 -->
+            <div
+              class="agno-kbpilot-config__field agno-kbpilot-config__field--root-sub-path agno-kbpilot-config__field--in-review">
+              <label class="agno-kbpilot-config__label" for="kbpilot-root-sub-path">
+                知识库根目录
+                <!-- rootSubPath 为空时，提示默认目录说明 -->
+                <span *ngIf="!repoForm.rootSubPath" class="agno-kbpilot-config__dir-default-hint" nz-tooltip
+                  [nzTooltipTitle]="groupName + '组qa知识库（知识库生成后，内容将存放在该目录下）'" nzTooltipPlacement="top"
+                  aria-label="知识库根目录说明">
+                  <svg viewBox="0 0 16 16" class="agno-kbpilot-config__dir-default-hint-icon" focusable="false"
+                    aria-hidden="true">
+                    <circle cx="8" cy="8" r="7" />
+                    <text x="8" y="12" text-anchor="middle" font-size="10" font-weight="600">?</text>
+                  </svg>
+                </span>
+              </label>
+              <nz-select id="kbpilot-root-sub-path" class="agno-kbpilot-config__select" nzSize="default"
+                nzPlaceHolder="选择根目录" [nzLoading]="rootSubPathOptionsLoading" [(ngModel)]="repoForm.rootSubPath"
+                (ngModelChange)="onRootSubPathChange($event)"
+                [nzDisabled]="loadState !== 'success' || rootSubPathSaving">
+                <nz-option *ngFor="let opt of rootSubPathOptions" [nzValue]="opt.value"
+                  [nzLabel]="opt.label"></nz-option>
+              </nz-select>
+              <span *ngIf="rootSubPathOptionsError" class="agno-kbpilot-config__field-error" role="alert">
+                <span nz-icon nzType="exclamation-circle"></span>
+                加载选项失败：{{ rootSubPathOptionsError }}
+              </span>
+            </div>
+
+            <div class="agno-kbpilot-config__dir-table" role="tree" aria-label="目录管理员表">
+              <div class="agno-kbpilot-config__dir-thead" role="row">
+                <div class="agno-kbpilot-config__dir-th agno-kbpilot-config__dir-th--name" role="columnheader">目录</div>
+                <div class="agno-kbpilot-config__dir-th agno-kbpilot-config__dir-th--admins" role="columnheader">管理员
+                </div>
+              </div>
+
+              <!-- 滚动壳：固定高度，超出滚动；loading/error/rows/empty 都在容器内 -->
+              <div class="agno-kbpilot-config__dir-body">
+                <!-- 根 children 首屏加载（仅在尚未拿到根 children 时展示，避免树渲染期间反复抖动） -->
+                <div *ngIf="dirRowsLoading && !dirRoot?.children" class="agno-kbpilot-config__dir-loading">
+                  <span nz-icon nzType="loading"></span>
+                  加载目录列表…
+                </div>
+
+                <!-- 根 children 加载错误（可重试） -->
+                <div *ngIf="!dirRowsLoading && dirRowsError" class="agno-kbpilot-config__dir-error" role="alert">
+                  <span nz-icon nzType="exclamation-circle"></span>
+                  <span class="agno-kbpilot-config__dir-error-text">加载目录列表失败：{{ dirRowsError }}</span>
+                  <button type="button" class="agno-kbpilot-config__dir-error-btn"
+                    (click)="loadDirRowsFromTree()">重试</button>
+                </div>
+
+                <!-- 单层目录列表（不支持展开子目录） -->
+                <ng-container *ngIf="!dirRowsError">
+                  <ng-container *ngIf="dirRows.length; else emptyDirsTpl">
+                    <div *ngFor="let row of dirRows; trackBy: trackDirRow" class="agno-kbpilot-config__dir-row"
+                      role="row">
+                      <div class="agno-kbpilot-config__dir-cell agno-kbpilot-config__dir-cell--name" role="cell">
+                        <!-- 目录名称区域（不可点击展开） -->
+                        <span class="agno-kbpilot-config__dir-name-btn">
+                          <!-- 文件夹图标：固定 folder -->
+                          <span nz-icon nzType="folder" nzTheme="fill"
+                            class="agno-kbpilot-config__dir-folder-icon"></span>
+
+                          <span class="agno-kbpilot-config__dir-name" [title]="row.s3Path">{{ row.displayName }}</span>
+                        </span>
+                      </div>
+
+                      <div class="agno-kbpilot-config__dir-cell agno-kbpilot-config__dir-cell--admins" role="cell">
+                        <span *ngFor="let admin of row.admins" class="agno-kbpilot-config__admin-chip"
+                          [title]="admin.email || admin.username">
+                          <span class="agno-kbpilot-config__admin-chip-name">{{ admin.lastName || admin.username
+                            }}</span>
+                          <button type="button" class="agno-kbpilot-config__admin-chip-remove" [disabled]="row.saving"
+                            [attr.aria-label]="'移除管理员 ' + (admin.lastName || admin.username)"
+                            (click)="removeAdminFromRow(row, admin, removeConfirmTpl)">
+                            <svg viewBox="0 0 14 14" class="agno-kbpilot-config__admin-chip-x" focusable="false"
+                              aria-hidden="true">
+                              <path d="M3.5 3.5 L10.5 10.5 M10.5 3.5 L3.5 10.5" />
+                            </svg>
+                          </button>
+                        </span>
+
+                        <button type="button" class="agno-kbpilot-config__add-admin-btn"
+                          [disabled]="row.saving || loadState !== 'success'" (click)="openAdminEditor(row)">
+                          <span nz-icon nzType="plus" class="agno-kbpilot-config__add-admin-icon"></span>
+                          <span>添加管理员</span>
+                        </button>
+
+                        <span *ngIf="row.error" class="agno-kbpilot-config__dir-row-error" role="alert">
+                          <span nz-icon nzType="exclamation-circle"></span>
+                          {{ row.error }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- 子目录行（来自 rootSubPathTree） -->
+                    <div *ngFor="let sub of subDirRows; let last = last"
+                      class="agno-kbpilot-config__dir-row agno-kbpilot-config__dir-row--child"
+                      [class.agno-kbpilot-config__dir-row--last]="last" role="row">
+                      <!-- 缩进 + 树形线 -->
+                      <div class="agno-kbpilot-config__dir-indent" aria-hidden="true"></div>
+
+                      <div class="agno-kbpilot-config__dir-cell agno-kbpilot-config__dir-cell--name" role="cell">
+                        <span class="agno-kbpilot-config__dir-name-btn">
+                          <span nz-icon nzType="folder" nzTheme="fill"
+                            class="agno-kbpilot-config__dir-folder-icon agno-kbpilot-config__dir-folder-icon--sub"></span>
+                          <span class="agno-kbpilot-config__dir-name agno-kbpilot-config__dir-name--sub"
+                            [title]="sub.s3Path">{{ sub.displayName }}</span>
+                        </span>
+                      </div>
+
+                      <div class="agno-kbpilot-config__dir-cell agno-kbpilot-config__dir-cell--admins" role="cell">
+                        <span *ngFor="let admin of sub.admins" class="agno-kbpilot-config__admin-chip"
+                          [title]="admin.email || admin.username">
+                          <span class="agno-kbpilot-config__admin-chip-name">{{ admin.lastName || admin.username
+                            }}</span>
+                          <button type="button" class="agno-kbpilot-config__admin-chip-remove" [disabled]="sub.saving"
+                            [attr.aria-label]="'移除管理员 ' + (admin.lastName || admin.username)"
+                            (click)="removeAdminFromRow(sub, admin, removeConfirmTpl)">
+                            <svg viewBox="0 0 14 14" class="agno-kbpilot-config__admin-chip-x" focusable="false"
+                              aria-hidden="true">
+                              <path d="M3.5 3.5 L10.5 10.5 M10.5 3.5 L3.5 10.5" />
+                            </svg>
+                          </button>
+                        </span>
+
+                        <button type="button" class="agno-kbpilot-config__add-admin-btn"
+                          [disabled]="sub.saving || loadState !== 'success'" (click)="openAdminEditor(sub)">
+                          <span nz-icon nzType="plus" class="agno-kbpilot-config__add-admin-icon"></span>
+                          <span>添加管理员</span>
+                        </button>
+
+                        <span *ngIf="sub.error" class="agno-kbpilot-config__dir-row-error" role="alert">
+                          <span nz-icon nzType="exclamation-circle"></span>
+                          {{ sub.error }}
+                        </span>
+                      </div>
+                    </div>
+                  </ng-container>
+                </ng-container>
+
+                <ng-template #emptyDirsTpl>
+                  <div class="agno-kbpilot-config__dir-empty">
+                    <span nz-icon nzType="folder-open"></span>
+                    <p>暂无目录</p>
+                    <span class="agno-kbpilot-config__dir-empty-hint">
+                      <ng-container *ngIf="!repoForm.rootSubPath">
+                        请先在上方「知识库根目录」选择一个根目录
+                      </ng-container>
+                      <ng-container *ngIf="repoForm.rootSubPath">
+                        该根目录下暂无子目录
+                      </ng-container>
+                    </span>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+            <p class="agno-kbpilot-config__sub-section-note">* 未配置管理员的目录，无论哪个开关，内容都将直接入库、不经过审核</p>
+          </div>
+
+          <!-- C. Im 通知群配置（旧实现已迁移到独立卡片，此处保留占位注释） -->
+        </ng-container>
+      </section>
+
+      <!-- 分组标题：知识发布 -->
+      <div #section3 id="kbpilot-section-3" class="agno-kbpilot-config__section-title">
+        <span class="agno-kbpilot-config__section-index">3</span>
+        <span class="agno-kbpilot-config__section-name">知识发布</span>
+        <span class="agno-kbpilot-config__section-desc">配置最终的知识库落在哪里</span>
+      </div>
+
+      <!-- 知识库版本仓库（用例生成 + 用例执行） -->
+      <section class="agno-kbpilot-config__card" aria-labelledby="kbpilot-card-repo-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-repo-title" class="agno-kbpilot-config__card-title">Wiki 仓库</h4>
+            <!-- <p class="agno-kbpilot-config__source-desc">最终通过的知识会落到这个仓库</p> -->
+          </div>
+        </header>
+
+        <!-- 用例生成知识库 -->
+        <div class="agno-kbpilot-config__repo-row">
+          <div class="agno-kbpilot-config__repo-label">
+            <div class="agno-kbpilot-config__repo-head">
+              <span class="agno-kbpilot-config__repo-title">用例生成知识库</span>
+              <span class="agno-kbpilot-config__repo-tag">Wiki</span>
+            </div>
+            <p class="agno-kbpilot-config__repo-desc">「{{ groupName }} 组用例生成知识库」最终通过的知识会落到这个仓库</p>
+          </div>
+          <div class="agno-kbpilot-config__fields-row">
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--addr">
+              <label class="agno-kbpilot-config__label" for="kbpilot-gen-repo-url">仓库地址</label>
+              <input id="kbpilot-gen-repo-url" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" [placeholder]="gitSshPlaceholderExample"
+                [value]="gitPushInfoGenerate?.repo ?? ''" [disabled]="true" />
+            </div>
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--branch">
+              <label class="agno-kbpilot-config__label" for="kbpilot-gen-repo-branch">分支</label>
+              <input id="kbpilot-gen-repo-branch" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" placeholder="main" [value]="gitPushInfoGenerate?.branch ?? ''" [disabled]="true" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 测试执行知识库 -->
+        <div class="agno-kbpilot-config__repo-row">
+          <div class="agno-kbpilot-config__repo-label">
+            <div class="agno-kbpilot-config__repo-head">
+              <span class="agno-kbpilot-config__repo-title">测试执行知识库</span>
+              <span class="agno-kbpilot-config__repo-tag">Wiki</span>
+            </div>
+            <p class="agno-kbpilot-config__repo-desc">「{{ groupName }} 组测试执行知识库」最终通过的知识会落到这个仓库</p>
+          </div>
+          <div class="agno-kbpilot-config__fields-row">
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--addr">
+              <label class="agno-kbpilot-config__label" for="kbpilot-exec-repo-url">仓库地址</label>
+              <input id="kbpilot-exec-repo-url" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" [placeholder]="gitSshPlaceholderExample"
+                [value]="gitPushInfoExecute?.repo ?? ''" [disabled]="true" />
+            </div>
+            <div class="agno-kbpilot-config__field agno-kbpilot-config__field--branch">
+              <label class="agno-kbpilot-config__label" for="kbpilot-exec-repo-branch">分支</label>
+              <input id="kbpilot-exec-repo-branch" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+                spellcheck="false" placeholder="main" [value]="gitPushInfoExecute?.branch ?? ''" [disabled]="true" />
+            </div>
+          </div>
+        </div>
+
+        <div class="agno-kbpilot-config__info-banner agno-kbpilot-config__info-banner--flush" role="note">
+          <svg viewBox="0 0 16 16" class="agno-kbpilot-config__info-banner-icon" focusable="false" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" />
+            <line x1="8" y1="7" x2="8" y2="11" />
+            <circle cx="8" cy="5" r="0.5" fill="currentColor" />
+          </svg>
+          <span>审核通过后会自动提交一次更新，并向该仓库发起合并请求，由仓库管理员合并即完成发布</span>
+        </div>
+      </section>
+
+      <!-- Im 群通知（独立卡片） -->
+      <section class="agno-kbpilot-config__card agno-kbpilot-config__card--source"
+        aria-labelledby="kbpilot-card-im-notify-title">
+        <header class="agno-kbpilot-config__card-head agno-kbpilot-config__card-head--source">
+          <div class="agno-kbpilot-config__source-heading">
+            <h4 id="kbpilot-card-im-notify-title" class="agno-kbpilot-config__card-title">{{ imName }} 群通知</h4>
+            <p class="agno-kbpilot-config__source-desc">每次知识发布完成后，向指定 {{ imName }} 群推送一条变更通知，告诉群内成员知识库发生了什么</p>
+          </div>
+          <button type="button" class="agno-kbpilot-config__switch" role="switch"
+            [class.agno-kbpilot-config__switch--on]="notifyImForm.notifyImEnabled"
+            [attr.aria-checked]="notifyImForm.notifyImEnabled" [attr.aria-label]="imName + ' 群通知开关'"
+            [disabled]="loadState !== 'success'" (click)="onNotifyImToggle()">
+            <span class="agno-kbpilot-config__switch-knob" aria-hidden="true"></span>
+          </button>
+        </header>
+
+        <div class="agno-kbpilot-config__card-body" *ngIf="notifyImForm.notifyImEnabled"
+          style="animation: agno-kbpilot-config-fade-in 220ms cubic-bezier(0.4,0,0.2,1)">
+          <div class="agno-kbpilot-config__field agno-kbpilot-config__field--full">
+            <label class="agno-kbpilot-config__label" for="kbpilot-im-group-id">
+              {{ imName }} 群号
+              <span class="agno-kbpilot-config__required" aria-hidden="true">*</span>
+            </label>
+            <input id="kbpilot-im-group-id" class="agno-kbpilot-config__input" type="text" autocomplete="off"
+              spellcheck="false" placeholder="如：1234567890" [(ngModel)]="notifyImForm.notifyImGroupId"
+              (ngModelChange)="onNotifyImFormChange()" [disabled]="loadState !== 'success'"
+              [class.agno-kbpilot-config__input--error]="validationErrors['notifyImGroupId']" />
+            <span *ngIf="validationErrors['notifyImGroupId']" class="agno-kbpilot-config__field-error-msg"
+              role="alert">{{ validationErrors['notifyImGroupId'] }}</span>
+            <p class="agno-kbpilot-config__field-hint">
+              请先在群内添加机器人「工具组通知机器人」，机器人就会按下方式向群里推送变更
+            </p>
+          </div>
+
+          <div class="agno-kbpilot-config__im-preview">
+            <div class="agno-kbpilot-config__im-preview-label">通知内容预览</div>
+            <div class="agno-kbpilot-config__im-preview-card">
+              <div class="agno-kbpilot-config__im-preview-header">
+                <svg class="agno-kbpilot-config__im-preview-info-icon" viewBox="0 0 16 16" focusable="false"
+                  aria-hidden="true">
+                  <circle cx="8" cy="8" r="7" />
+                  <line x1="8" y1="7" x2="8" y2="11" />
+                  <circle cx="8" cy="5" r="0.5" fill="currentColor" />
+                </svg>
+                <span class="agno-kbpilot-config__im-preview-icon" aria-hidden="true">🔧</span>
+                <span class="agno-kbpilot-config__im-preview-title">知识库已更新</span>
+              </div>
+              <ul class="agno-kbpilot-config__im-preview-list">
+                <li>· 本次新增 3 条 · 修改 2 条 · 删除 0 条</li>
+                <li>· 涉及目录：world-beyond / architecture</li>
+                <li>· 合并请求：<span class="agno-kbpilot-config__im-preview-link">查看详情</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </ng-container>
+  </div>
+
+  <!-- 全局保存条：常驻底部不滚动；dirty 时左侧提示淡入 + 双按钮可点；
+       干净状态下提示隐藏、按钮 disable 但保留作为「保存入口」视觉锚点 -->
+  <div *ngIf="groupName && loadState !== 'error'" class="agno-kbpilot-config__save-bar" role="region" aria-label="配置保存">
+    <span *ngIf="hasDirty" class="agno-kbpilot-config__save-bar-hint">
+      <span nz-icon nzType="info-circle"></span>
+      有未保存的修改
+    </span>
+    <span *ngIf="!hasDirty" class="agno-kbpilot-config__save-bar-hint agno-kbpilot-config__save-bar-hint--clean"
+      aria-live="polite">
+      <span nz-icon nzType="check-circle"></span>
+      全部修改已保存
+    </span>
+    <div class="agno-kbpilot-config__save-bar-actions">
+      <button type="button" class="agno-kbpilot-config__save-bar-btn agno-kbpilot-config__save-bar-btn--ghost"
+        [disabled]="!hasDirty || savingAll" (click)="discardAllDirty()">放弃</button>
+      <button type="button" class="agno-kbpilot-config__save-bar-btn agno-kbpilot-config__save-bar-btn--primary"
+        [disabled]="!hasDirty || savingAll" (click)="saveAllDirty()">
+        <span *ngIf="savingAll" nz-icon nzType="loading"></span>
+        <span>{{ savingAll ? '保存中…' : '保存配置' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员编辑器 modal -->
+<ng-template #adminEditorTpl>
+  <div class="agno-kbpilot-admin-modal__body">
+    <div class="agno-kbpilot-admin-modal__path">
+      <span class="agno-kbpilot-admin-modal__path-label">目录</span>
+      <code class="agno-kbpilot-admin-modal__path-val" [title]="editingRow?.s3Path || editingRow?.displayName">
+        {{ editingRow?.s3Path || editingRow?.displayName }}
+      </code>
+    </div>
+
+    <section class="agno-kbpilot-admin-modal__section">
+      <header class="agno-kbpilot-admin-modal__section-head">
+        当前管理员
+        <span class="agno-kbpilot-admin-modal__count">{{ editorAdmins.length }}</span>
+      </header>
+      <ul *ngIf="editorAdmins.length; else emptyEditorAdmins" class="agno-kbpilot-admin-modal__chips">
+        <li *ngFor="let a of editorAdmins" class="agno-kbpilot-config__admin-chip">
+          <span class="agno-kbpilot-config__admin-chip-name">{{ a.lastName || a.username }}</span>
+          <button type="button" class="agno-kbpilot-config__admin-chip-remove"
+            [attr.aria-label]="'移除 ' + (a.lastName || a.username)" (click)="removeAdminFromEditor(a.username)">
+            <svg viewBox="0 0 14 14" class="agno-kbpilot-config__admin-chip-x" focusable="false" aria-hidden="true">
+              <path d="M3.5 3.5 L10.5 10.5 M10.5 3.5 L3.5 10.5" />
+            </svg>
+          </button>
+        </li>
+      </ul>
+      <ng-template #emptyEditorAdmins>
+        <app-agno-empty-state text="暂未配置管理员" plain></app-agno-empty-state>
+      </ng-template>
+    </section>
+
+    <section class="agno-kbpilot-admin-modal__section">
+      <header class="agno-kbpilot-admin-modal__section-head">搜索用户添加</header>
+      <app-agno-user-search
+        [selectedUsernames]="editorSelectedUsernames"
+        emptyText="无匹配用户（或全部已添加）"
+        (userSelect)="addAdminToEditor($event)"
+        (searchError)="editorError = '搜索用户失败，请重试'">
+      </app-agno-user-search>
+    </section>
+
+    <p class="agno-kbpilot-admin-modal__error" *ngIf="editorError" role="alert">
+      <span nz-icon nzType="exclamation-circle"></span>
+      {{ editorError }}
+    </p>
+
+    <footer class="agno-kbpilot-admin-modal__footer">
+      <button type="button" class="agno-kbpilot-admin-modal__btn agno-kbpilot-admin-modal__btn--cancel"
+        [disabled]="editorSaving" (click)="closeAdminEditor()">取消</button>
+      <button type="button" class="agno-kbpilot-admin-modal__btn agno-kbpilot-admin-modal__btn--primary"
+        [disabled]="editorSaving" (click)="saveAdmins()">
+        {{ editorSaving ? '保存中…' : '保存' }}
+      </button>
+    </footer>
+  </div>
+</ng-template>
+
+<!-- 删除管理员确认（走全局 agno-confirm-modal 样式） -->
+<ng-template #removeConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__title">
+      <span nz-icon nzType="exclamation-circle" class="agno-confirm-modal__icon"></span>
+      <span class="agno-confirm-modal__text">
+        确定移除管理员
+        <strong>{{ removeConfirmAdmin?.lastName || removeConfirmAdmin?.username }}</strong>
+        ？
+      </span>
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="cancelRemoveAdmin()">取消</button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="confirmRemoveAdmin()">确认移除</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 添加 Im 通知群 modal（复用 agno-kbpilot-admin-modal 视觉壳） -->
+<ng-template #addImGroupTpl>
+  <div class="agno-kbpilot-admin-modal__body">
+    <header class="agno-kbpilot-admin-modal__section-head">添加 {{ imName }} 通知群</header>
+
+    <div class="agno-kbpilot-admin-modal__section">
+      <input class="agno-kbpilot-config__input" type="text" autocomplete="off" spellcheck="false"
+        [placeholder]="'请输入 ' + imName + ' 群 ID'" [(ngModel)]="addImGroupInput" (keyup.enter)="submitAddImGroup()"
+        [disabled]="addImGroupSubmitting" />
+    </div>
+
+    <p *ngIf="addImGroupError" class="agno-kbpilot-admin-modal__error" role="alert">
+      <span nz-icon nzType="exclamation-circle"></span>
+      {{ addImGroupError }}
+    </p>
+
+    <footer class="agno-kbpilot-admin-modal__footer">
+      <button type="button" class="agno-kbpilot-admin-modal__btn agno-kbpilot-admin-modal__btn--cancel"
+        [disabled]="addImGroupSubmitting" (click)="closeAddImGroup()">取消</button>
+      <button type="button" class="agno-kbpilot-admin-modal__btn agno-kbpilot-admin-modal__btn--primary"
+        [disabled]="addImGroupSubmitting || !addImGroupInput.trim()" (click)="submitAddImGroup()">
+        {{ addImGroupSubmitting ? '添加中…' : '添加' }}
+      </button>
+    </footer>
+  </div>
+</ng-template>
+
+<!-- 移除 Im 通知群确认（agno-confirm-modal 样式） -->
+<ng-template #removeImConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__title">
+      <span nz-icon nzType="exclamation-circle" class="agno-confirm-modal__icon"></span>
+      <span class="agno-confirm-modal__text">
+        确定移除通知群
+        <strong>{{ removeImConfirmLabel || removeImConfirmId }}</strong>
+        ？
+      </span>
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="cancelRemoveImGroup()">取消</button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="confirmRemoveImGroup()">确认移除</button>
+    </div>
+  </div>
+</ng-template>

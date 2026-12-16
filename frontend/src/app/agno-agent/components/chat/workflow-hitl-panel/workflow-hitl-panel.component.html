@@ -1,0 +1,319 @@
+<!--
+  主 agent / 子 agent HITL（Human-in-the-loop）交互面板
+  支持三类 schema：
+  - 二次确认 confirmation_requests（confirm/reject + 可选拒绝理由）
+  - 选择题 user_feedback_schema
+  - 填空题 user_input_schema
+  渲染顺序：confirmations → feedback → inputs
+  提交按钮放在统一底部 footer
+-->
+
+<!-- 外部审核等待态 -->
+<div class="workflow-hitl workflow-hitl--external" *ngIf="hitlItem?.state?.externalExecution">
+  <div class="workflow-hitl__header">
+    <span class="workflow-hitl__header-icon" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+    </span>
+    <span class="workflow-hitl__header-title">外部审核</span>
+  </div>
+  <div class="workflow-hitl__external-card">
+    <span class="workflow-hitl__external-dot"></span>
+    <span class="workflow-hitl__external-text">发起审核中……</span>
+  </div>
+</div>
+
+<!-- 正常 HITL 交互面板 -->
+<div class="workflow-hitl" *ngIf="hitlItem?.state && !hitlItem.state.externalExecution"
+  [class.workflow-hitl--pending]="!hitlItem.state.submitted && !workflowEnded"
+  [class.workflow-hitl--submitted]="hitlItem.state.submitted"
+  [class.workflow-hitl--readonly]="workflowEnded && !hitlItem.state.submitted">
+  <div class="workflow-hitl__header">
+    <span class="workflow-hitl__header-icon" aria-hidden="true">
+      <!-- 已提交：勾号 -->
+      <svg *ngIf="hitlItem.state.submitted" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <!-- 对话已终态且未提交：锁定 -->
+      <svg *ngIf="!hitlItem.state.submitted && workflowEnded" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      <!-- 未提交且仅含 confirmation：盾形 -->
+      <svg *ngIf="!hitlItem.state.submitted && !workflowEnded && hasConfirmationType && !hasInputType" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <!-- 填空题未提交：edit -->
+      <svg *ngIf="!hitlItem.state.submitted && !workflowEnded && hasInputType" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+      </svg>
+      <!-- 仅选择题未提交：问号 -->
+      <svg *ngIf="!hitlItem.state.submitted && !workflowEnded && !hasConfirmationType && !hasInputType" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </span>
+    <span class="workflow-hitl__header-title">
+      <ng-container *ngIf="hitlItem.state.submitted">已提交</ng-container>
+      <ng-container *ngIf="!hitlItem.state.submitted && workflowEnded">会话已结束，无法提交</ng-container>
+      <ng-container *ngIf="!hitlItem.state.submitted && !workflowEnded">
+        <ng-container *ngIf="hasInputType">需要您补充信息</ng-container>
+        <ng-container *ngIf="!hasInputType && hasConfirmationType">需要您的确认</ng-container>
+        <ng-container *ngIf="!hasInputType && !hasConfirmationType">需要您的决策</ng-container>
+      </ng-container>
+    </span>
+    <div class="workflow-hitl__header-actions" *ngIf="redmineUrl || (canInteract && canOpenIm)">
+      <button *ngIf="redmineUrl" type="button" class="workflow-hitl__redmine-btn"
+        (click)="openRedmineIssue($event)" [title]="redmineTooltip" [attr.aria-label]="redmineTooltip">
+        <img src="assets/icon/redmine.svg" alt="" aria-hidden="true" />
+      </button>
+    <!-- Im群：仅可交互时展示 -->
+    <ng-container *ngIf="canInteract && canOpenIm">
+      <ng-container *ngIf="imGroup; else createImWorkflow">
+        <button type="button" class="workflow-hitl__im-btn"
+          (click)="openExistingImGroup($event)" [title]="imName">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span>{{ imName }}</span>
+        </button>
+      </ng-container>
+      <ng-template #createImWorkflow>
+        <button type="button" class="workflow-hitl__im-btn"
+          (click)="openImGroup($event)" [title]="'创建' + imName + '群'">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>创建{{ imName }}群</span>
+        </button>
+      </ng-template>
+    </ng-container>
+    </div>
+  </div>
+
+  <ng-container *ngFor="let req of hitlItem.state.requirements; let reqIdx = index; trackBy: trackByReqIndex">
+
+    <!-- ========== 输出审核 ========== -->
+    <div class="workflow-hitl__schemas-row" *ngIf="(req.outputReviewRequests?.length ?? 0) > 0">
+      <div class="workflow-hitl__group"
+        *ngFor="let review of req.outputReviewRequests; let rIdx = index; trackBy: trackByReviewIndex">
+        <div class="workflow-hitl__confirm-title">
+          <span class="workflow-hitl__confirm-question">
+            <app-hitl-linkified-text [text]="review.message"></app-hitl-linkified-text>
+          </span>
+        </div>
+        <!-- 已提交：回显 -->
+        <div *ngIf="hitlItem.state.submitted" class="workflow-hitl__text-echo">
+          <span class="workflow-hitl__text-echo-item"
+            [class.workflow-hitl__text-echo-item--reject]="isReviewRejected(reqIdx, rIdx)">
+            {{ reviewEchoText(reqIdx, rIdx) }}
+          </span>
+        </div>
+        <!-- 未提交：批准/拒绝按钮（终态只读时禁用） -->
+        <ng-container *ngIf="!hitlItem.state.submitted">
+          <div class="workflow-hitl__confirm-actions">
+            <button type="button" class="workflow-hitl__confirm-btn workflow-hitl__confirm-btn--confirm"
+              [class.is-active]="isReviewApproved(reqIdx, rIdx)"
+              [class.is-dimmed]="isReviewRejected(reqIdx, rIdx)"
+              [disabled]="isInteractionLocked"
+              (click)="setReviewApproved(reqIdx, rIdx, true)">
+              批准
+            </button>
+            <button type="button" class="workflow-hitl__confirm-btn workflow-hitl__confirm-btn--reject"
+              [class.is-active]="isReviewRejected(reqIdx, rIdx)"
+              [class.is-dimmed]="isReviewApproved(reqIdx, rIdx)"
+              [disabled]="isInteractionLocked"
+              (click)="setReviewApproved(reqIdx, rIdx, false)">
+              拒绝
+            </button>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ========== 二次确认 ========== -->
+    <div class="workflow-hitl__schemas-row" *ngIf="(req.confirmationRequests?.length ?? 0) > 0">
+      <div class="workflow-hitl__group"
+        *ngFor="let confirm of req.confirmationRequests; let cIdx = index; trackBy: trackByConfirmIndex">
+        <div class="workflow-hitl__confirm-title">
+          <span class="workflow-hitl__confirm-tool" *ngIf="confirm.toolName">{{ confirm.toolName }}</span>
+          <span class="workflow-hitl__confirm-question">{{ confirm.sourceToolName ? '确认执行工具么？' : '确认继续么？' }}</span>
+        </div>
+        <div class="workflow-hitl__confirm-message" *ngIf="confirm.message">
+          <app-hitl-linkified-text [text]="confirm.message"></app-hitl-linkified-text>
+        </div>
+        <div class="workflow-hitl__confirm-note" *ngIf="confirm.note">
+          <app-hitl-linkified-text [text]="confirm.note"></app-hitl-linkified-text>
+        </div>
+        <div class="workflow-hitl__source-tool" *ngIf="confirm.sourceToolName">由 {{ confirm.sourceToolName }} 发起</div>
+        <pre class="workflow-hitl__tool-args" *ngIf="formatToolArgs(confirm.toolArgs) as args">执行参数：
+{{ args }}</pre>
+
+        <!-- 已提交：纯文本回显 -->
+        <div *ngIf="hitlItem.state.submitted" class="workflow-hitl__text-echo">
+          <span class="workflow-hitl__text-echo-item"
+            [class.workflow-hitl__text-echo-item--reject]="isRejected(reqIdx, cIdx)">
+            {{ confirmationEchoText(reqIdx, cIdx) }}
+          </span>
+        </div>
+
+        <!-- 未提交：确认 / 拒绝按钮 + 拒绝理由 -->
+        <ng-container *ngIf="!hitlItem.state.submitted">
+          <div class="workflow-hitl__confirm-actions">
+            <button type="button" class="workflow-hitl__confirm-btn workflow-hitl__confirm-btn--confirm"
+              [class.is-active]="isConfirmed(reqIdx, cIdx)"
+              [class.is-dimmed]="isRejected(reqIdx, cIdx)"
+              [disabled]="isInteractionLocked"
+              (click)="setConfirmed(reqIdx, cIdx, true)">
+              确认
+            </button>
+            <button type="button" class="workflow-hitl__confirm-btn workflow-hitl__confirm-btn--reject"
+              [class.is-active]="isRejected(reqIdx, cIdx)"
+              [class.is-dimmed]="isConfirmed(reqIdx, cIdx)"
+              [disabled]="isInteractionLocked"
+              (click)="setConfirmed(reqIdx, cIdx, false)">
+              拒绝
+            </button>
+          </div>
+
+          <div class="workflow-hitl__confirm-reject-area" *ngIf="isRejected(reqIdx, cIdx)">
+            <textarea nz-input class="workflow-hitl__confirm-reject-input"
+              [placeholder]="isSingleConfirmOnly ? '可填写拒绝理由（选填），再点一次「拒绝」提交' : '可填写拒绝理由（选填）'"
+              [ngModel]="confirmationStates[confirmKey(reqIdx, cIdx)]?.rejectNote ?? ''"
+              (ngModelChange)="updateRejectNote(reqIdx, cIdx, $event)"
+              [disabled]="isInteractionLocked"
+              [nzAutosize]="{ minRows: 2, maxRows: 4 }"></textarea>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ========== 选择题 ========== -->
+    <div class="workflow-hitl__schemas-row"
+      *ngIf="req.feedbackSchemas.length > 0">
+      <div class="workflow-hitl__group" *ngFor="let schema of req.feedbackSchemas; let sIdx = index; trackBy: trackBySchemaIndex">
+        <div class="workflow-hitl__group-title">
+          <span class="workflow-hitl__group-header" *ngIf="schema.header">
+            <app-hitl-linkified-text [text]="schema.header"></app-hitl-linkified-text>
+          </span>
+          <span class="workflow-hitl__group-question">
+            <app-hitl-linkified-text [text]="schema.question"></app-hitl-linkified-text>
+          </span>
+          <span class="workflow-hitl__group-hint" *ngIf="schema.multiSelect && canInteract">（可多选）</span>
+        </div>
+        <div class="workflow-hitl__source-tool" *ngIf="schema.sourceToolName">由 {{ schema.sourceToolName }} 发起</div>
+
+        <!-- 历史回显：无 options，仅展示 selectedOptions 纯文本 -->
+        <div *ngIf="schema.options.length === 0 && schema.selectedOptions?.length" class="workflow-hitl__text-echo">
+          <span class="workflow-hitl__text-echo-item" *ngFor="let sel of schema.selectedOptions">{{ sel }}</span>
+        </div>
+
+        <!-- 实时交互：有 options -->
+        <ng-container *ngIf="schema.options.length > 0">
+          <!-- 单选 -->
+          <nz-radio-group *ngIf="!schema.multiSelect" class="workflow-hitl__options"
+            [(ngModel)]="singleSelections[schemaKey(reqIdx, sIdx)]"
+            [disabled]="isInteractionLocked">
+            <label nz-radio class="workflow-hitl__option"
+              *ngFor="let opt of schema.options; trackBy: trackByLabel"
+              [nzValue]="opt.label">
+              <span class="workflow-hitl__option-label">{{ opt.label }}</span>
+              <span class="workflow-hitl__option-desc" *ngIf="opt.description">{{ opt.description }}</span>
+            </label>
+            <!-- 其他（自由输入） -->
+            <label nz-radio class="workflow-hitl__option workflow-hitl__option--other"
+              *ngIf="schema.allowFreeText"
+              [nzValue]="OTHER_VALUE">
+              <span class="workflow-hitl__option-label">其他</span>
+            </label>
+          </nz-radio-group>
+
+          <!-- 多选 -->
+          <div *ngIf="schema.multiSelect" class="workflow-hitl__options">
+            <label nz-checkbox class="workflow-hitl__option"
+              *ngFor="let opt of schema.options; trackBy: trackByLabel"
+              [nzChecked]="isMultiChecked(schemaKey(reqIdx, sIdx), opt.label)"
+              [nzDisabled]="isInteractionLocked"
+              (nzCheckedChange)="toggleMulti(schemaKey(reqIdx, sIdx), opt.label, $event)">
+              <span class="workflow-hitl__option-label">{{ opt.label }}</span>
+              <span class="workflow-hitl__option-desc" *ngIf="opt.description">{{ opt.description }}</span>
+            </label>
+            <!-- 其他（自由输入） -->
+            <label nz-checkbox class="workflow-hitl__option workflow-hitl__option--other"
+              *ngIf="schema.allowFreeText"
+              [nzChecked]="isMultiChecked(schemaKey(reqIdx, sIdx), OTHER_VALUE)"
+              [nzDisabled]="isInteractionLocked"
+              (nzCheckedChange)="toggleMulti(schemaKey(reqIdx, sIdx), OTHER_VALUE, $event)">
+              <span class="workflow-hitl__option-label">其他</span>
+            </label>
+          </div>
+
+          <!-- "其他"自由输入框 -->
+          <div class="workflow-hitl__other-input-area"
+            *ngIf="schema.allowFreeText && isOtherSelected(reqIdx, sIdx)">
+            <textarea nz-input class="workflow-hitl__other-input"
+              placeholder="请输入其他选项内容"
+              [ngModel]="otherFreeTexts[schemaKey(reqIdx, sIdx)] ?? ''"
+              (ngModelChange)="otherFreeTexts[schemaKey(reqIdx, sIdx)] = $event"
+              [disabled]="isInteractionLocked"
+              [readonly]="isInteractionLocked"
+              [nzAutosize]="{ minRows: 1, maxRows: 4 }"></textarea>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ========== 填空题 ========== -->
+    <div class="workflow-hitl__schemas-row"
+      *ngIf="req.inputSchemas.length > 0">
+      <div class="workflow-hitl__input-group" *ngFor="let inp of req.inputSchemas; let iIdx = index; trackBy: trackByInputIndex">
+        <label class="workflow-hitl__input-label">{{ inp.name }}</label>
+        <span class="workflow-hitl__input-desc" *ngIf="inp.description">
+          <app-hitl-linkified-text [text]="inp.description"></app-hitl-linkified-text>
+        </span>
+        <span class="workflow-hitl__source-tool" *ngIf="inp.sourceToolName">由 {{ inp.sourceToolName }} 发起</span>
+        <textarea nz-input class="workflow-hitl__input"
+          [(ngModel)]="inputValues[inputKey(reqIdx, iIdx)]"
+          [disabled]="isInteractionLocked"
+          [readonly]="isInteractionLocked"
+          [nzAutosize]="{ minRows: 2, maxRows: 8 }"
+          placeholder="请输入..."></textarea>
+      </div>
+    </div>
+
+  </ng-container>
+
+  <!-- ========== 统一底部 footer（未提交时可交互 / 提交中；已提交后必须隐藏）
+       单条 confirm 场景：点确认/拒绝即提交，不展示「提交」按钮；仅保留提交中/错误态 ========== -->
+  <div class="workflow-hitl__footer-bar"
+    *ngIf="!hitlItem.state.submitted && (submitting || errorMessage || (canInteract && !isSingleConfirmOnly))">
+    <span class="workflow-hitl__error" *ngIf="errorMessage">
+      <i nz-icon nzType="warning" nzTheme="outline"></i>
+      {{ errorMessage }}
+    </span>
+    <span class="workflow-hitl__waiting" *ngIf="submitting && !errorMessage">
+      <i nz-icon nzType="loading" nzTheme="outline"></i>
+      正在提交...
+    </span>
+    <button *ngIf="!isSingleConfirmOnly" nz-button nzType="primary" nzSize="small" class="workflow-hitl__submit"
+      [nzLoading]="submitting" [disabled]="!canSubmit"
+      (click)="submit()">
+      提交
+    </button>
+  </div>
+</div>

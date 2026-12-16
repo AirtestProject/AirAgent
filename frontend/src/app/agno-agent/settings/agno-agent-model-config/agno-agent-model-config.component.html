@@ -1,0 +1,238 @@
+<div class="agno-model-config">
+  <!-- ─── 列表页 ─── -->
+  <div class="agno-model-config__header-wrap">
+    <div class="agno-model-config__header">
+      <p>管理模型定价规则，配置千 token 计费权重</p>
+    </div>
+    <div class="agno-model-config__header-actions">
+      <div class="agno-model-config__search">
+        <i class="ph ph-magnifying-glass agno-model-config__search-icon" aria-hidden="true"></i>
+        <input type="text" placeholder="搜索模型名称..." [ngModel]="searchValue" (ngModelChange)="onSearch($event)" />
+      </div>
+      <button type="button" class="agno-model-config__add-btn" (click)="openCreateModal()">
+        <i class="ph ph-plus" aria-hidden="true"></i>
+        添加模型
+      </button>
+    </div>
+  </div>
+
+  <div class="agno-model-config__content">
+    <!-- 加载中 -->
+    <div *ngIf="loading" class="agno-model-config__loading">
+      <nz-spin nzSimple></nz-spin>
+      <span>加载中...</span>
+    </div>
+
+    <!-- 空状态 -->
+    <app-agno-empty-state *ngIf="!loading && dataList.length === 0" text="暂无模型定价配置，点击「添加模型」开始配置"
+      size="medium" plain>
+    </app-agno-empty-state>
+
+    <!-- 表格 -->
+    <ng-container *ngIf="!loading && dataList.length > 0">
+      <div class="agno-model-config__table-wrap">
+        <table class="agno-model-config__table">
+          <thead>
+            <tr>
+              <th class="agno-model-config__col--name">模型名称</th>
+              <th class="agno-model-config__col--type">定价类型</th>
+              <th class="agno-model-config__col--rules">计费规则（千token）</th>
+              <th class="agno-model-config__col--enabled">是否启用</th>
+              <th class="agno-model-config__col--actions">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of dataList">
+              <td>
+                <div class="agno-model-config__cell-name">{{ item.modelName }}</div>
+              </td>
+              <td>
+                <span class="agno-model-config__type-tag" [class.agno-model-config__type-tag--tiered]="item.pricing.type === 'tiered'">
+                  {{ getPricingTypeLabel(item.pricing) }}
+                </span>
+              </td>
+              <td>
+                <!-- 固定计费 -->
+                <ng-container *ngIf="item.pricing.type === 'fixed'">
+                  <div class="agno-model-config__rules-fixed" nz-tooltip [nzTooltipTitle]="fixedTooltip"
+                    [class.agno-model-config__rules-fixed--ellipsis]="getFixedLines(item.pricing).length > 3">
+                    <div *ngFor="let line of getFixedLines(item.pricing).slice(0, 3)">{{ line }}</div>
+                    <span *ngIf="getFixedLines(item.pricing).length > 3" class="agno-model-config__ellipsis">...</span>
+                  </div>
+                  <ng-template #fixedTooltip>
+                    <div *ngFor="let line of getFixedLines(item.pricing)">{{ line }}</div>
+                  </ng-template>
+                </ng-container>
+
+                <!-- 阶梯计费 -->
+                <ng-container *ngIf="item.pricing.type === 'tiered'">
+                  <span class="agno-model-config__rules-tiered" nz-tooltip [nzTooltipTitle]="tieredTooltip"
+                    nzTooltipPlacement="topLeft">
+                    {{ item.pricing.tiers.length }}阶计费
+                  </span>
+                  <ng-template #tieredTooltip>
+                    <pre class="agno-model-config__tiered-tooltip">{{ getTieredTooltip(item.pricing) }}</pre>
+                  </ng-template>
+                </ng-container>
+              </td>
+              <td>
+                <div class="agno-model-config__enabled-cell" [class.agno-model-config__enabled-cell--on]="item.isActive">
+                  <nz-switch [ngModel]="item.isActive" nzSize="small" (ngModelChange)="toggleEnabled(item, $event)"></nz-switch>
+                  <span class="agno-model-config__enabled-label">{{ item.isActive ? '已启用' : '已禁用' }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="agno-model-config__row-actions">
+                  <button type="button" class="agno-model-config__icon-btn" aria-label="编辑" title="编辑" (click)="openEditModal(item)">
+                    <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="agno-model-config__icon-btn" aria-label="复制" title="复制" (click)="openCopyModal(item)">
+                    <i class="ph ph-copy" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="agno-model-config__icon-btn agno-model-config__icon-btn--sync" aria-label="同步" title="从 LLM 接口同步" (click)="confirmSync(item)">
+                    <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="agno-model-config__icon-btn agno-model-config__icon-btn--danger" aria-label="删除" title="删除" (click)="confirmDelete(item)">
+                    <i class="ph ph-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="agno-model-config__pagination">
+          <nz-pagination
+            [nzTotal]="total"
+            [nzPageIndex]="pageIndex"
+            [nzPageSize]="pageSize"
+            nzSize="small"
+            [nzShowTotal]="totalTpl"
+            (nzPageIndexChange)="onPageIndexChange($event)">
+          </nz-pagination>
+          <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+        </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- 删除确认弹窗（agno-confirm-modal 全局规范） -->
+<ng-template #deleteConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon agno-confirm-modal__icon--danger">
+      <span nz-icon nzType="delete" nzTheme="outline"></span>
+    </div>
+    <div class="agno-confirm-modal__title">确认删除此模型配置？</div>
+    <div class="agno-confirm-modal__text">模型「{{ deletingRecord?.modelName }}」的定价配置将被删除，此操作不可撤销。</div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="cancelDelete()">
+        取消
+      </button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="executeDelete()">
+        确认删除
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 同步确认弹窗（agno-confirm-modal 全局规范） -->
+<ng-template #syncConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon">
+      <span nz-icon nzType="sync" nzTheme="outline"></span>
+    </div>
+    <div class="agno-confirm-modal__title">确认从 LLM 接口同步价格？</div>
+    <div class="agno-confirm-modal__text">将从 LLM 接口获取模型「{{ syncingRecord?.modelName }}」的最新价格数据并覆盖当前配置，是否继续？</div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="cancelSync()">
+        取消
+      </button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm" (click)="executeSync()">
+        确认同步
+      </button>
+    </div>
+  </div>
+</ng-template>
+<nz-modal
+  [(nzVisible)]="modalVisible"
+  [nzTitle]="modalMode === 'edit' ? '编辑模型' : '添加模型'"
+  [nzOkLoading]="submitting"
+  nzOkText="保存"
+  nzCancelText="取消"
+  (nzOnOk)="submitForm()"
+  (nzOnCancel)="modalVisible = false"
+  [nzWidth]="720"
+>
+  <ng-container *nzModalContent>
+    <div class="agno-model-form">
+      <!-- ① 模型名称 -->
+      <div class="agno-model-form__field">
+        <label class="agno-model-form__meta-label">模型名称<span class="agno-model-form__required">*</span></label>
+        <input type="text" class="agno-model-form__text-input" placeholder="如 claude-sonnet-4-20250514"
+          [(ngModel)]="formModelName" />
+      </div>
+
+      <!-- ② 计费类型 -->
+      <div class="agno-model-form__field">
+        <label class="agno-model-form__meta-label">计费类型</label>
+        <div class="agno-model-form__radio-toggle">
+          <button type="button" [class.agno-model-form__radio-btn--active]="formPricingType === 'fixed'"
+            (click)="onPricingTypeChange('fixed')">固定计费</button>
+          <button type="button" [class.agno-model-form__radio-btn--active]="formPricingType === 'tiered'"
+            (click)="onPricingTypeChange('tiered')">阶梯计费</button>
+        </div>
+      </div>
+
+      <!-- ③ 启用 -->
+      <div class="agno-model-form__field agno-model-form__field--row">
+        <label class="agno-model-form__meta-label">启用</label>
+        <nz-switch [(ngModel)]="formIsActive"></nz-switch>
+      </div>
+
+      <!-- ④ 计费规则（区域可滚动） -->
+      <div class="agno-model-form__pricing-section">
+        <label class="agno-model-form__meta-label agno-model-form__meta-label--section">计费规则</label>
+        <div class="agno-model-form__pricing-scroll">
+          <!-- 固定计费：单张卡片 -->
+          <ng-container *ngIf="formPricingType === 'fixed'">
+            <app-pricing-card
+              [rows]="formFixedCard.rows"
+              (addRow)="addPriceRow(formFixedCard.rows)"
+              (removeRow)="removePriceRow(formFixedCard.rows, $event)">
+            </app-pricing-card>
+          </ng-container>
+
+          <!-- 阶梯计费：多张卡片 -->
+          <ng-container *ngIf="formPricingType === 'tiered'">
+            <div *ngFor="let card of formTieredCards; let i = index; trackBy: trackByIndex"
+              class="agno-model-form__tier-card">
+              <div class="agno-model-form__tier-card-header">
+                <div class="agno-model-form__tier-badge">第 {{ i + 1 }} 阶</div>
+                <div class="agno-model-form__tier-upto">
+                  <label>上限 token（留空表示无上限）</label>
+                  <input type="number" class="agno-model-form__upto-input"
+                    [ngModel]="card.upTo" (ngModelChange)="card.upTo = $event" placeholder="∞" />
+                </div>
+                <button *ngIf="formTieredCards.length > 1" type="button"
+                  class="agno-model-form__tier-del" (click)="removeTieredCard(i)">
+                  <i class="ph ph-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+              <app-pricing-card
+                [rows]="card.rows"
+                (addRow)="addPriceRow(card.rows)"
+                (removeRow)="removePriceRow(card.rows, $event)">
+              </app-pricing-card>
+            </div>
+
+            <button type="button" class="agno-model-form__add-tier-btn" (click)="addTieredCard()">
+              <i class="ph ph-plus-circle" aria-hidden="true"></i>
+              增加阶梯计费规则
+            </button>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</nz-modal>

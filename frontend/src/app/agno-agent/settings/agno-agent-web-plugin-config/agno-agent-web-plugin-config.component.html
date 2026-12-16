@@ -1,0 +1,345 @@
+<div class="agno-web-plugin-config">
+  <div class="agno-web-plugin-config__header-wrap">
+    <div class="agno-web-plugin-config__header">
+      <p>登记可在「Web 插件」页签中打开的第三方页面，并配置可见范围。</p>
+    </div>
+    <button type="button" class="agno-web-plugin-config__add-btn" (click)="openAddModal()">
+      <i class="ph ph-plus" aria-hidden="true"></i>
+      登记插件
+    </button>
+  </div>
+
+  <div class="agno-web-plugin-config__jwt-row">
+    <button
+      type="button"
+      class="agno-web-plugin-config__jwt-btn"
+      [disabled]="fetchingPublicKey"
+      (click)="fetchJwtPublicKey()"
+      aria-label="获取平台 JWT 公钥">
+      <i class="ph ph-key" aria-hidden="true"></i>
+      {{ fetchingPublicKey ? '获取中...' : jwtButtonLabel }}
+    </button>
+  </div>
+
+  <div class="agno-web-plugin-config__toolbar">
+    <nz-input-group class="agno-web-plugin-config__search" [nzPrefix]="searchPrefix">
+      <input
+        nz-input
+        type="search"
+        placeholder="按名称搜索"
+        [(ngModel)]="searchName"
+        (ngModelChange)="onSearchInput()"
+        aria-label="按名称搜索插件" />
+    </nz-input-group>
+    <ng-template #searchPrefix>
+      <span nz-icon nzType="search" nzTheme="outline"></span>
+    </ng-template>
+    <nz-select
+      class="agno-web-plugin-config__visibility-filter"
+      [(ngModel)]="filterVisibility"
+      (ngModelChange)="onVisibilityFilterChange()"
+      nzPlaceHolder="全部可见性"
+      aria-label="按可见性筛选">
+      <nz-option nzValue="" nzLabel="全部可见性"></nz-option>
+      <nz-option nzValue="private" nzLabel="仅自己"></nz-option>
+      <nz-option nzValue="group" nzLabel="组可见"></nz-option>
+    </nz-select>
+  </div>
+
+  <div class="agno-web-plugin-config__content">
+    <div *ngIf="loading" class="agno-web-plugin-config__loading">
+      <nz-spin nzSimple></nz-spin>
+      <span>加载中...</span>
+    </div>
+    <div *ngIf="!loading && errorText" class="agno-web-plugin-config__error">{{ errorText }}</div>
+
+    <app-agno-empty-state
+      *ngIf="!loading && !errorText && plugins.length === 0"
+      text="暂无 Web 插件"
+      plain
+      size="large">
+    </app-agno-empty-state>
+
+    <ng-container *ngIf="!loading && plugins.length > 0">
+      <div class="agno-web-plugin-config__table-wrap">
+        <table class="agno-web-plugin-config__table">
+          <thead>
+            <tr>
+              <th class="agno-web-plugin-config__col--name">插件名称</th>
+              <th class="agno-web-plugin-config__col--access">接入方式</th>
+              <th class="agno-web-plugin-config__col--visibility">可见性</th>
+              <th class="agno-web-plugin-config__col--enabled">启用状态</th>
+              <th class="agno-web-plugin-config__col--time">更新时间</th>
+              <th class="agno-web-plugin-config__col--actions">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of plugins; trackBy: trackByPluginId">
+              <td>
+                <div class="agno-web-plugin-config__cell-name">{{ item.name }}</div>
+                <div class="agno-web-plugin-config__cell-creator">{{ pluginDescription(item) || '暂无描述' }}</div>
+              </td>
+              <td>
+                <span class="agno-web-plugin-config__access-tag" [class.agno-web-plugin-config__access-tag--sdk]="item.accessType === 'sdk'">
+                  {{ item.accessType === 'sdk' ? 'SDK' : 'Web URL' }}
+                </span>
+              </td>
+              <td>
+                <span class="agno-web-plugin-config__visibility-tag">{{ visibilityLabel(item.visibility) }}</span>
+              </td>
+              <td>
+                <div
+                  class="agno-web-plugin-config__enabled-cell"
+                  [class.agno-web-plugin-config__enabled-cell--on]="item.enabled">
+                  <span class="agno-web-plugin-config__enabled-dot"></span>
+                  <span class="agno-web-plugin-config__enabled-label">{{ item.enabled ? '已启用' : '已禁用' }}</span>
+                </div>
+              </td>
+              <td class="agno-web-plugin-config__cell-time">{{ formatTime(item.updatedAt) }}</td>
+              <td>
+                <div class="agno-web-plugin-config__row-actions">
+                  <button
+                    type="button"
+                    class="agno-web-plugin-config__action"
+                    aria-label="详情"
+                    (click)="openDetailModal(item)">
+                    <i class="ph ph-eye" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="agno-web-plugin-config__action"
+                    aria-label="编辑"
+                    (click)="openEditModal(item)">
+                    <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="agno-web-plugin-config__action agno-web-plugin-config__action--danger"
+                    [disabled]="deletingId === item.id"
+                    (click)="deletePlugin(item)">
+                    <i class="ph ph-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </div>
+
+  <div class="agno-web-plugin-config__overlay" *ngIf="modalVisible" (click)="modalVisible = false">
+    <div
+      class="agno-web-plugin-config__modal"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="web-plugin-modal-title">
+      <div class="agno-web-plugin-config__modal-header">
+        <h3 id="web-plugin-modal-title" class="agno-web-plugin-config__modal-title">{{ modalTitle() }}</h3>
+        <button type="button" class="agno-web-plugin-config__modal-close" aria-label="关闭" (click)="modalVisible = false">
+          <span nz-icon nzType="close" nzTheme="outline"></span>
+        </button>
+      </div>
+
+      <div class="agno-web-plugin-config__modal-body">
+        <label class="agno-web-plugin-config__form-label" for="web-plugin-name">名称 <span aria-hidden="true">*</span></label>
+        <input
+          id="web-plugin-name"
+          type="text"
+          class="agno-web-plugin-config__form-input"
+          [(ngModel)]="formName"
+          placeholder="如：设备控制台"
+          autocomplete="off" />
+
+        <label class="agno-web-plugin-config__form-label">接入方式 <span aria-hidden="true">*</span></label>
+        <nz-radio-group [(ngModel)]="formAccessType" (ngModelChange)="onAccessTypeChange()" class="agno-web-plugin-config__radio-group">
+          <label nz-radio nzValue="web_url">Web URL</label>
+          <label nz-radio nzValue="sdk">SDK</label>
+        </nz-radio-group>
+
+        <ng-container *ngIf="formAccessType === 'web_url'">
+          <label class="agno-web-plugin-config__form-label" for="web-plugin-url">URL <span aria-hidden="true">*</span></label>
+          <input
+            id="web-plugin-url"
+            type="url"
+            class="agno-web-plugin-config__form-input"
+            [(ngModel)]="formUrl"
+            placeholder="https://example.com/plugin"
+            autocomplete="off" />
+        </ng-container>
+
+        <ng-container *ngIf="formAccessType === 'sdk'">
+          <label class="agno-web-plugin-config__form-label">上传 JS SDK <span aria-hidden="true">*</span></label>
+          <div class="agno-web-plugin-config__sdk-upload">
+            <input
+              type="file"
+              accept=".js"
+              class="agno-web-plugin-config__sdk-upload-input"
+              #sdkFileInput
+              (change)="onSdkFileSelected($event)"
+              [disabled]="sdkUploading" />
+            <div class="agno-web-plugin-config__sdk-upload-area" (click)="sdkFileInput.click()">
+              <ng-container *ngIf="!sdkUploading && !formUrl">
+                <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                <span>点击选择 .js 文件</span>
+              </ng-container>
+              <ng-container *ngIf="sdkUploading">
+                <nz-spin nzSimple nzSize="small"></nz-spin>
+                <span>上传中 {{ sdkUploadPercent }}%</span>
+              </ng-container>
+              <ng-container *ngIf="!sdkUploading && formUrl">
+                <i class="ph ph-check-circle" aria-hidden="true"></i>
+                <span class="agno-web-plugin-config__sdk-upload-name">{{ sdkFileName || '已上传' }}</span>
+                <span class="agno-web-plugin-config__sdk-upload-reupload">重新上传</span>
+              </ng-container>
+            </div>
+            <div *ngIf="sdkUploading" class="agno-web-plugin-config__sdk-upload-progress">
+              <div class="agno-web-plugin-config__sdk-upload-progress-bar" [style.width.%]="sdkUploadPercent"></div>
+            </div>
+          </div>
+
+          <label class="agno-web-plugin-config__form-label" for="web-plugin-backend-url">服务端地址</label>
+          <input
+            id="web-plugin-backend-url"
+            type="url"
+            class="agno-web-plugin-config__form-input"
+            [(ngModel)]="formBackendBaseUrl"
+            placeholder="https://your-plugin-backend.com"
+            autocomplete="off" />
+          <p class="agno-web-plugin-config__form-hint">SDK 插件后端 API 根地址，用于换票和业务请求。</p>
+        </ng-container>
+
+        <label class="agno-web-plugin-config__form-label" for="web-plugin-desc">描述</label>
+        <textarea
+          id="web-plugin-desc"
+          class="agno-web-plugin-config__form-textarea"
+          [(ngModel)]="formDescription"
+          rows="3"
+          placeholder="可选，便于组内识别用途"></textarea>
+
+        <label class="agno-web-plugin-config__form-label">权限</label>
+        <nz-radio-group [(ngModel)]="formVisibility" class="agno-web-plugin-config__radio-group">
+          <label nz-radio *ngFor="let opt of visibilityOptions" [nzValue]="opt.value">{{ opt.label }}</label>
+        </nz-radio-group>
+        <p class="agno-web-plugin-config__form-hint">「组可见」对当前项目组内成员展示。</p>
+
+        <label class="agno-web-plugin-config__form-label">是否可用</label>
+        <nz-switch [(ngModel)]="formEnabled" nzSize="small"></nz-switch>
+        <p class="agno-web-plugin-config__form-hint">关闭后不会在 Web 插件页签加载。</p>
+      </div>
+
+      <div class="agno-web-plugin-config__modal-footer">
+        <button type="button" class="agno-web-plugin-config__btn agno-web-plugin-config__btn--ghost" (click)="modalVisible = false">
+          取消
+        </button>
+        <button
+          type="button"
+          class="agno-web-plugin-config__btn agno-web-plugin-config__btn--primary"
+          [disabled]="saving"
+          (click)="savePlugin()">
+          {{ submitButtonText() }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="agno-web-plugin-config__overlay" *ngIf="detailModalVisible" (click)="detailModalVisible = false">
+    <div
+      class="agno-web-plugin-config__modal agno-web-plugin-config__modal--detail"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="web-plugin-detail-title">
+      <div class="agno-web-plugin-config__modal-header">
+        <h3 id="web-plugin-detail-title" class="agno-web-plugin-config__modal-title">插件详情</h3>
+        <button type="button" class="agno-web-plugin-config__modal-close" aria-label="关闭" (click)="detailModalVisible = false">
+          <span nz-icon nzType="close" nzTheme="outline"></span>
+        </button>
+      </div>
+
+      <div class="agno-web-plugin-config__modal-body">
+        <div *ngIf="detailLoading" class="agno-web-plugin-config__loading">
+          <nz-spin nzSimple></nz-spin>
+          <span>加载中...</span>
+        </div>
+
+        <div *ngIf="!detailLoading && detailPlugin" class="agno-web-plugin-config__detail">
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">ID</span>
+            <span class="agno-web-plugin-config__detail-value">{{ detailPlugin.id }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">名称</span>
+            <span class="agno-web-plugin-config__detail-value">{{ detailPlugin.name }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">URL</span>
+            <span class="agno-web-plugin-config__detail-value agno-web-plugin-config__detail-value--break">{{ detailPlugin.url }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">项目组</span>
+            <span class="agno-web-plugin-config__detail-value">{{ detailPlugin.groupName || '-' }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">描述</span>
+            <span class="agno-web-plugin-config__detail-value">{{ pluginDescription(detailPlugin) || '-' }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">可见性</span>
+            <span class="agno-web-plugin-config__detail-value">{{ visibilityLabel(detailPlugin.visibility) }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">是否可用</span>
+            <span class="agno-web-plugin-config__detail-value">{{ detailPlugin.enabled ? '是' : '否' }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">创建人</span>
+            <span class="agno-web-plugin-config__detail-value">{{ detailPlugin.createdByUsername || detailPlugin.createdBy || '-' }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">创建时间</span>
+            <span class="agno-web-plugin-config__detail-value">{{ formatTime(detailPlugin.createdAt) }}</span>
+          </div>
+          <div class="agno-web-plugin-config__detail-row">
+            <span class="agno-web-plugin-config__detail-label">更新时间</span>
+            <span class="agno-web-plugin-config__detail-value">{{ formatTime(detailPlugin.updatedAt) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="agno-web-plugin-config__modal-footer">
+        <button type="button" class="agno-web-plugin-config__btn agno-web-plugin-config__btn--ghost" (click)="detailModalVisible = false">
+          关闭
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #deleteConfirmTpl let-ref="modalRef">
+    <div class="agno-confirm-modal__body">
+      <div class="agno-confirm-modal__title">
+        <span nz-icon nzType="exclamation-circle" class="agno-confirm-modal__icon"></span>
+        <span class="agno-confirm-modal__text">
+          确定删除插件
+          <strong>{{ confirmDeleteTarget }}</strong>
+          吗？删除后不可恢复。
+        </span>
+      </div>
+      <div class="agno-confirm-modal__footer">
+        <button
+          type="button"
+          class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+          (click)="ref.close('cancel')">
+          取消
+        </button>
+        <button
+          type="button"
+          class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+          (click)="ref.close('confirm')">
+          删除
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</div>

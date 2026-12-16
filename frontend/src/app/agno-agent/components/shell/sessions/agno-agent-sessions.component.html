@@ -1,0 +1,345 @@
+<div class="flex flex-col flex-1 w-full min-h-0 agno-sessions__wrap">
+  <!-- 搜索会话 -->
+  <div class="agno-sessions__search">
+    <i class="ph ph-magnifying-glass agno-sessions__search-icon" aria-hidden="true"></i>
+    <input class="agno-sessions__search-input" type="text" [ngModel]="searchKeyword"
+      (ngModelChange)="onSearchInput($event)" placeholder="搜索会话标题/数字员工..." aria-label="搜索会话" />
+    <button *ngIf="searchKeyword" type="button" class="agno-sessions__search-clear" (click)="clearSearch()" title="清空"
+      aria-label="清空搜索">
+      <i class="ph ph-x" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <!-- Tab 切换-->
+  <div class="agno-sessions__tabs" role="tablist">
+    <button type="button" class="agno-sessions__tab" role="tab" [attr.aria-selected]="activeTab === 'recent'"
+      [class.agno-sessions__tab--active]="activeTab === 'recent'" (click)="switchTab('recent')">
+      <span class="agno-sessions__tab-dot" aria-hidden="true"><i class="ph ph-user"></i></span>
+      <span>个人会话</span>
+    </button>
+    <button type="button" class="agno-sessions__tab" role="tab" [attr.aria-selected]="activeTab === 'task'"
+      [class.agno-sessions__tab--active]="activeTab === 'task'" (click)="switchTab('task')">
+      <span class="agno-sessions__tab-dot" aria-hidden="true"><i class="ph ph-users"></i></span>
+      <span>协同会话</span>
+    </button>
+  </div>
+
+  <!-- 个人会话 Loading -->
+  <div *ngIf="activeTab === 'recent' && state.isSessionsLoading" class="flex-shrink-0 px-1 space-y-1">
+    <nz-skeleton *ngFor="let _ of [1,2,3,4]" [nzActive]="true" [nzParagraph]="{ rows: 1 }"></nz-skeleton>
+  </div>
+
+  <!-- 协同会话 Loading -->
+  <div *ngIf="activeTab === 'task' && isTaskSessionsLoading" class="flex-shrink-0 px-1 space-y-1">
+    <nz-skeleton *ngFor="let _ of [1,2,3]" [nzActive]="true" [nzParagraph]="{ rows: 1 }"></nz-skeleton>
+  </div>
+
+  <!-- 个人会话 空状态 -->
+  <app-agno-empty-state
+    *ngIf="activeTab === 'recent' && !state.isSessionsLoading && !searchKeyword && (!state.sessions || state.sessions.length === 0)"
+    text="暂无个人对话"
+    plain
+    size="large"
+    [iconSize]="140"
+  ></app-agno-empty-state>
+
+  <!-- 个人会话 搜索无结果 -->
+  <app-agno-empty-state
+    *ngIf="activeTab === 'recent' && !state.isSessionsLoading && isRecentSearchEmpty"
+    [text]="'没有匹配「' + searchKeyword + '」的会话'"
+    plain
+    size="large"
+    [iconSize]="140"
+  ></app-agno-empty-state>
+
+  <!-- 协同会话 空状态 -->
+  <app-agno-empty-state
+    *ngIf="activeTab === 'task' && !isTaskSessionsLoading && !searchKeyword && isTaskCategoriesEmpty"
+    text="暂无协同对话"
+    plain
+    size="large"
+    [iconSize]="140"
+  ></app-agno-empty-state>
+
+  <!-- 协同会话 搜索无结果 -->
+  <app-agno-empty-state
+    *ngIf="activeTab === 'task' && !isTaskSessionsLoading && isTaskSearchEmpty"
+    [text]="'没有匹配「' + searchKeyword + '」的协同会话'"
+    plain
+    size="large"
+    [iconSize]="140"
+  ></app-agno-empty-state>
+
+  <!-- 统一列表容器 -->
+  <div #scrollContainer
+    *ngIf="(activeTab === 'recent' && !state.isSessionsLoading && state.sessions?.length && !isRecentSearchEmpty) || (activeTab === 'task' && !isTaskSessionsLoading && !isTaskCategoriesEmpty && !isTaskSearchEmpty)"
+    class="flex flex-col flex-1 mt-1.5 agno-sessions__list">
+
+    <!-- 个人会话列表 -->
+    <ng-container *ngIf="activeTab === 'recent'">
+      <div *ngFor="let entry of displaySessions; let i = index"
+        class="agno-session-item group flex h-[40px] w-full items-center rounded-[10px] transition-all duration-300 cursor-pointer"
+        [class.agno-session-item--selected]="state.sessionId === entry.sessionId"
+        [class.agno-session-item--multi-selected]="multiSelectIds.has(entry.sessionId)"
+        (click)="onSessionItemClick($event, entry, i)" (contextmenu)="onSessionContextMenu($event, entry)">
+        <span *ngIf="isMultiSelectMode" class="agno-session-item__check shrink-0" aria-hidden="true">
+          <i class="ph" [class.ph-check-square]="multiSelectIds.has(entry.sessionId)"
+            [class.ph-square]="!multiSelectIds.has(entry.sessionId)"></i>
+        </span>
+        <button type="button"
+          class="agno-session-item__text cursor-pointer flex min-w-0 flex-1 items-center bg-transparent text-left text-[14px] font-[400]">
+          <img *ngIf="entry.trigger === 'im_chat'" class="agno-session-item__name-icon agno-session-item__name-icon--img"
+            src="assets/fileicon/im.svg" alt="" aria-hidden="true" />
+          <i *ngIf="entry.trigger !== 'im_chat'" class="agno-session-item__name-icon ph ph-chat-centered-dots"
+            aria-hidden="true"></i>
+          <!-- 展示态 -->
+          <ng-container *ngIf="editingTitleSessionId !== entry.sessionId">
+            <span class="truncate" nz-tooltip [nzTooltipTitle]="entry.sessionName || '-'" nzTooltipPlacement="right"
+              [nzTooltipMouseEnterDelay]="0.5">{{ entry.sessionName || '-' }}</span>
+          </ng-container>
+          <!-- 编辑态 -->
+          <ng-container *ngIf="editingTitleSessionId === entry.sessionId">
+            <input class="agno-session-title-edit-input agno-session-title-edit-input--active" type="text"
+              [(ngModel)]="editingTitleValue" [disabled]="savingTitleSessionId === entry.sessionId" maxlength="100"
+              (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()"
+              (keydown)="onTitleEditKeydown($event, entry)" (blur)="saveTitleEdit(entry)" />
+            <span *ngIf="savingTitleSessionId === entry.sessionId" class="agno-session-title-saving shrink-0">
+              <span nz-icon nzType="loading" nzTheme="outline"></span>
+            </span>
+          </ng-container>
+        </button>
+        <span *ngIf="isSessionChatRunning(entry.sessionId)" class="ml-1 agno-session-item__running" title="Chat 运行中"
+          aria-label="Chat 运行中">
+          <span class="agno-session-item__running-dot" aria-hidden="true"></span>
+        </span>
+        <!-- trailing 槽位：置顶图标 与「...」更多按钮 同位叠放，hover 时切换 -->
+        <span *ngIf="!isMultiSelectMode && editingTitleSessionId !== entry.sessionId"
+          class="agno-session-item__trailing shrink-0">
+          <!-- 置顶标识（静止态显示） -->
+          <i *ngIf="isPinned(entry.sessionId)" class="ph ph-push-pin agno-session-item__pin-flag" aria-hidden="true"
+            title="已置顶"></i>
+          <!-- 「...」更多菜单（hover 显示） -->
+          <button type="button"
+            class="flex items-center justify-center w-6 h-6 transition-opacity bg-transparent rounded-md cursor-pointer agno-session-item__more text-muted hover:bg-background-secondary hover:text-primary"
+            nz-dropdown [nzDropdownMenu]="itemMoreMenu" nzTrigger="click" nzPlacement="bottomRight"
+            (click)="onMoreMenuOpen(entry, $event)" [attr.aria-label]="'更多操作 ' + (entry.sessionName || entry.sessionId)"
+            title="更多操作">
+            <i class="ph ph-dots-three" aria-hidden="true"></i>
+          </button>
+        </span>
+      </div>
+      <div *ngIf="loadingMore" class="py-2 text-xs text-center agno-sessions__more text-muted">加载中...</div>
+      <div *ngIf="hasMore && !loadingMore && state.sessions?.length"
+        class="py-1 text-xs text-center agno-sessions__more text-muted">滚动加载更多</div>
+    </ng-container>
+
+    <!-- 协同会话列表（按分类层级展示） -->
+    <ng-container *ngIf="activeTab === 'task'">
+      <div *ngFor="let cat of taskCategories; let catIdx = index" class="agno-task-category">
+        <!-- 分类标题行 -->
+        <div class="agno-task-category__header"
+          [class.agno-task-category__header--disabled]="!cat.loading && filterTaskSessions(cat.sessions).length === 0"
+          (click)="toggleCategory(cat)">
+          <i class="agno-task-category__arrow ph"
+            [class.ph-caret-right]="cat.collapsed || (!cat.loading && filterTaskSessions(cat.sessions).length === 0)"
+            [class.ph-caret-down]="!cat.collapsed && (cat.loading || filterTaskSessions(cat.sessions).length > 0)"
+            aria-hidden="true"></i>
+          <span class="agno-task-category__label">{{ cat.label }}</span>
+          <span class="agno-task-category__count">({{ filterTaskSessions(cat.sessions).length }})</span>
+          <!-- 刷新当前分类（重新拉取第一页） -->
+          <button *ngIf="!cat.loading && !cat.loadingMore" type="button"
+            class="agno-task-category__load-more" title="刷新" (click)="refreshCategorySessions(cat, $event)">
+            <i class="ph ph-arrow-clockwise" aria-hidden="true"></i>
+          </button>
+          <span *ngIf="cat.loading || cat.loadingMore" class="agno-task-category__loading">
+            <i class="ph ph-spinner" aria-hidden="true"></i>
+          </span>
+        </div>
+        <!-- 分类下的 session 列表 -->
+        <div *ngIf="!cat.collapsed && (cat.loading || filterTaskSessions(cat.sessions).length > 0)"
+          class="agno-task-category__sessions">
+          <!-- 分类 loading 态 -->
+          <div *ngIf="cat.loading" class="py-1 pl-5">
+            <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 1 }"></nz-skeleton>
+          </div>
+          <!-- session 列表 -->
+          <ng-container *ngFor="let entry of filterTaskSessions(cat.sessions); let i = index">
+            <div
+              class="agno-session-item agno-session-item--indented group flex w-full items-center rounded-[10px] transition-all duration-300 cursor-pointer"
+              [class.agno-session-item--selected]="state.sessionId === entry.sessionId"
+              [class.agno-session-item--multi-selected]="multiSelectIds.has(entry.sessionId)"
+              (click)="onTaskSessionItemClick($event, entry, i)"
+              (contextmenu)="onTaskSessionContextMenu($event, entry)">
+              <span *ngIf="isMultiSelectMode" class="agno-session-item__check shrink-0" aria-hidden="true">
+                <i class="ph" [class.ph-check-square]="multiSelectIds.has(entry.sessionId)"
+                  [class.ph-square]="!multiSelectIds.has(entry.sessionId)"></i>
+              </span>
+              <button type="button"
+                class="agno-session-item__text cursor-pointer flex min-w-0 flex-1 items-center bg-transparent text-left text-[14px] font-[400]">
+                <img *ngIf="cat.value === 'im_chat'" class="agno-session-item__name-icon agno-session-item__name-icon--img"
+                  src="assets/fileicon/im.svg" alt="" aria-hidden="true" />
+                <i *ngIf="cat.value !== 'im_chat'" class="agno-session-item__name-icon ph ph-lightning"
+                  aria-hidden="true"></i>
+                <!-- 展示态：用 entry.id 精确匹配，避免同 sessionId 多行同时进入编辑 -->
+                <ng-container *ngIf="editingTaskTitleItemId !== entry.id">
+                  <span class="truncate" nz-tooltip [nzTooltipTitle]="entry.title || entry.firstMessage || '-'"
+                    nzTooltipPlacement="right" [nzTooltipMouseEnterDelay]="0.4">{{ entry.title || entry.firstMessage ||
+                    '-' }}</span>
+                </ng-container>
+                <!-- 编辑态 -->
+                <ng-container *ngIf="editingTaskTitleItemId === entry.id">
+                  <input class="agno-session-title-edit-input agno-session-title-edit-input--active" type="text"
+                    [(ngModel)]="editingTitleValue" [disabled]="savingTitleSessionId === entry.sessionId"
+                    maxlength="100" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()"
+                    (keydown)="onTaskTitleEditKeydown($event, entry)" (blur)="saveTaskTitleEdit(entry)" />
+                  <span *ngIf="savingTitleSessionId === entry.sessionId" class="agno-session-title-saving shrink-0">
+                    <span nz-icon nzType="loading" nzTheme="outline"></span>
+                  </span>
+                </ng-container>
+              </button>
+              <span *ngIf="isSessionChatRunning(entry.sessionId)" class="ml-1 agno-session-item__running" title="运行中"
+                aria-label="运行中">
+                <span class="agno-session-item__running-dot" aria-hidden="true"></span>
+              </span>
+              <!-- trailing 槽位：置顶图标 与「...」更多按钮 同位叠放，hover 时切换 -->
+              <span *ngIf="!isMultiSelectMode && editingTaskTitleItemId !== entry.id"
+                class="agno-session-item__trailing shrink-0">
+                <!-- 置顶标识（静止态显示） -->
+                <i *ngIf="isTaskPinned(entry.sessionId)" class="ph ph-push-pin agno-session-item__pin-flag"
+                  aria-hidden="true" title="已置顶"></i>
+                <!-- 「...」更多菜单（hover 显示） -->
+                <button type="button"
+                  class="flex items-center justify-center w-6 h-6 transition-opacity bg-transparent rounded-md cursor-pointer agno-session-item__more text-muted hover:bg-background-secondary hover:text-primary"
+                  nz-dropdown [nzDropdownMenu]="taskMoreMenu" nzTrigger="click" nzPlacement="bottomRight"
+                  (click)="onTaskMoreMenuOpen(entry, $event)"
+                  [attr.aria-label]="'更多操作 ' + (entry.title || entry.sessionId)" title="更多操作">
+                  <i class="ph ph-dots-three" aria-hidden="true"></i>
+                </button>
+              </span>
+            </div>
+          </ng-container>
+          <!-- 分类底部：加载更多 -->
+          <button *ngIf="!cat.loading && cat.hasMore && !cat.loadingMore" type="button"
+            class="agno-task-category__footer-more" (click)="loadMoreCategorySessions(cat, $event)">
+            加载更多
+          </button>
+          <div *ngIf="!cat.loading && cat.loadingMore" class="agno-task-category__footer-more agno-task-category__footer-more--loading">
+            加载中...
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- 底部：批量管理 -->
+  <div class="agno-sessions__footer">
+    <ng-container *ngIf="!isMultiSelectMode">
+      <button type="button" class="agno-sessions__batch-btn" (click)="enterBatchMode()" aria-label="会话批量管理">
+        <i class="ph ph-stack" aria-hidden="true"></i>
+        <span>会话批量管理</span>
+      </button>
+    </ng-container>
+    <ng-container *ngIf="isMultiSelectMode">
+      <button type="button" class="agno-sessions__batch-btn agno-sessions__batch-btn--ghost" (click)="exitBatchMode()">
+        取消
+      </button>
+      <button type="button" class="agno-sessions__batch-btn agno-sessions__batch-btn--danger"
+        [disabled]="multiSelectIds.size === 0" (click)="batchDeleteSelected()">
+        删除（{{ multiSelectIds.size }}）
+      </button>
+    </ng-container>
+  </div>
+
+  <!-- 历史项「...」更多菜单 -->
+  <nz-dropdown-menu #itemMoreMenu="nzDropdownMenu">
+    <ul nz-menu class="agno-session-more-menu">
+      <li nz-menu-item (click)="moreMenuTogglePin()">
+        <i class="ph agno-session-more-menu__icon"
+          [class.ph-push-pin]="!(moreMenuEntry && isPinned(moreMenuEntry.sessionId))"
+          [class.ph-push-pin-slash]="moreMenuEntry && isPinned(moreMenuEntry.sessionId)" aria-hidden="true"></i>
+        <span>{{ moreMenuEntry && isPinned(moreMenuEntry.sessionId) ? '取消置顶' : '置顶' }}</span>
+      </li>
+      <li nz-menu-item (click)="moreMenuRename($event)">
+        <i class="ph ph-pencil-simple agno-session-more-menu__icon" aria-hidden="true"></i>
+        <span>重命名</span>
+      </li>
+      <li nz-menu-item class="agno-session-more-menu__item--danger" (click)="moreMenuDelete($event)">
+        <i class="ph ph-trash agno-session-more-menu__icon" aria-hidden="true"></i>
+        <span>删除</span>
+      </li>
+    </ul>
+  </nz-dropdown-menu>
+
+  <!-- 协同会话「...」更多菜单（置顶 / 重命名 / 删除） -->
+  <nz-dropdown-menu #taskMoreMenu="nzDropdownMenu">
+    <ul nz-menu class="agno-session-more-menu">
+      <li nz-menu-item (click)="taskMoreMenuTogglePin()">
+        <i class="ph agno-session-more-menu__icon"
+          [class.ph-push-pin]="!(moreMenuTaskEntry && isTaskPinned(moreMenuTaskEntry.sessionId))"
+          [class.ph-push-pin-slash]="moreMenuTaskEntry && isTaskPinned(moreMenuTaskEntry.sessionId)"
+          aria-hidden="true"></i>
+        <span>{{ moreMenuTaskEntry && isTaskPinned(moreMenuTaskEntry.sessionId) ? '取消置顶' : '置顶' }}</span>
+      </li>
+      <li *ngIf="canDeleteTaskSession" nz-menu-item (click)="taskMoreMenuRename($event)">
+        <i class="ph ph-pencil-simple agno-session-more-menu__icon" aria-hidden="true"></i>
+        <span>重命名</span>
+      </li>
+      <li *ngIf="canDeleteTaskSession" nz-menu-item class="agno-session-more-menu__item--danger"
+        (click)="taskMoreMenuDelete($event)">
+        <i class="ph ph-trash agno-session-more-menu__icon" aria-hidden="true"></i>
+        <span>删除</span>
+      </li>
+    </ul>
+  </nz-dropdown-menu>
+
+  <!-- 右键菜单 -->
+  <div *ngIf="contextMenuVisible" class="agno-context-menu" [style.left.px]="contextMenuX" [style.top.px]="contextMenuY"
+    role="menu" aria-label="会话操作">
+    <!-- 多选模式：仅显示批量删除 -->
+    <ng-container *ngIf="isMultiSelectMode">
+      <div class="agno-context-menu__item agno-context-menu__item--danger" role="menuitem" tabindex="0"
+        (click)="batchDeleteSelected()">
+        <i class="ph ph-trash" aria-hidden="true"></i>
+        <span>批量删除（{{ multiSelectIds.size }}个）</span>
+      </div>
+    </ng-container>
+    <!-- 单选模式：可见范围切换 -->
+    <ng-container *ngIf="!isMultiSelectMode">
+      <div class="agno-context-menu__item" [class.agno-context-menu__item--active]="contextMenuScope === 'private'"
+        role="menuitem" tabindex="0" (click)="changeSessionScope('private')">
+        <i class="ph ph-lock-simple" aria-hidden="true"></i>
+        <span>仅自己可见</span>
+        <i *ngIf="contextMenuScope === 'private'" class="ph ph-check agno-context-menu__check" aria-hidden="true"></i>
+      </div>
+      <div class="agno-context-menu__item" [class.agno-context-menu__item--active]="contextMenuScope === 'project'"
+        role="menuitem" tabindex="0" (click)="changeSessionScope('project')">
+        <i class="ph ph-users" aria-hidden="true"></i>
+        <span>转为协同会话(全组可见)</span>
+        <i *ngIf="contextMenuScope === 'project'" class="ph ph-check agno-context-menu__check" aria-hidden="true"></i>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- 自定义确认弹框模板 -->
+  <ng-template #confirmModalTpl let-ref="modalRef">
+    <div class="agno-confirm-modal__body">
+      <h3 class="agno-confirm-modal__title">
+        <span class="agno-confirm-modal__icon" aria-hidden="true">
+          <span nz-icon [nzType]="confirmModalIcon" nzTheme="outline"></span>
+        </span>
+        {{ confirmModalTitle }}
+      </h3>
+      <p class="agno-confirm-modal__text">{{ confirmModalContent }}</p>
+      <div class="agno-confirm-modal__footer">
+        <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+          (click)="ref.close('cancel')">
+          取消
+        </button>
+        <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+          [class.agno-confirm-modal__btn--danger]="confirmModalDanger" (click)="ref.close('confirm')">
+          {{ confirmModalOkText }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</div>

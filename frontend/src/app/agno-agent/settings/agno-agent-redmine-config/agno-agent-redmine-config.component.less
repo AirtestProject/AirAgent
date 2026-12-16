@@ -1,0 +1,612 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+
+.agno-redmine-config {
+  --rm-bg: #fafaf9;
+  --rm-surface: #ffffff;
+  --rm-surface2: #f5f5f4;
+  --rm-border: rgba(0, 0, 0, 0.08);
+  --rm-border-visible: #e7e5e4;
+  --rm-text1: #0f172a;
+  --rm-text2: #57534e;
+  --rm-text3: #78716c;
+  --rm-text4: #a8a29e;
+  --rm-accent: #629bfd;
+  --rm-accent-subtle: rgba(63, 111, 255, 0.14);
+  --rm-error: #dc2626;
+  --rm-success: #22c55e;
+  --rm-success-bg: #f0fdf4;
+
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--rm-text1);
+
+  &__top {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 24px 16px;
+  }
+
+  &__title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    line-height: 1.4;
+    color: var(--rm-text1);
+  }
+
+  &__desc {
+    margin: 0;
+    max-width: none;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--rm-text2);
+  }
+
+  &__badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--rm-surface2);
+    color: var(--rm-text2);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease;
+
+    i {
+      font-size: 14px;
+    }
+
+    &--ready {
+      background: var(--rm-success-bg);
+      color: #14532d;
+
+      i {
+        color: var(--rm-success);
+      }
+    }
+  }
+
+  &__body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 24px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 999px;
+    }
+  }
+
+  &__loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 24px 0;
+    color: var(--rm-text3);
+    font-size: 13px;
+  }
+
+  &__card {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--rm-surface);
+    border: 1px solid var(--rm-border);
+    border-radius: 12px;
+    padding: 20px 22px 22px;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+    border: 1px solid var(--rm-border);
+    border-radius: 12px;
+    background: var(--rm-surface2);
+  }
+
+  &__group-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--rm-text2);
+    line-height: 1.3;
+  }
+
+  &__group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__group-desc {
+    margin: -8px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--rm-text3);
+  }
+
+  &__count {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--rm-surface);
+    color: var(--rm-text3);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  &__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  // 项目名称 / 管线字段名两列等宽，删除按钮固定在右侧并与输入框对齐（让出 label 高度）
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+    gap: 16px;
+    align-items: start;
+    padding: 12px;
+    border-radius: 12px;
+    transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover,
+    &:focus-within {
+      background: var(--rm-surface);
+    }
+
+    // BUG 单：项目 / 跟踪标签 / 需求看板 / 默认字段 / 删除 一行展示
+    &--bug {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) auto 40px;
+      gap: 10px;
+
+      .agno-redmine-config__field {
+        gap: 6px;
+      }
+
+      .agno-redmine-config__label {
+        font-size: 12px;
+      }
+
+      .agno-redmine-config__row-remove {
+        margin-top: 24px;
+      }
+    }
+  }
+
+  // 每组的提单默认字段入口（与输入框同高）
+  &__row-defaults {
+    align-self: start;
+    margin-top: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--rm-border-visible);
+    border-radius: 10px;
+    background: var(--rm-surface);
+    color: var(--rm-text2);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+
+    i {
+      font-size: 14px;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--rm-accent);
+      color: var(--rm-accent);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    }
+  }
+
+  &__row-remove {
+    align-self: start;
+    margin-top: 29px; // label(13px*1.3) + gap(8px) ≈ 25px，微调到与输入框垂直居中
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--rm-text3);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+
+    i {
+      font-size: 16px;
+    }
+
+    &:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.08);
+      color: var(--rm-error);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+  }
+
+  &__add {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0 16px;
+    border: 1px dashed var(--rm-border-visible);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--rm-text2);
+    font-size: 13px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+
+    &:hover {
+      background: var(--rm-surface);
+      border-color: var(--rm-accent);
+      color: var(--rm-accent);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    }
+  }
+
+  &__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rm-text1);
+    line-height: 1.3;
+  }
+
+  &__required {
+    margin-left: 2px;
+    color: var(--rm-error);
+  }
+
+  &__input {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--rm-border-visible);
+    background: var(--rm-surface);
+    color: var(--rm-text1);
+    font-size: 14px;
+    line-height: 1.4;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+
+    &::placeholder {
+      color: var(--rm-text4);
+    }
+
+    &:hover {
+      border-color: #d6d3d1;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--rm-border-visible);
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    }
+
+    &--error {
+      border-color: var(--rm-error) !important;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16) !important;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--rm-error);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 4px;
+    width: 100%;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease,
+      box-shadow 0.18s ease, opacity 0.18s ease;
+
+    i {
+      font-size: 16px;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      background: var(--rm-surface2);
+      color: var(--rm-text4);
+      border-color: var(--rm-border-visible);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    }
+
+    &--primary {
+      border: 0;
+      background: var(--rm-text1);
+      color: #fff;
+
+      &:hover:not(:disabled) {
+        background: #292524;
+      }
+
+      &:disabled {
+        background: #a8a29e;
+        color: #fff;
+        border: 0;
+        opacity: 0.5;
+      }
+    }
+  }
+
+  &__preview {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rm-border);
+  }
+
+  &__preview-label {
+    margin-bottom: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--rm-text4);
+    text-transform: none;
+  }
+
+  &__preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+  }
+
+  &__preview-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--rm-surface2);
+    border: 1px solid var(--rm-border);
+  }
+
+  &__preview-key {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--rm-text4);
+    font-family: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  }
+
+  &__preview-val {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--rm-text1);
+    word-break: break-word;
+    white-space: pre-wrap;
+    max-height: 64px;
+    overflow: hidden;
+  }
+}
+
+::ng-deep .agno-redmine-config {
+  .ant-input {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border-color: #e7e5e4;
+
+    &:focus,
+    &.ant-input-focused {
+      border-color: #e7e5e4;
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    }
+  }
+
+  // 跟踪标签 nz-select：对齐原生 input 的高度/圆角/边框视觉（host 本身重置，边框交给内层 selector 渲染，避免双层边框）
+  .agno-redmine-config__input.ant-select {
+    height: auto;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none !important; // 覆盖 &--error 在 host 上的 box-shadow，避免与内层 selector 重复描边
+
+    .ant-select-selector {
+      height: 40px !important;
+      padding: 0 11px !important;
+      border-radius: 12px !important;
+      border-color: #e7e5e4 !important;
+      align-items: center;
+    }
+
+    .ant-select-selection-placeholder,
+    .ant-select-selection-item {
+      line-height: 38px;
+    }
+
+    &:hover .ant-select-selector {
+      border-color: #d6d3d1 !important;
+    }
+
+    &.ant-select-focused .ant-select-selector {
+      border-color: #e7e5e4 !important;
+      box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28) !important;
+    }
+
+    &.agno-redmine-config__input--error .ant-select-selector {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16) !important;
+    }
+  }
+}
+
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  .agno-redmine-config {
+    // 两列并排在手机上太窄：项目 / 管线字段名上下堆叠，删除按钮移到行右上角
+    &__row {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 52px 12px 12px;
+      background: var(--rm-surface);
+    }
+
+    &__row-remove {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      margin-top: 0;
+    }
+
+    // BUG 单行在手机上竖排
+    &__row--bug {
+      .agno-redmine-config__row-remove {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    &__row-defaults {
+      width: 100%;
+      margin-top: 0;
+    }
+
+    &__group-head {
+      flex-wrap: wrap;
+    }
+
+    // iOS Safari 对 font-size < 16px 的输入框聚焦时会自动缩放页面
+    &__input {
+      font-size: 1rem;
+    }
+  }
+
+  ::ng-deep .agno-redmine-config .ant-input {
+    font-size: 1rem;
+  }
+}

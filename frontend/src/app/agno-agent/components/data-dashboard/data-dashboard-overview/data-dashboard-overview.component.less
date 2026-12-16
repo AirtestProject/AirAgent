@@ -1,0 +1,543 @@
+:host {
+  display: block;
+}
+
+.dd-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// ============ KPI 7 卡（tinted gradient + 4 调性，对齐设计稿） ============
+.dd-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1440px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @media (max-width: 960px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dd-kpi {
+  min-height: 132px;
+  padding: 18px 20px;
+  border: 1px solid rgba(98, 155, 253, 0.18);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  box-shadow: rgba(31, 56, 88, 0.08) 0 4px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: rgba(31, 56, 88, 0.12) 0 10px 26px;
+  }
+
+  // 4 种 tonality — 13% opacity tint，符合"软工业 luminosity"
+  &--accent {
+    background: linear-gradient(135deg, rgba(98, 155, 253, 0.13), #ffffff 62%);
+  }
+  &--success {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.13), #ffffff 62%);
+    border-color: rgba(34, 197, 94, 0.18);
+  }
+  &--warning {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), #ffffff 62%);
+    border-color: rgba(245, 158, 11, 0.2);
+  }
+  &--cost {
+    background: linear-gradient(135deg, rgba(19, 194, 194, 0.13), #ffffff 62%);
+    border-color: rgba(19, 194, 194, 0.2);
+  }
+
+  &__top {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__label {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--agent-text-secondary);
+  }
+
+  &__main {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--agent-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sub {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--agent-muted);
+
+    strong {
+      font-weight: 600;
+      color: var(--agent-accent);
+    }
+  }
+
+  &__extra {
+    white-space: nowrap;
+  }
+
+  // 调性 → 副信息 strong 颜色
+  &--success &__sub strong {
+    color: var(--agent-success);
+  }
+  &--warning &__sub strong {
+    color: var(--agent-warning);
+  }
+  &--cost &__sub strong {
+    color: #13c2c2;
+  }
+
+  // 暂无数据 → 整体置灰
+  &--disabled {
+    opacity: 0.45;
+    cursor: default;
+    pointer-events: none;
+
+    .dd-kpi__main {
+      color: var(--agent-muted);
+      font-size: 22px;
+      letter-spacing: 0.04em;
+    }
+
+    .dd-kpi__sub strong {
+      color: var(--agent-muted);
+      font-weight: 500;
+    }
+  }
+}
+
+// ============ 趋势图卡 ============
+.dd-trend {
+  background: var(--agent-bg);
+  border: 1px solid var(--agent-border-light);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: rgba(0, 0, 0, 0.04) 0 1px 2px;
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--agent-border-light);
+    flex-wrap: wrap;
+  }
+
+  &__title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--agent-primary);
+  }
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--agent-muted);
+  }
+
+  &__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &__chart-wrap {
+    padding: 10px 12px 6px;
+    transition: opacity 0.2s ease;
+
+    &--loading {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+  }
+
+  &__chart {
+    width: 100%;
+    height: 280px;
+  }
+}
+
+// ============ Pill segmented 控件 ============
+.dd-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--agent-surface-subtle);
+  border: 1px solid var(--agent-border-light);
+  border-radius: 999px;
+
+  &__chip {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--agent-text-secondary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition:
+      color 0.18s ease,
+      background 0.18s ease,
+      transform 0.18s ease;
+    font-variant-numeric: tabular-nums;
+
+    &:hover:not(&--active) {
+      color: var(--agent-primary);
+      background: rgba(0, 0, 0, 0.04);
+    }
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &--active {
+      background: var(--agent-accent);
+      color: #ffffff;
+      font-weight: 500;
+    }
+  }
+}
+
+// ============ Top10 双表 ============
+.dd-overview__tables {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dd-table {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--agent-bg);
+  border: 1px solid var(--agent-border-light);
+  border-radius: 12px;
+  box-shadow: rgba(0, 0, 0, 0.04) 0 1px 2px;
+
+  &__header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--agent-border-light);
+    background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--agent-primary);
+  }
+
+  &__scroll {
+    overflow: auto;
+    max-height: 520px;
+  }
+
+  &__grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  &__th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 12px 16px;
+    text-align: left;
+    background: var(--agent-surface-subtle);
+    border-bottom: 1px solid var(--agent-border-light);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--agent-muted);
+    white-space: nowrap;
+
+    &--num {
+      text-align: right;
+    }
+
+    &--status {
+      white-space: nowrap;
+      min-width: 88px;
+    }
+
+    &--sortable {
+      cursor: pointer;
+    }
+
+    &-hint {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--agent-border);
+      color: var(--agent-muted);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: default;
+      vertical-align: middle;
+      transition:
+        background 0.15s ease,
+        color 0.15s ease;
+
+      &:hover {
+        background: var(--agent-accent-soft);
+        color: var(--agent-accent);
+      }
+    }
+  }
+
+  &__td {
+    padding: 13px 16px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--agent-primary);
+    border-bottom: 1px solid var(--agent-border-light);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+    height: 48px;
+
+    &--num {
+      text-align: right;
+    }
+    &--muted {
+      color: var(--agent-muted);
+    }
+    &--strong {
+      font-weight: 600;
+    }
+    &--accent {
+      color: var(--agent-accent);
+      font-weight: 500;
+    }
+    &--status {
+      white-space: nowrap;
+    }
+  }
+
+  &__grid tbody tr {
+    transition: background 0.12s ease;
+    &:hover {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    &:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  &__cell-link {
+    color: var(--agent-accent);
+    font-weight: 500;
+
+    &--clickable {
+      cursor: pointer;
+      transition: color 0.15s ease;
+      &:hover {
+        color: #4a82d9;
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+// ============ 状态 pill ============
+.dd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+
+  &--healthy {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--agent-success);
+  }
+  &--warning {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--agent-warning);
+  }
+  &--critical {
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--agent-destructive);
+  }
+}
+
+// ============ Skeleton loading ============
+@keyframes dd-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.dd-skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 25%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.06) 75%);
+  background-size: 800px 100%;
+  animation: dd-shimmer 1.4s infinite linear;
+
+  &--title {
+    height: 13px;
+    width: 60%;
+    margin-bottom: 10px;
+  }
+  &--value {
+    height: 28px;
+    width: 45%;
+    margin-bottom: 8px;
+  }
+  &--sub {
+    height: 11px;
+    width: 70%;
+  }
+  &--chart {
+    height: 220px;
+    border-radius: 10px;
+  }
+}
+
+.dd-kpi--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--agent-bg-secondary);
+  border: 1px solid var(--agent-border-light);
+}
+
+.dd-trend--skeleton {
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--agent-bg-secondary);
+  border: 1px solid var(--agent-border-light);
+}
+
+// ============ Error state ============
+.dd-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: var(--agent-destructive);
+  font-size: 14px;
+
+  &__icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+  &__msg {
+    flex: 1;
+  }
+  &__retry {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: transparent;
+    color: var(--agent-destructive);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover {
+      background: rgba(239, 68, 68, 0.1);
+    }
+  }
+}
+
+// ============ Empty state 单元格（td 内嵌 app-agno-empty-state） ============
+.dd-table__empty-cell {
+  text-align: center;
+  padding: 16px;
+  color: var(--agent-muted);
+  font-size: 13px;
+}
+
+// ============ 状态 tooltip 内容（渲染在 overlay，需全局选择器） ============
+:global {
+  .dd-status-tip {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 2px 0;
+    font-size: 12px;
+    line-height: 1.6;
+
+    &__row {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    &__dot {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 4px;
+
+      &--healthy {
+        background: #22c55e;
+      }
+      &--warning {
+        background: #f59e0b;
+      }
+      &--critical {
+        background: #ef4444;
+      }
+    }
+  }
+}

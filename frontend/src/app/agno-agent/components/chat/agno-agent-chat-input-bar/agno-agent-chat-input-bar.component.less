@@ -1,0 +1,724 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.agno-input-bar__left {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.agno-input-bar__model {
+  min-width: 0;
+}
+
+.agno-input-bar__mode-btn--active {
+  background: transparent;
+  color: rgba(118, 161, 248, 1);
+}
+
+.hailuo-dropdown {
+  .agno-input-bar__mode-btn,
+  .agno-input-bar__entity-btn {
+    border: 1px solid var(--agent-border);
+    background-color: var(--agent-bg);
+    border-radius: 6px;
+
+    &:hover {
+      background-color: var(--agent-bg-secondary);
+    }
+  }
+}
+
+.agno-input-bar__attach {
+  border: none;
+  background-color: transparent;
+  border-radius: 6px;
+  color: rgba(67, 67, 67, 1);
+
+  &:hover {
+    background-color: var(--agent-bg-secondary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+  }
+}
+
+.agno-entity-menu {
+  min-width: 12rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 4px;
+}
+
+.agno-mode-menu {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.agno-entity-menu__item {
+  border-radius: 4px;
+  color: #000000;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+
+  &--active {
+    background-color: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+    color: var(--agent-accent, #629bfd);
+  }
+}
+
+.agno-mode-menu {
+  .agno-entity-menu__item {
+    color: #000000;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+
+    &--active {
+      background-color: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+      color: var(--agent-accent, #629bfd);
+    }
+  }
+}
+
+.agno-input-bar__send-group {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  border-radius: 25px;
+  overflow: hidden;
+  background: var(--agent-accent, #629BFD);
+  box-shadow: none;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:has(.agno-input__send--inactive) {
+    background: var(--agent-muted, #A8A29E);
+    opacity: 0.4;
+  }
+}
+
+.agno-input-bar__send {
+  width: 44px;
+  height: 36px;
+  border-radius: 25px;
+  font-weight: 500;
+  border: none;
+  outline: none;
+  box-shadow: none;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+  }
+
+  .agno-input-bar__send-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* 发送按钮 active — 纯色无渐变 */
+  &.agno-input__send--active {
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+
+    .agno-input-bar__send-icon {
+      color: #fff;
+    }
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.12);
+
+      .agno-input-bar__send-icon {
+        transform: translateY(-1px);
+      }
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+
+  /* 中止按钮 — 与发送按钮同色系，保持视觉统一 */
+  &.agno-input-bar__cancel.agno-input__send--active {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--agent-accent, #629BFD);
+    color: #fff;
+    cursor: pointer;
+
+    .agno-input-bar__send-icon {
+      color: #fff;
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover {
+      background: var(--agent-accent-hover, #3F6FFF);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+
+  &.agno-input__send--inactive {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    cursor: not-allowed;
+
+    .agno-input-bar__send-icon {
+      opacity: 0.6;
+    }
+  }
+}
+
+.agno-input-bar__send-group {
+  .agno-input-bar__send {
+    border-radius: 25px 0 0 25px;
+  }
+}
+
+.agno-input-bar__shortcut {
+  flex-shrink: 0;
+}
+
+.agno-input-bar__shortcut-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0 25px 25px 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+
+  svg {
+    width: 10px;
+    height: 10px;
+    opacity: 0.9;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+  }
+
+  &--open svg {
+    transform: rotate(180deg);
+  }
+
+  &--inactive {
+    color: rgba(255, 255, 255, 0.4);
+    cursor: not-allowed;
+  }
+}
+
+.agno-shortcut-menu {
+  min-width: 168px;
+  padding: 6px;
+  border: 1px solid var(--agent-border-light);
+  border-radius: 12px;
+  background: var(--agent-bg);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+.agno-shortcut-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--agent-primary);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background: var(--agent-accent-soft);
+    color: var(--agent-accent);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &--active {
+    background: var(--agent-accent-soft);
+    color: var(--agent-accent);
+    font-weight: 500;
+
+    .agno-shortcut-menu__check {
+      opacity: 1;
+    }
+  }
+}
+
+.agno-shortcut-menu__main {
+  white-space: nowrap;
+}
+
+.agno-shortcut-menu__check {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: currentColor;
+  opacity: 0;
+}
+
+.agno-input-bar__at-dropdown,
+.agno-input-bar__skill-dropdown,
+.agno-input-bar__kb-dropdown,
+.agno-input-bar__group-dropdown {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.agno-input-bar__at-btn,
+.agno-input-bar__skill-btn,
+.agno-input-bar__kb-btn,
+.agno-input-bar__group-btn {
+  position: relative;
+  border: none;
+  background-color: transparent;
+  border-radius: 6px;
+  color: rgba(67, 67, 67, 1);
+
+  &:hover {
+    background-color: var(--agent-bg-secondary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+  }
+}
+
+.agno-input-bar__mode-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+  color: currentColor;
+}
+
+.agno-input-bar__skill-badge,
+.agno-input-bar__at-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: var(--agent-accent, #629bfd);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agno-input-bar__kb-badge {
+  position: absolute;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.agno-input-bar__kb-badge--manual {
+  top: -5px;
+  right: -5px;
+  background: var(--agent-accent, #629bfd);
+}
+
+.agno-input-bar__kb-badge--mount {
+  bottom: -5px;
+  right: -5px;
+  background: #10b981;
+}
+
+.agno-skill-menu {
+  width: 280px;
+  max-width: min(280px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+
+  &__search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px;
+    background: #ffffff;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  &__search-input {
+    width: 100%;
+    height: 32px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+    }
+
+    &--prioritized .agno-skill-menu__title {
+      color: var(--agent-accent, #629bfd);
+      font-weight: 600;
+    }
+  }
+
+  &__divider {
+    list-style: none;
+    height: 0;
+    margin: 4px 8px;
+    border: none;
+    border-top: 1px dashed rgba(0, 0, 0, 0.12);
+  }
+
+  &__checkbox {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1px solid #d9d9d9;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: transparent;
+    background: #ffffff;
+
+    &--checked {
+      background: var(--agent-accent, #629bfd);
+      border-color: var(--agent-accent, #629bfd);
+      color: #ffffff;
+    }
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__title {
+    font-size: 13px;
+    line-height: 18px;
+    color: #111827;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    font-size: 11px;
+    line-height: 16px;
+    color: rgba(17, 24, 39, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__tag {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(17, 24, 39, 0.6);
+    font-size: 10px;
+    line-height: 18px;
+
+    &--fav {
+      background: rgba(245, 158, 11, 0.12);
+      color: #f59e0b;
+    }
+  }
+
+  &__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__bar {
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    padding: 6px;
+    background: #ffffff;
+  }
+
+  &__bar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--agent-accent, #629bfd);
+    font-size: 13px;
+    font-family: var(--agent-font-body, inherit);
+    line-height: 18px;
+    cursor: pointer;
+    transition:
+      background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+      color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+      transform 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+      background: var(--agent-accent-soft, rgba(63, 111, 255, 0.14));
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--agent-focus-ring, 0 0 0 2px rgba(63, 111, 255, 0.28));
+    }
+  }
+}
+
+// ─── 大模型选择器 ────────────────────────────────────────────
+.agno-input-bar__llm-dropdown {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.agno-input-bar__llm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--agent-text-secondary, rgba(67, 67, 67, 0.7));
+  font-size: 12px;
+  font-family: var(--agent-font-body, inherit);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--agent-bg-secondary, rgba(0, 0, 0, 0.04));
+    color: var(--agent-primary, #3f6fff);
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  // 已选择非默认模型时保持文字颜色不变
+  &--active {
+    color: var(--agent-text-secondary, rgba(67, 67, 67, 0.7));
+    background-color: transparent;
+
+    &:hover {
+      background-color: var(--agent-bg-secondary, rgba(0, 0, 0, 0.04));
+      color: var(--agent-primary, #3f6fff);
+    }
+  }
+}
+
+// 触发器按钮里的模型图标
+.agno-input-bar__llm-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.agno-input-bar__llm-label {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.agno-input-bar__llm-arrow {
+  flex-shrink: 0;
+  color: var(--agent-muted, rgba(67, 67, 67, 0.45));
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}
+
+// 弹框宽度微调
+.agno-llm-menu {
+  min-width: 160px;
+  width: auto;
+
+  .agno-skill-menu__list {
+    max-height: 200px;
+    padding: 4px;
+  }
+}
+
+// option 行内容区（图标 + 名称）
+.agno-llm-menu__item-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+// option 里的模型图标
+.agno-llm-menu__icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  object-fit: contain;
+  flex-shrink: 0;
+
+  &--fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--agent-bg-secondary);
+    color: var(--agent-muted);
+    font-size: 12px;
+  }
+}
+
+.agno-llm-menu__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agno-llm-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: #111827;
+  cursor: pointer;
+  background-color: transparent;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+  white-space: nowrap;
+
+  .agno-llm-menu__check {
+    display: none;
+    flex-shrink: 0;
+    color: var(--agent-accent, #629bfd);
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover {
+    background-color: var(--agent-accent-soft, rgba(63, 111, 255, 0.08));
+    color: var(--agent-accent, #629bfd);
+  }
+
+  &--active {
+    color: var(--agent-accent, #629bfd);
+    font-weight: 500;
+    background-color: transparent;
+
+    .agno-llm-menu__check {
+      display: block;
+    }
+
+    &:hover {
+      background-color: var(--agent-accent-soft, rgba(63, 111, 255, 0.08));
+    }
+  }
+}

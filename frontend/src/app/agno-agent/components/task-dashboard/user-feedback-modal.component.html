@@ -1,0 +1,51 @@
+<div class="user-feedback-modal">
+  <div class="user-feedback-modal__header">
+    <h3 class="user-feedback-modal__title">问题反馈列表</h3>
+    <button type="button" class="user-feedback-modal__close" (click)="close()" aria-label="关闭">
+      <i nz-icon nzType="close" nzTheme="outline"></i>
+    </button>
+  </div>
+
+  <div class="user-feedback-modal__body">
+    <nz-table class="user-feedback-modal__table" [nzData]="rows" [nzLoading]="loading" [nzFrontPagination]="false"
+      [nzTotal]="total" [nzPageIndex]="pageIndex" [nzPageSize]="pageSize" [nzShowPagination]="total > 0"
+      [nzShowSizeChanger]="true" [nzPageSizeOptions]="[10, 20, 50]" [nzShowTotal]="totalTpl"
+      (nzPageIndexChange)="onPageIndexChange($event)" (nzPageSizeChange)="onPageSizeChange($event)"
+      [nzNoResult]="emptyTpl" [nzScroll]="{ x: '900px' }" nzSize="middle">
+      <thead>
+        <tr>
+          <th nzWidth="60px">序号</th>
+          <th nzWidth="80px">用户</th>
+          <th nzWidth="120px">提交时间</th>
+          <th nzWidth="200px">链接</th>
+          <th nzWidth="260px">反馈内容</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of rows; index as i; trackBy: trackByRow">
+          <td>{{ (pageIndex - 1) * pageSize + i + 1 }}</td>
+          <td>{{ row.username }}</td>
+          <td>{{ row.createdAtText }}</td>
+          <td>
+            <button *ngIf="row.pageUrl; else noLinkTpl" type="button" class="user-feedback-modal__link-btn"
+              [title]="row.pageUrl" (click)="openPageUrl(row)">
+              {{ row.sessionId || '-' }}
+            </button>
+            <ng-template #noLinkTpl>{{ row.sessionId || '-' }}</ng-template>
+          </td>
+          <td class="user-feedback-modal__content-cell" [title]="row.content">{{ row.content || '-' }}</td>
+        </tr>
+      </tbody>
+    </nz-table>
+
+    <ng-template #emptyTpl>
+      <app-agno-empty-state *ngIf="!loadError" text="暂无反馈" size="large"></app-agno-empty-state>
+      <div class="user-feedback-modal__error" *ngIf="loadError">
+        <app-agno-empty-state text="加载失败，请重试" size="large"></app-agno-empty-state>
+        <button type="button" class="user-feedback-modal__retry-btn" (click)="retry()">重试</button>
+      </div>
+    </ng-template>
+
+    <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+  </div>
+</div>

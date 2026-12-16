@@ -1,0 +1,94 @@
+/* Tailwind + agent-ui theme for agno-agent module */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Import theme component classes */
+@import './theme/components.less';
+@import './theme/utilities.less';
+
+@layer base {
+  .agno-agent-root {
+    --agent-primary: #0f172a;
+    --agent-primary-accent: #fafaf9;
+    --agent-brand: #c2410c;
+    --agent-bg: #ffffff;
+    --agent-bg-secondary: #f5f5f5;
+    --agent-text-secondary: #57534e;
+    --agent-border: #e5e5e5;
+    --agent-border-light: rgba(0, 0, 0, 0.08);
+    /* 大面积中性底（原 --agent-accent #fafafa，避免与点缀色同名冲突） */
+    --agent-surface-subtle: #fafafa;
+    /* 点缀与状态色（克制科技感 Graphite Blue） */
+    --agent-accent: #629bfd;
+    --agent-accent-soft: rgba(63, 111, 255, 0.14);
+    /* 统一悬停 / 选中底色 */
+    --agent-hover: #dfe4f9;
+    /* 任务理解 / orchestrate 步骤与「新建会话」图标共用 */
+    --agent-step-orchestrate-bg: #fbeed5;
+    --agent-step-orchestrate-fg: #7a6238;
+    --agent-step-orchestrate-bg-hover: #f0e4cc;
+    --agent-success: #22c55e;
+    --agent-warning: #f59e0b;
+    --agent-warning-soft: rgba(245, 158, 11, 0.14);
+    --agent-running-soft: rgba(59, 131, 246, 0.06);
+    --agent-attention: #ff6e20;
+    --agent-attention-hover: #ff8a4a;
+    --agent-attention-active: #e85a10;
+    --agent-attention-soft: #fef7f2;
+    --agent-attention-border: rgba(255, 110, 32, 0.18);
+    --agent-attention-ring: 0 0 0 2px rgba(255, 110, 32, 0.25);
+    --agent-focus-ring: 0 0 0 2px rgba(63, 111, 255, 0.28);
+    --agent-muted: #78716c;
+    --agent-destructive: #dc2626;
+    --agent-positive: #16a34a;
+    --agent-font-body:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
+      'Segoe UI Emoji', 'Segoe UI Symbol';
+    --agent-font-mono:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
+      'Segoe UI Emoji', 'Segoe UI Symbol';
+    --agent-font-display:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif,
+      'Segoe UI Emoji', 'Segoe UI Symbol';
+    --scrollbar-width: 6px;
+    --scrollbar-thumb: rgba(0, 0, 0, 0.15);
+    --scrollbar-track: transparent;
+    /* Quick Actions Button Colors */
+    --yellow-400: #fbbf24;
+    --green-400: #4ade80;
+    --purple-400: rgb(139, 92, 246);
+    --blue-400: #60a5fa;
+    /* Interaction Colors */
+    --bg-interaction-tertiary-default: rgba(10, 10, 10, 0);
+    --bg-interaction-tertiary-hover: rgba(0, 0, 0, 0.04);
+    --border-default: rgba(10, 10, 10, 0.08);
+    --text-default-primary: rgb(23, 23, 23);
+    --text-default-tertiary: rgba(23, 23, 23, 0.45);
+    --text-default-quaternary: rgba(23, 23, 23, 0.25);
+    --bg-grouped-secondary: rgba(0, 0, 0, 0.02);
+    --icon-default-inverted: rgba(255, 255, 255, 0.9);
+  }
+}
+
+.agno-agent-root {
+  font-family: var(--agent-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.agno-agent-root ::-webkit-scrollbar {
+  width: var(--scrollbar-width);
+  height: var(--scrollbar-width);
+}
+.agno-agent-root ::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--scrollbar-thumb);
+}
+.agno-agent-root ::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 9999px;
+}
+button {
+  border: none;
+  background: none;
+}

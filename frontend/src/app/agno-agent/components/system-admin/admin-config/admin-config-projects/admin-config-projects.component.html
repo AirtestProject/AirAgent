@@ -1,0 +1,150 @@
+<div class="sa-page agno-agent-root">
+  <!-- ─── 操作按钮行 ──────────────────────────────────────────────── -->
+  <div class="sa-page__toolbar" *ngIf="isGroupAdmin && !groupLoading">
+    <button *ngIf="canUseRedmine" type="button" class="sa-page__action-btn" [class.sa-page__action-btn--loading]="syncingGroupUsers"
+      [disabled]="redmineConfigLoading || !redmineConfig || syncingGroupUsers" (click)="syncGroupUsersFromRedmine()"
+      nz-tooltip [nzTooltipTitle]="redmineConfigLoading
+        ? '正在加载Redmine配置…'
+        : (!redmineConfig
+            ? '请先在资源中心完成Redmine配置'
+            : (redmineConfig.host + ' / ' + redmineConfig.project + (redmineConfig.tracker ? ' / ' + redmineConfig.tracker : '') + ' · 只新增不删除'))">
+      <i class="ph ph-arrows-clockwise"></i> 同步Redmine成员
+    </button>
+    <button type="button" class="sa-page__action-btn" (click)="openAddGroupUserModal()">
+      <i class="ph ph-user-plus"></i> 新增项目人员
+    </button>
+    <button type="button" class="sa-page__action-btn" (click)="openCreateGroupModal()">
+      <i class="ph ph-plus"></i> 新建项目
+    </button>
+    <div class="sa-search-input">
+      <i class="ph ph-magnifying-glass sa-search-input__icon"></i>
+      <input nz-input class="sa-search-input__field" placeholder="按用户名或姓名搜索" [(ngModel)]="searchUsername"
+        (ngModelChange)="onSearchUsernameChange()" />
+      <button *ngIf="searchUsername" type="button" class="sa-search-input__clear" (click)="clearSearchUsername()"
+        aria-label="清空搜索">
+        <i class="ph ph-x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── 项目管理面板 ──────────────────────────────────────────── -->
+  <div class="sa-page__content">
+
+    <!-- 权限提示横幅 -->
+    <div *ngIf="!isGroupAdmin" class="sa-permission-banner">
+      <i class="ph ph-info"></i>
+      您当前为普通用户，仅可查看，如需修改请联系组内管理员
+    </div>
+
+    <!-- 搜索行（普通用户视图，与按钮行对齐位置） -->
+    <div class="sa-search-row" *ngIf="!isGroupAdmin && !groupLoading">
+      <div class="sa-search-input">
+        <i class="ph ph-magnifying-glass sa-search-input__icon"></i>
+        <input nz-input class="sa-search-input__field" placeholder="按用户名搜索" [(ngModel)]="searchUsername"
+          (ngModelChange)="onSearchUsernameChange()" />
+        <button *ngIf="searchUsername" type="button" class="sa-search-input__clear" (click)="clearSearchUsername()"
+          aria-label="清空搜索">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 加载骨架 -->
+    <nz-skeleton *ngIf="groupLoading" [nzActive]="true" [nzParagraph]="{ rows: 6 }"></nz-skeleton>
+
+    <!-- 空状态 -->
+    <div *ngIf="!groupLoading && groupUsers.length === 0" class="sa-empty">
+      <app-agno-empty-state [text]="searchUsername ? '未找到匹配的项目成员' : '暂无项目成员数据'" size="large" plain></app-agno-empty-state>
+    </div>
+
+    <!-- 表格 -->
+    <div *ngIf="!groupLoading && groupUsers.length > 0" class="sa-table-wrapper">
+      <div class="sa-table-scroll">
+        <table class="sa-table">
+          <thead>
+            <tr>
+              <th>姓名</th>
+              <th>用户名</th>
+              <th>用户角色</th>
+              <th class="sa-table__action-col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of groupUsers">
+              <td><span class="sa-user-name">{{ user.lastName }}{{ user.firstName }}</span></td>
+              <td>
+                <span>{{ user.username }}</span>
+              </td>
+              <td>
+                <ng-container *ngIf="isGroupAdmin; else roleReadOnly">
+                  <nz-select class="sa-role-select" [ngModel]="editingRoles[user.id]"
+                    (ngModelChange)="onRoleChange(user, $event)" [nzLoading]="savingRoleId === user.id"
+                    [nzDisabled]="savingRoleId === user.id">
+                    <nz-option *ngFor="let opt of roleOptions" [nzValue]="opt.value" [nzLabel]="opt.label"></nz-option>
+                  </nz-select>
+                </ng-container>
+                <ng-template #roleReadOnly>
+                  <span class="sa-role-badge" [class.sa-role-badge--admin]="user.role === 'GA'">
+                    {{ user.role === 'GA' ? '管理员' : '普通成员' }}
+                  </span>
+                </ng-template>
+              </td>
+              <td>
+                <ng-container *ngIf="deletingGroupUserId !== user.id; else groupDeleteConfirm">
+                  <button type="button" class="sa-btn-delete" (click)="confirmDeleteGroupUser(user.id)">
+                    <i class="ph ph-trash"></i> 删除
+                  </button>
+                </ng-container>
+                <ng-template #groupDeleteConfirm>
+                  <span class="sa-confirm-inline">
+                    <span class="sa-confirm-text">确认删除？</span>
+                    <button type="button" class="sa-confirm-inline__btn sa-confirm-inline__btn--danger"
+                      (click)="doDeleteGroupUser(user.id)">确认</button>
+                    <button type="button" class="sa-confirm-inline__btn" (click)="cancelDeleteGroupUser()">取消</button>
+                  </span>
+                </ng-template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 分页器 -->
+      <div class="sa-pagination" *ngIf="groupTotal > groupPageSize">
+        <nz-pagination [nzTotal]="groupTotal" [nzPageIndex]="groupPageIndex" [nzPageSize]="groupPageSize"
+          (nzPageIndexChange)="onGroupPageChange($event)" [nzShowTotal]="totalTpl"></nz-pagination>
+        <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 弹窗区域 ─────────────────────────────────────────────── -->
+
+  <!-- 新增项目人员弹窗 -->
+  <nz-modal [(nzVisible)]="showAddGroupUserModal" nzTitle="新增项目人员" [nzOkLoading]="addingGroupUser"
+    (nzOnOk)="confirmAddGroupUser()" (nzOnCancel)="closeAddGroupUserModal()">
+    <ng-container *nzModalContent>
+      <div class="sa-modal-content">
+        <div class="sa-modal-content__tip">{{ addGroupUserHint }}</div>
+        <input nz-input class="sa-modal-content__input" [placeholder]="addGroupUserInputPlaceholder" [(ngModel)]="addGroupUsername"
+          style="margin-bottom: 12px;" />
+        <nz-select class="sa-modal-content__select" [(ngModel)]="addGroupUserRole" nzPlaceHolder="请选择角色">
+          <nz-option nzValue="GA" nzLabel="管理员"></nz-option>
+          <nz-option nzValue="GP" nzLabel="普通成员"></nz-option>
+        </nz-select>
+      </div>
+    </ng-container>
+  </nz-modal>
+
+  <!-- 新建项目弹窗 -->
+  <nz-modal [(nzVisible)]="showCreateGroupModal" nzTitle="新建项目" [nzOkLoading]="creatingGroup"
+    (nzOnOk)="confirmCreateGroup()" (nzOnCancel)="closeCreateGroupModal()">
+    <ng-container *nzModalContent>
+      <div class="sa-modal-content">
+        <div class="sa-modal-content__tip">请输入项目名称。</div>
+        <input nz-input class="sa-modal-content__input" placeholder="请输入项目名称，例如 top" [(ngModel)]="createGroupName" />
+      </div>
+    </ng-container>
+  </nz-modal>
+
+</div>

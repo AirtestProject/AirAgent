@@ -1,0 +1,138 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+.history-event-demo-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  height: 100%;
+  overflow: auto;
+}
+
+.history-event-demo-page__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-event-demo-page__back {
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.history-event-demo-page__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.history-event-demo-page__meta {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 12px;
+  color: #666;
+  font-size: 12px;
+}
+
+.history-event-demo-page__empty {
+  color: #999;
+  font-size: 13px;
+}
+
+.event-tree {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 0;
+  overflow: auto;
+}
+
+.event-tree__node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-right: 12px;
+}
+
+.event-tree__item {
+  position: relative;
+}
+
+.event-tree__item--child::before {
+  content: '';
+  position: absolute;
+  left: var(--parent-branch-left, 9px);
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #e5e7eb;
+  pointer-events: none;
+}
+
+.event-tree__item--child:last-child::before {
+  bottom: auto;
+  height: 16px;
+}
+
+.event-tree__connector {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  border-top: 1px solid #d9d9d9;
+  pointer-events: none;
+}
+
+.event-tree__children {
+  position: relative;
+}
+
+.event-tree__toggle,
+.event-tree__leaf-gap {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-tree__toggle {
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.event-tree__label {
+  font-size: 13px;
+  color: #222;
+}
+
+.event-tree__label--clickable {
+  cursor: pointer;
+
+  &:hover {
+    color: #1677ff;
+    text-decoration: underline;
+  }
+}
+
+.history-event-demo-page__json {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  padding: 12px;
+}

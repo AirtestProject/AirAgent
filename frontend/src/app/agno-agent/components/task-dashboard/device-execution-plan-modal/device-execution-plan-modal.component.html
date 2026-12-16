@@ -1,0 +1,193 @@
+<div class="device-plan">
+  <!-- ============== 头部（两视图共用容器，内容随视图切换） ============== -->
+  <header class="device-plan__header">
+    <!-- 列表视图头部 -->
+    <ng-container *ngIf="view === 'list'">
+      <h3 class="device-plan__title">设备执行计划</h3>
+    </ng-container>
+
+    <!-- 详情视图头部：返回按钮 + 面包屑 -->
+    <ng-container *ngIf="view === 'detail'">
+      <button type="button" class="device-plan__back" (click)="backToList()" aria-label="返回设备执行计划列表">
+        <i nz-icon nzType="left" nzTheme="outline"></i>
+        <span>返回</span>
+      </button>
+      <nav class="device-plan__breadcrumb" aria-label="breadcrumb">
+        <span class="device-plan__breadcrumb-root">设备执行计划</span>
+        <span class="device-plan__breadcrumb-sep">/</span>
+        <span class="device-plan__breadcrumb-device" *ngIf="activeDeviceName">{{ activeDeviceName }}</span>
+        <span class="device-plan__breadcrumb-sep" *ngIf="activeDeviceName">/</span>
+        <span class="device-plan__breadcrumb-current">{{ activeCase?.name }}</span>
+      </nav>
+    </ng-container>
+
+    <!-- 全屏按钮（仅详情视图显示） -->
+    <button type="button" class="device-plan__fullscreen" *ngIf="view === 'detail'" (click)="toggleFullscreen()"
+      [attr.aria-label]="isFullscreen ? '退出全屏' : '全屏显示'" [attr.title]="isFullscreen ? '退出全屏' : '全屏显示'">
+      <i nz-icon [nzType]="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" nzTheme="outline"></i>
+    </button>
+
+    <!-- 关闭按钮（始终在右上角） -->
+    <button type="button" class="device-plan__close" (click)="close()" aria-label="关闭弹窗">
+      <i nz-icon nzType="close" nzTheme="outline"></i>
+    </button>
+  </header>
+
+  <!-- ============== 视图 1：列表 ============== -->
+  <section class="device-plan__list" *ngIf="view === 'list'">
+
+    <!-- 加载中（仅当无数据时占位，有数据时不阻塞 UI） -->
+    <div class="device-plan__list-state device-plan__list-state--loading"
+      *ngIf="loading && devicePlans.length === 0 && !loadError">
+      <nz-spin nzSimple [nzSpinning]="true" nzTip="正在加载执行记录…"></nz-spin>
+    </div>
+
+    <!-- 错误态：pill 重试按钮 -->
+    <div class="device-plan__list-state device-plan__list-state--error" *ngIf="loadError && devicePlans.length === 0">
+      <i nz-icon nzType="exclamation-circle" nzTheme="outline" class="device-plan__list-state-icon"></i>
+      <p class="device-plan__list-state-msg">{{ loadError }}</p>
+      <button type="button" class="device-plan__retry" (click)="retryLoadList()">
+        <i nz-icon nzType="reload" nzTheme="outline"></i>
+        <span>重试</span>
+      </button>
+    </div>
+
+    <!-- 空态：未加载到任何执行记录 -->
+    <div class="device-plan__list-state device-plan__list-state--empty"
+      *ngIf="!loading && !loadError && devicePlans.length === 0">
+      <app-agno-empty-state text="当前会话暂无执行记录" size="medium"></app-agno-empty-state>
+    </div>
+
+    <!-- 数据态：设备分组卡片网格 -->
+    <ng-container *ngIf="devicePlans.length > 0">
+      <div class="device-plan__device-group" *ngFor="let plan of devicePlans; trackBy: trackByDeviceId">
+        <h4 class="device-plan__device-name">
+          <i nz-icon [nzType]="plan.platform === 'ios' ? 'apple' : plan.platform === 'android' ? 'android' : 'mobile'"
+            [nzTheme]="plan.platform === 'ios' || plan.platform === 'android' ? 'fill' : 'outline'"
+            class="device-plan__device-icon" [class.device-plan__device-icon--ios]="plan.platform === 'ios'"
+            [class.device-plan__device-icon--android]="plan.platform === 'android'"
+            [attr.aria-label]="plan.platform === 'ios' ? 'iOS 设备' : plan.platform === 'android' ? 'Android 设备' : '设备'"></i>
+          {{ plan.deviceName }}
+          <span class="device-plan__device-count">{{ plan.testCases.length }}</span>
+        </h4>
+        <div class="device-plan__case-grid">
+          <button type="button" class="device-plan__case-card"
+            [class.device-plan__case-card--passed]="testCase.status === 'passed'"
+            [class.device-plan__case-card--failed]="testCase.status === 'failed'"
+            [class.device-plan__case-card--running]="testCase.status === 'running'"
+            [class.device-plan__case-card--pending]="testCase.status === 'pending'"
+            *ngFor="let testCase of plan.testCases; trackBy: trackByCaseId" (click)="openDetail(testCase)"
+            [attr.aria-label]="testCase.name + ' ' + testCase.status">
+            <span class="device-plan__case-status" aria-hidden="true">
+              <ng-container [ngSwitch]="testCase.status">
+                <i *ngSwitchCase="'passed'" nz-icon nzType="check" nzTheme="outline"></i>
+                <i *ngSwitchCase="'failed'" nz-icon nzType="close" nzTheme="outline"></i>
+                <span *ngSwitchCase="'running'" class="device-plan__case-dot"></span>
+                <span *ngSwitchDefault></span>
+              </ng-container>
+            </span>
+            <span class="device-plan__case-name">{{ testCase.name }}</span>
+            <span *ngIf="canOpenTestAgent" class="device-plan__case-jump" title="跳转到 testagent 详情页面" aria-label="跳转到 testagent 详情页面"
+              (click)="openTestAgentLink(testCase.id, $event)">
+              <i nz-icon nzType="export" nzTheme="outline"></i>
+            </span>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+  </section>
+
+  <!-- ============== 视图 2：详情 ============== -->
+  <section class="device-plan__detail" *ngIf="view === 'detail'">
+    <!-- 左侧 sidebar：所有设备 + 用例 -->
+    <aside class="device-plan__sidebar">
+      <div class="device-plan__sidebar-group" *ngFor="let plan of devicePlans; trackBy: trackByDeviceId">
+        <button type="button" class="device-plan__sidebar-device" (click)="toggleDeviceCollapse(plan.deviceId, $event)">
+          <i nz-icon [nzType]="plan.platform === 'ios' ? 'apple' : plan.platform === 'android' ? 'android' : 'mobile'"
+            [nzTheme]="plan.platform === 'ios' || plan.platform === 'android' ? 'fill' : 'outline'"
+            class="device-plan__sidebar-device-icon"
+            [class.device-plan__sidebar-device-icon--ios]="plan.platform === 'ios'"
+            [class.device-plan__sidebar-device-icon--android]="plan.platform === 'android'"
+            [attr.aria-label]="plan.platform === 'ios' ? 'iOS 设备' : plan.platform === 'android' ? 'Android 设备' : '设备'"></i>
+          <span class="device-plan__sidebar-device-name">{{ plan.deviceName }}</span>
+          <i class="device-plan__sidebar-device-caret"
+            [class.device-plan__sidebar-device-caret--collapsed]="isDeviceCollapsed(plan.deviceId)" nz-icon
+            nzType="caret-down" nzTheme="outline"></i>
+        </button>
+        <ul class="device-plan__sidebar-cases" *ngIf="!isDeviceCollapsed(plan.deviceId)">
+          <li *ngFor="let testCase of plan.testCases; trackBy: trackByCaseId">
+            <button type="button" class="device-plan__sidebar-case"
+              [class.device-plan__sidebar-case--active]="testCase.id === activeCaseId"
+              [class.device-plan__sidebar-case--passed]="testCase.status === 'passed'"
+              [class.device-plan__sidebar-case--failed]="testCase.status === 'failed'"
+              [class.device-plan__sidebar-case--running]="testCase.status === 'running'"
+              [class.device-plan__sidebar-case--pending]="testCase.status === 'pending'"
+              (click)="selectCaseInSidebar(testCase)" [attr.aria-label]="testCase.name + ' ' + testCase.status">
+              <span class="device-plan__sidebar-case-name">{{ testCase.name }}</span>
+              <span class="device-plan__sidebar-case-status" aria-hidden="true">
+                <ng-container [ngSwitch]="testCase.status">
+                  <i *ngSwitchCase="'passed'" nz-icon nzType="check" nzTheme="outline"></i>
+                  <i *ngSwitchCase="'failed'" nz-icon nzType="close" nzTheme="outline"></i>
+                  <span *ngSwitchCase="'running'" class="device-plan__sidebar-case-dot"></span>
+                  <span *ngSwitchDefault></span>
+                </ng-container>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- 右侧主区：思维导图 -->
+    <div #mindCanvas class="device-plan__detail-main" (mousedown)="onCanvasMouseDown($event)"
+      (wheel)="onCanvasWheel($event)">
+
+      <!-- 详情加载中 -->
+      <div class="device-plan__detail-state" *ngIf="activeDetailLoading && !activeCaseDetail">
+        <nz-spin nzSimple [nzSpinning]="true" nzTip="加载执行详情…"></nz-spin>
+      </div>
+
+      <!-- 详情错误 -->
+      <div class="device-plan__detail-state device-plan__detail-state--error"
+        *ngIf="activeDetailError && !activeCaseDetail">
+        <i nz-icon nzType="exclamation-circle" nzTheme="outline" class="device-plan__list-state-icon"></i>
+        <p class="device-plan__list-state-msg">{{ activeDetailError }}</p>
+        <button type="button" class="device-plan__retry" (click)="retryLoadDetail()">
+          <i nz-icon nzType="reload" nzTheme="outline"></i>
+          <span>重试</span>
+        </button>
+      </div>
+
+      <!-- 思维导图渲染：wrapper 撑开滚动空间，mindmap 应用 transform: scale -->
+      <div #mindmapWrapper class="device-plan__mindmap-wrapper" *ngIf="activeCaseDetail">
+        <div #mindmapEl class="device-plan__mindmap" [style.transform]="'scale(' + zoomLevel + ')'">
+          <app-mind-tree-node [node]="activeCaseDetail" [isRoot]="true"></app-mind-tree-node>
+        </div>
+      </div>
+
+      <!-- 既无加载、无错误、又无数据：空态 -->
+      <div class="device-plan__detail-empty" *ngIf="!activeDetailLoading && !activeDetailError && !activeCaseDetail">
+        <app-agno-empty-state text="该用例暂无执行详情" size="medium"></app-agno-empty-state>
+      </div>
+    </div>
+
+    <!-- 浮动缩放控制条（xmind 风格：- / 百分比 / + / 适屏）
+         位于 detail-main 之外、detail 容器内，避免被内层滚动带跑 -->
+    <div class="device-plan__zoom-bar" *ngIf="activeCaseDetail" (mousedown)="$event.stopPropagation()">
+      <button type="button" class="device-plan__zoom-btn" (click)="zoomOut()" [disabled]="!canZoomOut"
+        title="缩小 (Ctrl -)" aria-label="缩小">
+        <i nz-icon nzType="minus" nzTheme="outline"></i>
+      </button>
+      <button type="button" class="device-plan__zoom-percent" (click)="resetZoom()" title="重置 100% (Ctrl 0)"
+        aria-label="重置缩放">{{ zoomPercent }}%</button>
+      <button type="button" class="device-plan__zoom-btn" (click)="zoomIn()" [disabled]="!canZoomIn" title="放大 (Ctrl +)"
+        aria-label="放大">
+        <i nz-icon nzType="plus" nzTheme="outline"></i>
+      </button>
+      <span class="device-plan__zoom-divider" aria-hidden="true"></span>
+      <button type="button" class="device-plan__zoom-btn" (click)="fitToScreen()" title="适合屏幕" aria-label="适合屏幕">
+        <i nz-icon nzType="aim" nzTheme="outline"></i>
+      </button>
+    </div>
+  </section>
+</div>

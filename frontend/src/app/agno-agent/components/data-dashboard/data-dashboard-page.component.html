@@ -1,0 +1,53 @@
+<section class="data-dashboard" aria-label="数据看板">
+  <header class="data-dashboard__header">
+    <div class="data-dashboard__title-row">
+      <svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M7.50405 0.871529C7.93359 -0.289295 9.57544 -0.289297 10.005 0.871527L11.7004 5.4534C11.8311 5.80643 12.1048 6.08779 12.4542 6.22803L16.6724 7.92151C17.7879 8.36932 17.7879 9.94839 16.6724 10.3962L12.4542 12.0897C12.1048 12.2299 11.8311 12.5113 11.7004 12.8643L10.005 17.4462C9.57544 18.607 7.93359 18.607 7.50405 17.4462L5.8086 12.8643C5.67797 12.5113 5.4042 12.2299 5.05488 12.0897L0.836605 10.3962C-0.278843 9.94839 -0.278844 8.36932 0.836603 7.92151L5.05488 6.22803C5.4042 6.08779 5.67797 5.80643 5.8086 5.4534L7.50405 0.871529Z"
+          fill="url(#paint0_linear_915_350)" />
+        <defs>
+          <linearGradient id="paint0_linear_915_350" x1="13.4212" y1="4.49219" x2="2.42118" y2="16.1589"
+            gradientUnits="userSpaceOnUse">
+            <stop stop-color="#46B8FF" />
+            <stop offset="1" stop-color="#A96CFF" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <h1 class="data-dashboard__title">数据看板</h1>
+    </div>
+    <div class="data-dashboard__nav-row">
+      <nav class="data-dashboard__tabs" role="tablist" aria-label="看板视角切换">
+        <button *ngFor="let t of tabs; trackBy: trackByTabKey" type="button" role="tab" class="data-dashboard__tab"
+          [class.data-dashboard__tab--active]="activeTab() === t.key" [attr.aria-selected]="activeTab() === t.key"
+          (click)="selectTab(t.key)">
+          {{ t.label }}
+        </button>
+      </nav>
+      <!-- 角色视角下拉（暂注释，待确认展示方案）
+      <nz-select class="data-dashboard__role-select" [nzAllowClear]="false" [ngModel]="activeRole()"
+        (ngModelChange)="selectRole($event)" aria-label="角色视角">
+        <nz-option *ngFor="let r of roles; trackBy: trackByRoleKey" [nzLabel]="r.icon + ' ' + r.label"
+          [nzValue]="r.key">
+        </nz-option>
+      </nz-select>
+      -->
+      <!-- <span class="data-dashboard__role-label">{{ activeRoleLabel() }}</span> -->
+      <nz-cascader *ngIf="showScopeFilter()" class="data-dashboard__scope-cascader" [nzOptions]="scopeOptions()"
+        [ngModel]="scopeValue()" (ngModelChange)="onScopeChange($event)" [nzChangeOnSelect]="true" [nzAllowClear]="true"
+        [nzShowSearch]="scopeShowSearch" nzExpandTrigger="hover" nzPlaceHolder="全部部门" aria-label="部门 / 项目组筛选">
+      </nz-cascader>
+    </div>
+  </header>
+
+  <div class="data-dashboard__body">
+    <ng-container [ngSwitch]="activeTab()">
+      <app-data-dashboard-overview *ngSwitchCase="'overview'"></app-data-dashboard-overview>
+
+      <app-data-dashboard-project *ngSwitchCase="'project'"></app-data-dashboard-project>
+
+      <app-data-dashboard-agent *ngSwitchCase="'agent'"></app-data-dashboard-agent>
+
+      <app-data-dashboard-l3-board *ngSwitchCase="'l3-dashboard'"></app-data-dashboard-l3-board>
+    </ng-container>
+  </div>
+</section>

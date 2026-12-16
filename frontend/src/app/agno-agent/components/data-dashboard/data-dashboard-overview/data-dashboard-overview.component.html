@@ -1,0 +1,295 @@
+<div class="dd-overview">
+
+  <!-- ============ Loading skeleton ============ -->
+  <ng-container *ngIf="loading">
+    <section class="dd-kpi-grid" aria-label="加载中">
+      <article *ngFor="let i of [1,2,3,4,5,6,7,8]" class="dd-kpi dd-kpi--skeleton">
+        <div class="dd-skeleton dd-skeleton--title"></div>
+        <div class="dd-skeleton dd-skeleton--value"></div>
+        <div class="dd-skeleton dd-skeleton--sub"></div>
+      </article>
+    </section>
+    <section class="dd-trend dd-trend--skeleton">
+      <div class="dd-skeleton dd-skeleton--chart"></div>
+    </section>
+  </ng-container>
+
+  <!-- ============ Error ============ -->
+  <div *ngIf="!loading && error" class="dd-error" role="alert">
+    <span class="dd-error__icon">⚠</span>
+    <span class="dd-error__msg">数据加载失败，请稍后重试</span>
+    <button class="dd-error__retry" type="button" (click)="reload()">重新加载</button>
+  </div>
+
+  <!-- ============ 数据内容 ============ -->
+  <ng-container *ngIf="!loading && !error">
+
+    <!-- KPI 卡 -->
+    <section class="dd-kpi-grid" aria-label="关键指标">
+      <article *ngFor="let k of kpiCards; trackBy: trackByKpi" class="dd-kpi"
+        [class.dd-kpi--accent]="k.tone === 'accent' && !k.disabled"
+        [class.dd-kpi--success]="k.tone === 'success' && !k.disabled"
+        [class.dd-kpi--warning]="k.tone === 'warning' && !k.disabled"
+        [class.dd-kpi--cost]="k.tone === 'cost' && !k.disabled" [class.dd-kpi--disabled]="k.disabled">
+        <div class="dd-kpi__top">
+          <div class="dd-kpi__label">
+            {{ k.label }}
+            <app-metric-tip-icon [title]="k.label" [meaning]="k.tip.meaning" [formula]="k.tip.formula"
+              [source]="k.tip.source"></app-metric-tip-icon>
+          </div>
+          <div class="dd-kpi__main">{{ k.value }}</div>
+        </div>
+        <div class="dd-kpi__sub">
+          <strong>
+            <app-metric-tip-icon mode="text" [title]="k.sub.label" [meaning]="k.sub.tip.meaning"
+              [formula]="k.sub.tip.formula" [source]="k.sub.tip.source">
+              {{ k.sub.label }}
+            </app-metric-tip-icon>&nbsp;
+            {{ k.sub.value }}
+          </strong>
+          <span *ngIf="k.extraSub" class="dd-kpi__extra">
+            <strong>{{ k.extraSub.label }}&nbsp;{{ k.extraSub.value }}</strong>
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <!-- 趋势图 -->
+    <section class="dd-trend" aria-label="关键指标趋势图">
+      <header class="dd-trend__header">
+        <div class="dd-trend__title">关键指标趋势图</div>
+        <div class="dd-trend__toolbar">
+          <div class="dd-segmented" role="tablist" aria-label="时间范围">
+            <button *ngFor="let r of trendRanges; trackBy: trackByRange" type="button" role="tab"
+              class="dd-segmented__chip" [class.dd-segmented__chip--active]="activeRange() === r.key"
+              [attr.aria-selected]="activeRange() === r.key" [disabled]="trendLoading || null"
+              (click)="selectRange(r.key)">
+              {{ r.label }}
+            </button>
+          </div>
+          <div class="dd-trend__legend" aria-hidden="true">
+            <span class="dd-trend__legend-item" *ngFor="let l of legendItems; trackBy: trackByLegend">
+              <i class="dd-trend__legend-dot" [style.background]="l.color"></i>
+              {{ l.label }}
+            </span>
+          </div>
+        </div>
+      </header>
+      <div class="dd-trend__chart-wrap" [class.dd-trend__chart-wrap--loading]="trendLoading">
+        <div echarts class="dd-trend__chart" [options]="chartOptions()" [autoResize]="true"></div>
+      </div>
+    </section>
+
+    <!-- Top10 双表 -->
+    <section class="dd-overview__tables">
+      <article class="dd-table">
+        <header class="dd-table__header">
+          <h2 class="dd-table__title">活跃 Agent Top10</h2>
+        </header>
+        <div class="dd-table__scroll">
+          <table class="dd-table__grid">
+            <thead>
+              <tr>
+                <th class="dd-table__th">Agent</th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortAgent('activeProjects')">
+                  今日活跃项目数
+                  <app-metric-tip-icon title="今日活跃项目数" [meaning]="agentTipMap.activeProjects.meaning"
+                    [formula]="agentTipMap.activeProjects.formula"
+                    [source]="agentTipMap.activeProjects.source"></app-metric-tip-icon>
+                  <span *ngIf="agentSortKey() === 'activeProjects'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    agentSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortAgent('todaySessions')">
+                  今日Session 数
+                  <app-metric-tip-icon title="今日 Session 数" [meaning]="agentTipMap.todaySessions.meaning"
+                    [formula]="agentTipMap.todaySessions.formula"
+                    [source]="agentTipMap.todaySessions.source"></app-metric-tip-icon>
+                  <span *ngIf="agentSortKey() === 'todaySessions'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    agentSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable"
+                  (click)="sortAgent('perSessionTokens')">
+                  本月单Session(tokens)
+                  <app-metric-tip-icon title="本月单 Session (tokens)" [meaning]="agentTipMap.perSessionTokens.meaning"
+                    [formula]="agentTipMap.perSessionTokens.formula"
+                    [source]="agentTipMap.perSessionTokens.source"></app-metric-tip-icon>
+                  <span *ngIf="agentSortKey() === 'perSessionTokens'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    agentSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortAgent('perSessionCost')">
+                  本月单Session(预估)
+                  <app-metric-tip-icon title="本月单 Session (预估)" [meaning]="agentTipMap.perSessionCost.meaning"
+                    [formula]="agentTipMap.perSessionCost.formula"
+                    [source]="agentTipMap.perSessionCost.source"></app-metric-tip-icon>
+                  <span *ngIf="agentSortKey() === 'perSessionCost'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    agentSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortAgent('successRate')">
+                  Session成功率
+                  <app-metric-tip-icon title="Session 成功率" [meaning]="agentTipMap.successRate.meaning"
+                    [formula]="agentTipMap.successRate.formula"
+                    [source]="agentTipMap.successRate.source"></app-metric-tip-icon>
+                  <span *ngIf="agentSortKey() === 'successRate'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    agentSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable"
+                  (click)="sortAgent('interventionRate')">
+                  人工干预率
+                  <app-metric-tip-icon title="人工干预率" [meaning]="agentTipMap.interventionRate.meaning"
+                    [formula]="agentTipMap.interventionRate.formula"
+                    [source]="agentTipMap.interventionRate.source"></app-metric-tip-icon>
+                  <span *ngIf="agentSortKey() === 'interventionRate'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    agentSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--status">
+                  状态
+                  <app-metric-tip-icon title="状态判断逻辑" [customTpl]="statusTipTpl"
+                    [overlayStyle]="{ 'white-space': 'nowrap', 'max-width': 'none' }"></app-metric-tip-icon>
+                </th>
+
+                <ng-template #statusTipTpl>
+                  <div class="dd-status-tip">
+                    <div class="dd-status-tip__row">
+                      <span class="dd-status-tip__dot dd-status-tip__dot--healthy"></span>
+                      <span><strong>健康</strong>：session 成功率 ≥ 90%</span>
+                    </div>
+                    <div class="dd-status-tip__row">
+                      <span class="dd-status-tip__dot dd-status-tip__dot--warning"></span>
+                      <span><strong>关注</strong>：session 成功率 ≥ 70%</span>
+                    </div>
+                    <div class="dd-status-tip__row">
+                      <span class="dd-status-tip__dot dd-status-tip__dot--critical"></span>
+                      <span><strong>异常</strong>：本月未被对话，或指标不符合上述标准</span>
+                    </div>
+                  </div>
+                </ng-template>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of sortedAgents(); trackBy: trackByAgentRank">
+                <td class="dd-table__td">
+                  <span class="dd-table__cell-link dd-table__cell-link--clickable" role="button" tabindex="0"
+                    [attr.aria-label]="'查看 ' + a.name + ' 详情'"
+                    (click)="goToAgentDetail(a)"
+                    (keydown.enter)="goToAgentDetail(a)"
+                    (keydown.space)="$event.preventDefault(); goToAgentDetail(a)">{{ a.name }}</span>
+                </td>
+                <td class="dd-table__td dd-table__td--num">{{ a.activeProjects }}</td>
+                <td class="dd-table__td dd-table__td--num">{{ a.todaySessions.toLocaleString() }}
+                </td>
+                <td class="dd-table__td dd-table__td--num">{{ a.perSessionTokens.toLocaleString() }}</td>
+                <td class="dd-table__td dd-table__td--num">¥{{ a.perSessionCost | number:'1.2-2' }}</td>
+                <td class="dd-table__td dd-table__td--num">{{ a.successRate | number:'1.1-1' }}%</td>
+                <td class="dd-table__td dd-table__td--num">{{ a.interventionRate | number:'1.1-1' }}%</td>
+                <td class="dd-table__td dd-table__td--status">
+                  <span class="dd-pill" [class.dd-pill--healthy]="a.status === 'healthy'"
+                    [class.dd-pill--warning]="a.status === 'warning'"
+                    [class.dd-pill--critical]="a.status === 'critical'">
+                    {{ statusLabelMap[a.status] }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="sortedAgents().length === 0">
+                <td colspan="8" class="dd-table__empty-cell">
+                  <app-agno-empty-state text="暂无数据" inline></app-agno-empty-state>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="dd-table">
+        <header class="dd-table__header">
+          <h2 class="dd-table__title">活跃项目组 Top10</h2>
+        </header>
+        <div class="dd-table__scroll">
+          <table class="dd-table__grid">
+            <thead>
+              <tr>
+                <th class="dd-table__th">项目组</th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortTeam('sessions')">
+                  今日Session数
+                  <app-metric-tip-icon title="今日 Session 数" [meaning]="teamTipMap.sessions.meaning"
+                    [formula]="teamTipMap.sessions.formula" [source]="teamTipMap.sessions.source"></app-metric-tip-icon>
+                  <span *ngIf="teamSortKey() === 'sessions'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    teamSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortTeam('activeAgents')">
+                  今日活跃Agent数
+                  <app-metric-tip-icon title="今日活跃 Agent 数" [meaning]="teamTipMap.activeAgents.meaning"
+                    [formula]="teamTipMap.activeAgents.formula"
+                    [source]="teamTipMap.activeAgents.source"></app-metric-tip-icon>
+                  <span *ngIf="teamSortKey() === 'activeAgents'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    teamSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortTeam('totalTokens')">
+                  本月总成本(百万tokens)
+                  <app-metric-tip-icon title="本月总成本 (百万tokens)" [meaning]="teamTipMap.totalTokens.meaning"
+                    [formula]="teamTipMap.totalTokens.formula"
+                    [source]="teamTipMap.totalTokens.source"></app-metric-tip-icon>
+                  <span *ngIf="teamSortKey() === 'totalTokens'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    teamSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+                <th class="dd-table__th dd-table__th--num dd-table__th--sortable" (click)="sortTeam('monthTotalCost')">
+                  本月总成本(预估)
+                  <app-metric-tip-icon title="本月总成本 (预估)" [meaning]="teamTipMap.monthTotalCost.meaning"
+                    [formula]="teamTipMap.monthTotalCost.formula"
+                    [source]="teamTipMap.monthTotalCost.source"></app-metric-tip-icon>
+                  <span *ngIf="teamSortKey() === 'monthTotalCost'" class="dd-table__sort-arrow" aria-hidden="true">{{
+                    teamSortDir() === 'asc' ? '▲' : '▼' }}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of sortedTeams(); trackBy: trackByTeamRank">
+                <td class="dd-table__td">
+                  <span class="dd-table__cell-link dd-table__cell-link--clickable" role="button" tabindex="0"
+                    [attr.aria-label]="'切换到项目组 ' + t.team"
+                    (click)="switchToGroup(t.team)"
+                    (keydown.enter)="switchToGroup(t.team)"
+                    (keydown.space)="$event.preventDefault(); switchToGroup(t.team)">{{ t.team }}</span>
+                </td>
+                <td class="dd-table__td dd-table__td--num">{{ t.sessions.toLocaleString() }}</td>
+                <td class="dd-table__td dd-table__td--num">{{ t.activeAgents }}</td>
+                <td class="dd-table__td dd-table__td--num dd-table__td--accent">{{ (t.totalTokens / 1000000).toFixed(2)
+                  }}
+                </td>
+                <td class="dd-table__td dd-table__td--num dd-table__td--accent">¥{{ t.monthTotalCost | number:'1.2-2' }}
+                </td>
+              </tr>
+              <tr *ngIf="sortedTeams().length === 0">
+                <td colspan="5" class="dd-table__empty-cell">
+                  <app-agno-empty-state text="暂无数据" inline></app-agno-empty-state>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+  </ng-container>
+
+  <!-- 切换项目组确认弹框（点击 Top10 项目组单元格触发） -->
+  <ng-template #groupSwitchTpl let-ref="modalRef">
+    <div class="agno-confirm-modal__body">
+      <h3 class="agno-confirm-modal__title">
+        <span class="agno-confirm-modal__icon" aria-hidden="true">
+          <span nz-icon nzType="sync" nzTheme="outline"></span>
+        </span>
+        切换项目工作空间
+      </h3>
+      <p class="agno-confirm-modal__text">
+        确定切换到「<span>{{ pendingGroupName }}</span>」项目工作空间吗？切换后将返回首页。
+      </p>
+      <div class="agno-confirm-modal__footer">
+        <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+          (click)="ref.close('cancel')">取消</button>
+        <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+          (click)="ref.close('confirm')">确认</button>
+      </div>
+    </div>
+  </ng-template>
+
+</div>

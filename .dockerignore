@@ -1,0 +1,65 @@
+# Build context is the repository root; patterns are repo-relative.
+# Used by deploy/docker/Dockerfile. Keep it in sync with the paths that
+# Dockerfile copies: frontend/, backend/, orchestration_service/src,
+# orchestration_service/assets, the nginx configuration, and the entrypoint.
+
+# Version control and local editing metadata.
+.git
+.github
+.idea
+.vscode
+**/.agents
+**/.cursor
+**/.claude
+**/.codex
+opencode.json
+.mcp.json
+AGENTS.internal.md
+
+# Local environment files and deployment secrets. Examples stay in the context.
+**/.env
+**/.env.*
+!**/.env.example
+deploy/docker/envs/*.env
+!deploy/docker/envs/*.env.example
+
+# Frontend: dependencies and build output are produced inside the image. A host
+# node_modules or dist directory would be platform-specific or stale.
+**/node_modules
+frontend/dist
+frontend/dist-oss
+frontend/.angular
+frontend/.venv
+frontend/e2e
+frontend/docs
+frontend/plugin-demo
+frontend/main.frombrowser.js
+frontend/build-label.log
+# Local-only frontend override with developer credentials; no build profile uses it.
+frontend/src/app/config/app.config.internal.ts
+
+# Python: caches and virtualenvs belong to the host, not to the image.
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.venv
+backend/static
+backend/static.zip
+backend/media
+backend/*.log
+backend/local_settings.py
+backend/aiplatform/test_settings*.py
+orchestration_service/src/tmp
+orchestration_service/tests
+orchestration_service/openspec
+orchestration_service/docs
+orchestration_service/.venv
+**/*.sqlite3
+**/*.db
+
+# Product documentation and examples are not part of the image.
+docs
+examples
+CHANGELOG.md

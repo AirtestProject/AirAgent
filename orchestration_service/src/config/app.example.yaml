@@ -1,0 +1,188 @@
+# 应用配置：代码默认值 < 本文件 < 环境变量。密钥仅通过环境变量提供。
+# 用 APP_CONFIG_FILE 显式指定此文件；修改后需重启进程。
+# 扩展安装函数按列表顺序执行；空列表不加载内部能力。
+extension_installers: []
+# 扩展注册示例:
+#   - plugins.awesome_plugin.extension:install
+models:
+  # 模型目录整体替换默认目录；每项声明网页端标识、上游标识和最大输出 token 数。
+  # aliases 为可选历史别名；model_class 可选，使用 module.Class 格式指定模型实现。
+  catalog:
+    - {id: deepseek-flash, upstream_id: deepseek-flash, max_tokens: 32768}
+    - {id: kimi-k3, upstream_id: kimi-k3, max_tokens: 32768}
+    - {id: glm-5.3, upstream_id: glm-5.3, max_tokens: 32768}
+    - {id: claude-opus-5, upstream_id: claude-opus-5, max_tokens: 32768}
+    - {id: gemini-4-argon, upstream_id: gemini-4-argon, max_tokens: 32768}
+  roles:
+    # 主模型；其余角色支持相同字段，可按需覆盖。
+    main:
+      # 上游模型标识。
+      upstream_id: deepseek-flash
+      # 单次响应的最大输出 token 数。
+      max_tokens: 32768
+      # 是否关闭思考；null 表示不向模型下发此参数。
+      disable_thinking: true
+      # 模型请求失败后的重试次数。
+      retries: 1
+      # 重试间隔，单位：秒。
+      delay_between_retries: 5
+    # 主模型失败时使用的兜底模型。
+    fallback:
+      upstream_id: deepseek-v4-pro
+      max_tokens: 32768
+      disable_thinking: true
+      retries: 1
+      delay_between_retries: 5
+    # 轻量模型角色：上游模型标识与最大输出 token 数。
+    flash: {upstream_id: deepseek-flash, max_tokens: 4096}
+    # 视觉模型角色：上游模型标识与最大输出 token 数。
+    vision: {upstream_id: gpt-6-luna, max_tokens: 16384}
+sandbox:
+  # 未显式切换配置时使用的沙箱名称。
+  default_profile: default
+  # 按名称配置沙箱；null、{} 或全部留空的条目会跳过，仍支持纯环境变量配置。
+  profiles: {}
+    # 需要时将 profiles: {} 改为 profiles:，并取消以下示例的注释。
+    # default:
+    #   namespace: sandbox                 # 沙箱所在的 K8s 命名空间。
+    #   image: example/sandbox:latest      # 创建沙箱使用的镜像。
+    #   csi_secret: sandbox-s3             # K8s Secret 名称，不能填写密钥值。
+    #   enable_workspace: true             # 是否启用工作区持久化。
+    #   k8s_host: https://k8s.example.com   # K8s API 地址。
+    #   k8s_verify_ssl: true               # 是否校验 K8s 服务证书。
+    #   s3_bucket: sandbox-workspaces      # 持久化对象存储桶。
+    #   s3_prefix: workspaces              # 存储对象路径前缀。
+    #   s3_endpoint: https://s3.example.com # 对象存储服务地址。
+    #   s3_region: us-east-1               # 对象存储区域。
+    #   pvc_size: 5Gi                      # 工作区存储卷容量。
+    #   pvc_bind_timeout_s: 60             # 等待存储卷绑定的超时秒数。
+    #   server: https://sandbox.example.com # 沙箱服务地址。
+hitl:
+  # 等待人工处理的最长秒数。
+  max_wait_seconds: 86400
+  # 清理超时人工处理任务的巡检间隔秒数，必须小于最长等待时间。
+  reaper_interval_seconds: 600
+  # 巡检分布式锁的有效秒数。
+  reaper_lock_ttl_seconds: 300
+agent_mailbox:
+  # 单条消息内容的最大字节数。
+  max_content_bytes: 262144
+  # 单会话待处理消息配额；0 表示拒绝新增消息。
+  session_quota: 20
+  # 一轮消息处理的总时间预算，单位：秒。
+  drain_timeout_seconds: 10
+  # 领取消息阶段的时间预算，单位：秒。
+  claim_stage_timeout_seconds: 5
+  # 完成消息阶段的时间预算，单位：秒。
+  finalize_stage_timeout_seconds: 5
+  # 消息领取租约的有效秒数；0 表示立即到期。
+  lease_seconds: 600
+  # 一轮最多处理的消息数。
+  drain_max_messages: 5
+  # 一轮读取消息内容的最大字符数。
+  drain_max_chars: 8000
+  # 已领取消息超过此秒数后视为陈旧领取。
+  stale_claim_seconds: 1800
+  # 等待消息时的轮询间隔，单位：秒，运行时限制在 [0.2, 60]。
+  wait_poll_seconds: 2
+  # 会话运行占用标记的有效秒数。
+  session_active_ttl_seconds: 3600
+  # 会话暂停占用标记的有效秒数。
+  session_paused_ttl_seconds: 604800
+  # 刷新会话占用标记的间隔秒数。
+  session_touch_interval_seconds: 60
+http:
+  platform:
+    timeout: 10            # 平台 HTTP 请求超时秒数。
+    connect_timeout: 3     # 建立连接的超时秒数。
+    retry_max_attempts: 3  # 重试上限；0 表示不重试。
+    retry_backoff: 5       # 重试退避的基础秒数。
+  digital_worker:
+    read_timeout: 1800    # 远程数字员工 HTTP 读取超时秒数。
+event_storage:
+  # 单条事件的最大字节数，超出时裁剪；0 表示不限制。
+  max_event_bytes: 262144
+  # 统一截断的单个内容字段字节上限，0 表示关闭统一截断与字段剥离。
+  content_max_bytes: 102400
+  # 持久化事件时移除嵌套 executor_runs，减少重复数据。
+  strip_event_executor_runs: true
+  # 对重复的执行器运行结果去重。
+  dedupe_executor_runs: true
+  # 将智能体运行持久化卸载到线程，避免阻塞事件循环。
+  agent_run_persist_offload: true
+  # 写入检查点时跳过会话行写入。
+  checkpoint_skip_session_row: true
+live_content_coalesce:
+  enabled: true    # 是否合并实时内容事件。
+  max_events: 5    # 单批最多合并的事件数。
+  window_ms: 30    # 单批合并等待窗口，单位：毫秒。
+graceful_shutdown:
+  # 是否启用优雅关闭。
+  enabled: true
+  # 关闭期间是否拒绝新请求。
+  reject_requests: true
+  # 等待在途任务结束的最长秒数。
+  timeout_seconds: 82800
+  # 关闭登记项超过此秒数后视为失效。
+  stale_entry_seconds: 3600
+checkpoint:
+  # 孤儿检查点清理前的宽限秒数。
+  orphan_grace_seconds: 86400
+  # 孤儿检查点清理间隔秒数。
+  orphan_sweep_interval_seconds: 3600
+  # 同一运行续跑互斥锁的有效秒数。
+  continue_lock_ttl_seconds: 3600
+multimodal:
+  max_image_bytes: 15728640  # 单张图片的最大字节数，默认 15 MiB。
+  image_fetch_timeout: 30    # 获取远程图片的超时秒数。
+diagnostics:
+  event_loop_watchdog:
+    # 是否启用事件循环停顿诊断。
+    enabled: true
+    # 事件循环心跳间隔，单位：秒。
+    heartbeat_seconds: 0.5
+    # 监测线程的检查间隔，单位：秒。
+    check_seconds: 0.5
+    # 判定事件循环停顿的阈值秒数。
+    stall_seconds: 2
+    # 单次停顿最多采样次数。
+    max_samples: 3
+    # 单条诊断记录的最大字节数。
+    max_record_bytes: 32768
+    # 单个诊断日志文件的最大字节数。
+    file_bytes: 5242880
+    # 保留的轮转日志文件数。
+    file_count: 3
+    # 每分钟最多记录的停顿次数。
+    episodes_per_minute: 6
+    # 等待诊断线程启动的最长秒数。
+    startup_wait_seconds: 1
+    # 等待诊断线程停止的最长秒数。
+    stop_wait_seconds: 1
+    # 是否启用 Python faulthandler。
+    fault_handler_enabled: false
+registry:
+  sync_interval_seconds: 60  # 员工注册表同步间隔秒数。
+redis:
+  health_check_interval: 30  # Redis 连接健康检查间隔秒数；0 表示关闭检查。
+# 主 Agent 触发上下文压缩的 token 数。
+compress_token_limit: 500000
+# 是否启用链路追踪。
+enable_tracing: true
+# 是否使用远程数字员工后台执行模式。
+digital_worker_enable_background: true
+# Webhook 来源列表；null、{} 或全部留空的条目会跳过。
+webhook_sources: []
+# 需要时将 webhook_sources: [] 改为 webhook_sources:，并取消以下示例的注释。
+#   - id: example                        # 来源唯一标识，小写字母开头。
+#     factory: example.source:build_source # 同步来源工厂，格式为 module:function。
+#     enabled: false                     # 启用后才导入工厂并注册路由。
+#     options: {}                        # 传给工厂的关键字参数，不能包含凭据。
+# 独立节假日数据文件；相对路径相对于本文件所在目录（src/config），
+# 空值使用 src/config/holiday_calendar.yaml。
+holiday_calendar_file: ""
+# 模块名到独立 YAML 路径的映射；路径相对于本文件所在目录（src/config），空路径跳过。
+# 文件顶层直接填写该模块的字段；加载后通过 settings.get_extra_config 读取。
+extra_config: {}
+# 示例：将 extra_config: {} 改为 extra_config:，并按需取消以下注释。
+#   async_task: async_task.yaml

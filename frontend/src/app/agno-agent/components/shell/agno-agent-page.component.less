@@ -1,0 +1,612 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow: auto;
+}
+
+.agno-agent-root--mobile {
+  flex-direction: column;
+}
+
+.agno-agent-main-column {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.agno-agent-main-column--mobile {
+  width: 100%;
+}
+
+.mobile-topbar {
+  flex-shrink: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.75rem;
+  padding-top: calc(0.375rem + env(safe-area-inset-top, 0px));
+  background: rgba(251, 251, 251, 0.96);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+}
+
+.mobile-topbar__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--agent-primary, #0f172a);
+  font-size: 1.25rem;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    background: var(--agent-hover, #dfe4f9);
+    transform: scale(0.97);
+  }
+}
+
+.mobile-topbar__title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mobile-topbar__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--agent-primary, #0f172a);
+}
+
+.mobile-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 48%;
+}
+
+.mobile-topbar__group-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.375rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--agent-text-secondary, #57534e);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    background: var(--agent-hover, #dfe4f9);
+    transform: scale(0.97);
+  }
+}
+
+.mobile-topbar__group-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--agent-primary, #0f172a);
+}
+
+.mobile-topbar__group-caret {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--agent-muted, #78716c);
+}
+
+.mobile-topbar__group-menu {
+  max-height: min(50vh, 20rem);
+  overflow: auto;
+}
+
+.agno-chat {
+  background-color: rgba(251, 251, 251, 1);
+  container-type: inline-size;
+  container-name: agno-chat;
+}
+
+.agno-chat--mobile {
+  border-left: none !important;
+  border-right: none !important;
+}
+
+.agno-chat--new-session-bg {
+  background-image: url('/assets/main-bg.png');
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% auto;
+}
+.session-history-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(251, 251, 251, 0.85);
+  pointer-events: all;
+
+  &__spinner {
+    display: block;
+    width: 36px;
+    height: 36px;
+    border: 3px solid rgba(0, 0, 0, 0.1);
+    border-top-color: rgba(1, 7, 39, 0.7);
+    border-radius: 50%;
+    animation: session-loading-spin 0.7s linear infinite;
+  }
+
+  &__text {
+    font-size: 14px;
+    color: rgba(1, 7, 39, 0.55);
+    letter-spacing: 0.02em;
+  }
+}
+
+/* 切换项目组确认弹框
+   modal.create + nzClassName="group-switch-modal" 渲染到 body 的 cdk-overlay 下，
+   故用裸 ::ng-deep（不加 :host）让选择器全局生效。
+   主色 #759ff7 来自设计稿，与全局 --agent-accent 略有差异，弹框内局部使用。 */
+::ng-deep .group-switch-modal {
+  .ant-modal-content {
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(117, 159, 247, 0.21) 0%, rgba(255, 255, 255, 0) 100%), #ffffff;
+    border-radius: 28px;
+    border: 1px solid #759ff7;
+    box-shadow: 0 0 21.7px #9ca5b2;
+  }
+
+  .ant-modal-header {
+    display: none;
+  }
+
+  /* 左右 80px：让内容容器水平居中（449 - 160 = 289 内容宽度） */
+  .ant-modal-body {
+    padding: 32px 80px 30px;
+  }
+
+  .ant-modal-close {
+    top: 14px;
+    right: 14px;
+    z-index: 10;
+  }
+  .ant-modal-close-x {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    transition:
+      background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 160ms;
+  }
+  .ant-modal-close:hover .ant-modal-close-x {
+    color: rgba(0, 0, 0, 0.88);
+    background: rgba(0, 0, 0, 0.05);
+  }
+
+  /* —— 复选框 ng-zorro 默认 16×16，按设计稿改 14×14 + #ccd4e5 边框 —— */
+  .ant-checkbox-inner {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border-color: #ccd4e5;
+  }
+  .ant-checkbox-wrapper:hover .ant-checkbox-inner,
+  .ant-checkbox:hover .ant-checkbox-inner,
+  .ant-checkbox-input:focus + .ant-checkbox-inner {
+    border-color: #759ff7;
+  }
+  .ant-checkbox-checked .ant-checkbox-inner {
+    background-color: #759ff7;
+    border-color: #759ff7;
+  }
+  .ant-checkbox-checked::after {
+    border-color: #759ff7;
+  }
+}
+
+/* 内容容器：列布局，子元素默认拉伸；按钮组单独 justify-content:center 居中 */
+.group-switch-modal__body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.group-switch-modal__title {
+  position: relative;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #000000;
+  line-height: 1.4;
+}
+
+/* 图标绝对定位贴在标题文字左外侧 8px 处 + 垂直居中
+   脱离 flow，所以标题与下方内容文字左缘自然对齐 */
+.group-switch-modal__icon {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #759ff7;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.group-switch-modal__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #000000;
+  letter-spacing: 0.01em;
+}
+
+.group-switch-modal__target {
+  font-weight: 500;
+  color: #000000;
+}
+
+/* 不再提示：左对齐于内容容器 */
+.group-switch-modal__skip {
+  align-self: flex-start;
+  margin: 4px 0 2px;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.65);
+  transition: color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    color: rgba(0, 0, 0, 0.88);
+  }
+}
+
+.group-switch-modal__skip-text {
+  line-height: 1;
+}
+
+/* 按钮组：居中显示 */
+.group-switch-modal__footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.group-switch-modal__btn {
+  min-width: 88px;
+  height: 36px;
+  padding: 8px 30px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 180ms,
+    box-shadow 180ms,
+    transform 120ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.32);
+  }
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+  }
+}
+
+.group-switch-modal__btn--cancel {
+  background: rgba(117, 159, 247, 0.1);
+  color: #759ff7;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.18);
+  }
+}
+
+.group-switch-modal__btn--confirm {
+  background: #759ff7;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(117, 159, 247, 0.55);
+
+  &:hover {
+    background: #6890ee;
+    box-shadow: 0 8px 18px -6px rgba(117, 159, 247, 0.65);
+  }
+}
+
+@keyframes session-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ─── 顶部控件栏（横向撑满 main）──────────────────────────────
+:host-context(.workflow-flowchart-fullscreen-open) {
+  .page-header-controls,
+  .mobile-topbar {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.page-header-controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  pointer-events: none;
+
+  // 渐变遮罩背景，默认透明，滚动后显示
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(251, 251, 251, 0.97) 0%, rgba(251, 251, 251, 0.85) 65%, rgba(251, 251, 251, 0) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  &--scrolled::before {
+    opacity: 1;
+  }
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+// ─── 项目组 label ──────────────────────────────────────────────
+.page-group-label {
+  font-size: 13px;
+  color: rgba(1, 7, 39, 0.4);
+  font-weight: 400;
+  white-space: nowrap;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+// ─── 项目组 select wrap ────────────────────────────────────────
+.page-group-select-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+// ─── 分隔符 ────────────────────────────────────────────────────
+.page-header-divider {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  background: rgba(1, 7, 39, 0.15);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+// nz-select 去掉边框/背景，融入轻量 trigger 外观
+.page-group-select {
+  width: 100px;
+
+  ::ng-deep .ant-select-selector {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 24px 0 0 !important;
+    height: 36px !important;
+
+    .ant-select-selection-item,
+    .ant-select-selection-placeholder {
+      line-height: 36px !important;
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      color: rgba(1, 7, 39, 0.85) !important;
+      text-align: center !important;
+    }
+
+    // 搜索框：光标在最左侧，不居中
+    .ant-select-selection-search {
+      left: 0 !important;
+      right: 24px !important;
+    }
+
+    .ant-select-selection-search-input {
+      line-height: 36px !important;
+      height: 36px !important;
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      text-align: left !important; // 光标从最左开始
+      color: rgba(1, 7, 39, 0.85) !important;
+    }
+  }
+
+  ::ng-deep .ant-select-arrow {
+    color: rgba(1, 7, 39, 0.4) !important;
+    right: 4px;
+  }
+
+  ::ng-deep .ant-select-focused .ant-select-selector {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+// 展开时 selection-item 颜色变浅（从 :host 穿透，正确匹配同元素上的两个 class）
+:host ::ng-deep .ant-select-open.page-group-select .ant-select-selection-item {
+  color: rgba(1, 7, 39, 0.25) !important;
+}
+
+// ─── 用户头像圆形按钮 ──────────────────────────────────────────
+.page-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6b8ef5, #7b9ff5, #8db0f7);
+  border: none;
+  cursor: pointer;
+  transition:
+    opacity 0.18s ease,
+    transform 0.15s ease;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(123, 159, 245, 0.35);
+  overflow: hidden;
+
+  &:hover {
+    opacity: 0.88;
+  }
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &__icon {
+    width: 20px;
+    height: auto;
+    display: block;
+    pointer-events: none;
+  }
+
+  &__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+}
+
+// ─── 用户下拉菜单 ──────────────────────────────────────────────
+:global(.page-user-menu) {
+  min-width: 160px;
+
+  .page-user-menu__header {
+    cursor: default !important;
+    padding: 10px 16px 8px;
+    &:hover {
+      background: transparent !important;
+    }
+  }
+
+  .page-user-menu__name {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(1, 7, 39, 0.85);
+  }
+
+  .page-user-menu__logout {
+    color: var(--agent-destructive, #e53e3e) !important;
+    &:hover {
+      background: rgba(229, 62, 62, 0.06) !important;
+    }
+  }
+}
+
+// ─── 工作区目录按钮 ────────────────────────────────────────────
+.kb-directory-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(1, 7, 39, 1);
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition:
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.kb-directory-button:hover {
+  background: rgba(1, 7, 39, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.kb-directory-button:active {
+  background: rgba(1, 7, 39, 1);
+  transform: scale(0.98);
+}
+
+.kb-directory-button__touch-target {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+}
+
+.kb-directory-button__label {
+  position: relative;
+  z-index: 1;
+}
+
+.kb-directory-button__icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kb-directory-button__icon svg {
+  width: 16px;
+  height: 16px;
+  fill: #fff;
+}

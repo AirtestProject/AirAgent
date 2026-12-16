@@ -1,0 +1,755 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+// nav 与会话区之间的分隔横线
+.agno-sessions__wrap {
+  border-top: 1px solid var(--agent-border-light);
+  padding-top: 5px;
+}
+
+// ========== 搜索框 ==========
+.agno-sessions__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin: 0 12px 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--agent-border);
+  border-radius: 10px;
+  background: var(--agent-bg);
+  transition:
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:focus-within {
+    border-color: var(--agent-accent);
+    box-shadow: var(--agent-focus-ring);
+  }
+
+  &-icon {
+    flex-shrink: 0;
+    margin-right: 8px;
+    font-size: 16px;
+    color: var(--text-default-tertiary);
+  }
+
+  &-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    color: var(--text-default-primary);
+
+    &::placeholder {
+      color: var(--text-default-tertiary);
+    }
+  }
+
+  &-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    border-radius: 999px;
+    color: var(--text-default-tertiary);
+    cursor: pointer;
+    transition:
+      background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    i {
+      font-size: 13px;
+    }
+
+    &:hover {
+      background: var(--agent-hover);
+      color: var(--agent-primary);
+    }
+  }
+}
+
+.agno-sessions__list {
+  padding: 8px 12px;
+}
+
+// ========== Tab 切换（pill 风格） ==========
+.agno-sessions__tabs {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  margin: 0 10px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--agent-bg-secondary);
+}
+
+.agno-sessions__tab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-default-primary);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: rgba(67, 67, 67, 0.12);
+    color: #434343;
+    flex-shrink: 0;
+
+    i {
+      font-size: 11px;
+      line-height: 1;
+    }
+  }
+
+  &--active {
+    background: #434343;
+    color: #fff;
+    font-weight: 500;
+
+    .agno-sessions__tab-dot {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+  }
+}
+
+// ========== 历史对话标题 ==========
+.agno-sessions__hist-label {
+  flex-shrink: 0;
+  margin: 0 12px 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-default-tertiary);
+}
+
+// ========== 空状态 ==========
+// 空态作为 __wrap 直接子级时撑满剩余空间，让 __footer sticky 贴底
+// :host 改 flex column，子项 .agno-empty-state 默认 align-items:stretch 撑满宽度
+.agno-sessions__wrap > app-agno-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+// ========== 底部批量管理 ==========
+.agno-sessions__footer {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 12px;
+  padding: 8px 0 4px;
+  background: var(--agent-bg);
+}
+
+.agno-sessions__batch-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--agent-border);
+  background: var(--agent-bg);
+  color: var(--text-default-primary);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  i {
+    font-size: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--agent-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &--ghost {
+    flex: 0 0 88px;
+  }
+
+  &--danger {
+    border-color: transparent;
+    background: var(--agent-destructive);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: var(--agent-destructive);
+      filter: brightness(0.95);
+    }
+  }
+}
+
+// ========== 历史项 置顶标识 / 更多菜单（同位叠放） ==========
+.agno-session-item__trailing {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 4px;
+}
+
+.agno-session-item__pin-flag {
+  font-size: 13px;
+  color: var(--agent-muted);
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agno-session-item__more {
+  background: transparent !important;
+
+  i {
+    font-size: 16px;
+  }
+
+  &:hover {
+    background: #fff !important;
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+// trailing 槽位内：「...」按钮绝对定位，与置顶图标叠放
+.agno-session-item__trailing .agno-session-item__more {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// 悬停：置顶图标淡出，「...」按钮淡入并接管同一槽位
+.agno-session-item:hover {
+  .agno-session-item__pin-flag {
+    opacity: 0;
+  }
+
+  .agno-session-item__trailing .agno-session-item__more {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.agno-session-more-menu__icon {
+  margin-right: 8px;
+  font-size: 15px;
+  color: var(--agent-muted);
+}
+
+:host ::ng-deep .agno-session-more-menu {
+  min-width: 132px;
+  border-radius: 10px;
+}
+
+/* 危险项（删除）红色：nz-dropdown 经 CDK overlay 挂到 body，位于 .agno-agent-root 之外，
+   --agent-destructive 取不到，故加 fallback；选择器用前导 ::ng-deep 全局命中 */
+::ng-deep .agno-session-more-menu .agno-session-more-menu__item--danger,
+::ng-deep .agno-session-more-menu .agno-session-more-menu__item--danger span,
+::ng-deep .agno-session-more-menu .agno-session-more-menu__item--danger .agno-session-more-menu__icon {
+  color: var(--agent-destructive, #dc2626) !important;
+}
+
+.agno-sessions__label {
+  font-weight: 400;
+  color: var(--agent-muted);
+}
+
+.agno-session-item {
+  background-color: transparent;
+  height: 40px;
+  margin-bottom: 1px;
+  padding: 10px 10px;
+
+  &:hover {
+    background-color: var(--agent-hover);
+  }
+
+  &--selected {
+    background-color: var(--agent-hover);
+
+    &:hover {
+      background-color: var(--agent-hover);
+    }
+
+    .agno-session-item__text {
+      color: var(--agent-primary) !important;
+      font-weight: 400;
+    }
+
+    .agno-session-item__delete {
+      color: var(--agent-muted) !important;
+
+      &:hover {
+        color: var(--agent-destructive) !important;
+        background-color: transparent;
+      }
+    }
+
+    .agno-session-item__edit {
+      color: var(--agent-muted) !important;
+
+      &:hover {
+        color: var(--agent-accent) !important;
+        background-color: transparent;
+      }
+    }
+  }
+
+  // 多选高亮态（类似文件管理器蓝色底色）
+  &--multi-selected {
+    background-color: rgba(98, 155, 253, 0.12);
+
+    &:hover {
+      background-color: rgba(98, 155, 253, 0.18);
+    }
+
+    .agno-session-item__text {
+      color: var(--agent-primary) !important;
+    }
+  }
+}
+
+.agno-session-item__text {
+  background: transparent !important;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--agent-primary);
+  gap: 6px;
+
+  .agno-session-item__name-icon {
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--agent-muted);
+
+    &--img {
+      width: 14px;
+      height: 14px;
+      display: block;
+      object-fit: contain;
+    }
+  }
+
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.agno-session-item__delete {
+  background: transparent !important;
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+.agno-session-item__edit {
+  background: transparent !important;
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+.agno-session-title-edit-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--agent-primary);
+  background: var(--agent-bg);
+  border: 1.5px solid var(--agent-accent);
+  border-radius: 5px;
+  outline: none;
+  transition: box-shadow 0.15s ease;
+
+  &:focus {
+    box-shadow: var(--agent-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.agno-session-title-saving {
+  flex-shrink: 0;
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--agent-accent);
+}
+
+.agno-session-item__running {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.agno-session-item__running-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+}
+
+.agno-session-item--selected .agno-session-item__text .agno-session-item__name-icon {
+  color: var(--agent-primary);
+}
+
+// 分享会话图标用 accent 色区分
+.agno-session-item__name-icon.ph-share-network {
+  color: var(--agent-accent, #629bfd);
+}
+.agno-session-item--selected .agno-session-item__text .agno-session-item__name-icon.ph-share-network {
+  color: var(--agent-accent, #629bfd);
+}
+
+// ========== 协同会话分类 ==========
+.agno-task-category {
+  margin-bottom: 0;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 150ms ease;
+
+    &:hover {
+      background-color: var(--agent-hover);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &--disabled {
+      cursor: default;
+      opacity: 0.5;
+
+      &:hover {
+        background-color: transparent;
+      }
+
+      &:active {
+        transform: none;
+      }
+    }
+  }
+
+  &__arrow {
+    font-size: 12px;
+    line-height: 1;
+    color: var(--agent-muted);
+    flex-shrink: 0;
+    transition: transform 150ms ease;
+  }
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--agent-primary);
+    line-height: 1.4;
+  }
+
+  &__count {
+    font-size: 11px;
+    color: var(--agent-muted);
+    margin-left: 2px;
+  }
+
+  &__load-more {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: transparent;
+    border: none;
+    color: var(--agent-muted);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+    flex-shrink: 0;
+
+    i {
+      font-size: 13px;
+    }
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+      color: var(--agent-primary);
+    }
+
+    &:active {
+      transform: scale(0.9);
+    }
+  }
+
+  &__loading {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+
+    i {
+      font-size: 13px;
+      color: var(--agent-muted);
+      animation: agno-spin 1s linear infinite;
+    }
+  }
+
+  &__sessions {
+    padding-left: 2px;
+  }
+
+  &__footer-more {
+    display: block;
+    width: calc(100% - 8px);
+    margin: 6px 4px 8px;
+    padding: 5px 8px;
+    border: 1px dashed var(--agent-border);
+    background: var(--agent-bg-secondary);
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--agent-muted);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+
+    &:hover {
+      background-color: var(--agent-hover);
+      border-color: var(--agent-accent);
+      color: var(--agent-primary);
+    }
+
+    &:active {
+      transform: scale(0.99);
+    }
+
+    &--loading {
+      cursor: default;
+      pointer-events: none;
+      opacity: 0.7;
+
+      &:hover {
+        background: var(--agent-bg-secondary);
+        border-color: var(--agent-border);
+        color: var(--agent-muted);
+      }
+
+      &:active {
+        transform: none;
+      }
+    }
+  }
+}
+
+// 分类下的 session 缩进
+.agno-session-item--indented {
+  padding-left: 10px;
+}
+
+@keyframes agno-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ========== 右键菜单 ==========
+.agno-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--agent-bg, #ffffff);
+  border-radius: 8px;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.12),
+    0 0 1px rgba(0, 0, 0, 0.08);
+  animation: agno-context-menu-enter 150ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--agent-primary);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+    user-select: none;
+
+    i:first-child {
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &--active {
+      color: var(--icon-default-inverted, rgba(255, 255, 255, 0.9));
+      background-color: var(--agent-accent, #629bfd);
+
+      &:hover {
+        background-color: var(--agent-accent, #629bfd);
+        filter: brightness(1.05);
+      }
+    }
+
+    &--danger {
+      color: var(--agent-destructive, #ef4444);
+
+      &:hover {
+        background-color: rgba(239, 68, 68, 0.08);
+        color: var(--agent-destructive, #ef4444);
+      }
+    }
+  }
+
+  &__check {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--icon-default-inverted, rgba(255, 255, 255, 0.9));
+  }
+}
+
+@keyframes agno-context-menu-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// ========== 批量管理：会话复选框 ==========
+.agno-session-item__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  margin-left: 2px;
+  color: var(--text-default-tertiary);
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  i {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .ph-check-square {
+    color: var(--agent-accent);
+  }
+}
+
+// ==================== 手机端：历史项「...」常显 ====================
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  .agno-session-item__trailing {
+    width: auto;
+    gap: 0.125rem;
+  }
+
+  // 取消叠放：置顶标与「...」并排，触屏无 hover 也能点更多
+  .agno-session-item__trailing .agno-session-item__more {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .agno-session-item__pin-flag {
+    opacity: 1;
+  }
+}

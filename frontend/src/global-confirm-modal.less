@@ -1,0 +1,607 @@
+// ========== 全局自定义确认弹框样式 ==========
+// 用法：modal.create({ nzClassName: 'agno-confirm-modal', ... })
+// 与切换组弹窗 (group-switch-modal) 视觉一致
+
+.agno-confirm-modal {
+  .ant-modal-content {
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(117, 159, 247, 0.21) 0%, rgba(255, 255, 255, 0) 100%), #ffffff;
+    border-radius: 28px;
+    border: 1px solid #759ff7;
+    box-shadow: 0 0 21.7px #9ca5b2;
+  }
+
+  .ant-modal-header {
+    display: none;
+  }
+
+  .ant-modal-body {
+    padding: 32px 80px 30px;
+  }
+
+  .ant-modal-close {
+    top: 14px;
+    right: 14px;
+    z-index: 10;
+  }
+  .ant-modal-close-x {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    transition:
+      background-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 160ms;
+  }
+  .ant-modal-close:hover .ant-modal-close-x {
+    color: rgba(0, 0, 0, 0.88);
+    background: rgba(0, 0, 0, 0.05);
+  }
+}
+
+.agno-confirm-modal__body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.agno-confirm-modal__title {
+  position: relative;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #000000;
+  line-height: 1.4;
+}
+
+.agno-confirm-modal__icon {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #759ff7;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.agno-confirm-modal__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #000000;
+  letter-spacing: 0.01em;
+}
+
+.agno-confirm-modal__footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.agno-confirm-modal__btn {
+  min-width: 88px;
+  height: 36px;
+  padding: 8px 30px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 180ms,
+    box-shadow 180ms,
+    transform 120ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.32);
+  }
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+  }
+}
+
+.agno-confirm-modal__btn--cancel {
+  background: rgba(117, 159, 247, 0.1);
+  color: #759ff7;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.18);
+  }
+}
+
+.agno-confirm-modal__btn--confirm {
+  background: #759ff7;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(117, 159, 247, 0.55);
+
+  &:hover {
+    background: #6890ee;
+    box-shadow: 0 8px 18px -6px rgba(117, 159, 247, 0.65);
+  }
+}
+
+.agno-confirm-modal__btn--danger {
+  background: #ff4d4f;
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(255, 77, 79, 0.55);
+
+  &:hover {
+    background: #ff7875;
+    color: #fff;
+    box-shadow: 0 8px 18px -6px rgba(255, 77, 79, 0.65);
+  }
+}
+
+// ========== JWT 关联数字员工 Imver 内容样式 ==========
+.jwt-worker-tooltip {
+  padding: 2px 0;
+  min-width: 180px;
+  max-width: 260px;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    border-radius: 6px;
+    transition: background 0.12s;
+
+    &:hover {
+      background: rgba(117, 159, 247, 0.08);
+    }
+  }
+
+  &__avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    text-transform: uppercase;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+
+  &__name {
+    font-size: 13px;
+    line-height: 18px;
+    color: #292524;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// ========== 上下文队列面板全局样式 ==========
+// 因 context-queue-panel.component 使用 ViewEncapsulation.None，
+// 组件 LESS 文件在 dev server 增量编译中无法可靠加载，故统一放此处。
+
+.ctx-queue-panel {
+  width: 100%;
+  border: 1px solid var(--agent-border-light);
+  border-radius: 12px;
+  background: var(--agent-bg);
+  overflow: hidden;
+  margin-bottom: 6px;
+  animation: ctx-panel-fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+@keyframes ctx-panel-fade-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+// ─── Panel Header ─────────────────────────────────────────────
+.ctx-queue-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 6px;
+  border-bottom: 1px solid var(--agent-border-light);
+  background: linear-gradient(
+    180deg,
+    rgba(117, 159, 247, 0.10) 0%,
+    var(--agent-surface-subtle) 100%
+  );
+}
+
+.ctx-queue-panel__header-icon {
+  display: flex;
+  align-items: center;
+  color: var(--agent-accent);
+  flex-shrink: 0;
+}
+
+.ctx-queue-panel__header-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--agent-accent);
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.ctx-queue-panel__header-tip {
+  font-size: 12px;
+  color: var(--agent-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+  // 在小屏幕上收缩为省略号
+  opacity: 0.8;
+}
+
+// ─── 已采纳折叠 header ─────────────────────────────────────────
+.ctx-queue-panel__consumed-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--agent-border-light);
+  background: var(--agent-surface-subtle);
+  user-select: none;
+  transition: background 120ms;
+
+  &:hover { background: var(--agent-bg-secondary); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28); }
+}
+
+.ctx-queue-panel__consumed-icon {
+  display: flex;
+  align-items: center;
+  color: var(--agent-success);
+  flex-shrink: 0;
+}
+
+.ctx-queue-panel__consumed-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--agent-muted);
+  flex: 1;
+  min-width: 0;
+}
+
+.ctx-queue-panel__chevron {
+  display: flex;
+  align-items: center;
+  color: var(--agent-muted);
+  flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  &--open { transform: rotate(180deg); }
+}
+
+.ctx-queue-panel__consumed-list {
+  border-bottom: 1px solid var(--agent-border-light);
+}
+
+// ─── 滚动容器（pending 列表）──────────────────────────────────
+.ctx-queue-panel__scroll {
+  max-height: 150px;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  &::-webkit-scrollbar       { width: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.13); border-radius: 3px; }
+}
+
+// ─── 单条 item ─────────────────────────────────────────────────
+.ctx-queue-panel__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  min-height: 32px;
+  transition: background 120ms;
+  animation: ctx-item-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  border-bottom: 1px solid var(--agent-border-light);
+
+  &:last-child { border-bottom: none; }
+  &--pending:hover { background: rgba(63, 111, 255, 0.03); }
+  &--consumed {
+    background: rgba(22, 163, 74, 0.08);
+    opacity: 0.82;
+  }
+}
+
+@keyframes ctx-item-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+// ─── 序号 (#N) ─────────────────────────────────────────────────
+.ctx-queue-panel__item-index {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--agent-muted);
+  flex-shrink: 0;
+  min-width: 18px;
+  letter-spacing: 0.01em;
+  line-height: 1; // 防止 span 行高撑高造成纵向错位
+}
+
+.ctx-queue-panel__item-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+
+  &--consumed { color: var(--agent-success); }
+  &--pending  { color: var(--agent-accent); } // 蓝色
+}
+
+.ctx-queue-panel__item-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--agent-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.ctx-queue-panel__item--consumed .ctx-queue-panel__item-text {
+  color: var(--agent-muted);
+}
+
+// 编辑按钮（功能规划中，暂禁用）
+.ctx-queue-panel__edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  color: var(--agent-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.45;
+  transition: color 120ms, background 120ms, opacity 120ms;
+
+  &:hover { color: var(--agent-text-secondary); background: rgba(0, 0, 0, 0.06); opacity: 1; }
+  &:active { transform: scale(0.92); }
+  &:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+// 编辑态：textarea 行高与 item 一致
+.ctx-queue-panel__item--editing {
+  align-items: center;
+
+  // textarea 是 flex 子项，需 display:block 避免基线基线错位
+  .ctx-queue-panel__item-edit,
+  .ctx-queue-panel__item-status,
+  .ctx-queue-panel__item-index,
+  .ctx-queue-panel__confirm-btn,
+  .ctx-queue-panel__cancel-edit-btn,
+  .ctx-queue-panel__remove-btn,
+  .ctx-queue-panel__edit-btn {
+    align-self: center;
+    display: block;
+  }
+  // buttons 需要 display:flex（覆盖上面的 block），但 align-self 保持
+  .ctx-queue-panel__confirm-btn,
+  .ctx-queue-panel__cancel-edit-btn,
+  .ctx-queue-panel__remove-btn,
+  .ctx-queue-panel__edit-btn {
+    display: flex;
+  }
+}
+
+.ctx-queue-panel__item-edit {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--agent-primary);
+  line-height: 1.5;
+  resize: none;
+  border: 1px solid var(--agent-accent);
+  border-radius: 6px;
+  padding: 4px 6px;
+  background: var(--agent-bg);
+  outline: none;
+  font-family: inherit;
+  min-height: calc(1.5 * 12px + 8px);   // 1 行
+  max-height: calc(3 * 1.5 * 12px + 8px); // 3 行
+  overflow-y: auto;
+  box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.18);
+
+  &::-webkit-scrollbar       { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.15); border-radius: 2px; }
+}
+
+// 确认按钮（✓）
+.ctx-queue-panel__confirm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  color: var(--agent-positive);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 120ms, background 120ms;
+
+  &:hover { background: rgba(22, 163, 74, 0.1); }
+  &:active { transform: scale(0.92); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28); }
+}
+
+// 取消按钮（✗）
+.ctx-queue-panel__cancel-edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  color: var(--agent-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 120ms, background 120ms;
+
+  &:hover { color: var(--agent-destructive); background: rgba(220, 38, 38, 0.08); }
+  &:active { transform: scale(0.92); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28); }
+}
+
+.ctx-queue-panel__remove-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  color: var(--agent-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.45;
+  transition: color 120ms, background 120ms, opacity 120ms;
+
+  &:hover { color: var(--agent-destructive); background: rgba(220, 38, 38, 0.08); opacity: 1; }
+  &:active { transform: scale(0.92); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28); }
+}
+
+// ─── 标题栏展开/收起按钮 ──────────────────────────────────────
+.ctx-queue-panel__toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  color: var(--agent-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 120ms, background 120ms;
+
+  &:hover { color: var(--agent-text-secondary); background: rgba(0, 0, 0, 0.06); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(63, 111, 255, 0.28); }
+}
+
+.ctx-queue-panel__tooltip {
+  .ant-tooltip-inner {
+    white-space: pre-line;
+  }
+}
+
+// ========== 创建 Im 澄清群弹窗（digital-workers 设计语言） ==========
+.create-im-group-modal {
+  .ant-modal-content {
+    border-radius: 16px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+  }
+
+  .ant-modal-header {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin-bottom: 0;
+    padding: 0 24px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  .ant-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.5;
+  }
+
+  // 关闭按钮铺满 header 高度，图标 flex 居中 → 与标题垂直对齐
+  .ant-modal-close {
+    top: 0;
+    inset-inline-end: 0;
+    width: 56px;
+    height: 56px;
+    color: #78716c;
+
+    &:hover {
+      color: #759ff7;
+    }
+  }
+}
+
+// ========== 绑定 Im 机器人弹窗 ==========
+.bind-Im-bot-modal {
+  .ant-modal-content {
+    border-radius: 16px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+  }
+
+  .ant-modal-header,
+  .ant-modal-footer {
+    display: none;
+  }
+
+  .ant-modal-body {
+    padding: 0;
+  }
+}
+
+// ========== 管线需求单单号明细弹窗（数据看板 L3 拆解表下钻） ==========
+.pipeline-ticket-modal {
+  .ant-modal-content {
+    border-radius: 16px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+  }
+
+  .ant-modal-header,
+  .ant-modal-footer {
+    display: none;
+  }
+
+  .ant-modal-body {
+    padding: 0;
+  }
+}

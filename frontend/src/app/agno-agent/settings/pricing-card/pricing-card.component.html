@@ -1,0 +1,36 @@
+<div class="pricing-card">
+  <div class="pricing-card__header">
+    <span class="pricing-card__col-label pricing-card__col-label--type">Usage type</span>
+    <span class="pricing-card__col-label pricing-card__col-label--price">Price</span>
+  </div>
+
+  <div *ngFor="let row of rows; let i = index; trackBy: trackByIndex" class="pricing-card__row">
+    <input
+      type="text"
+      class="pricing-card__input pricing-card__input--type"
+      placeholder="如 input_tokens"
+      [(ngModel)]="row.usageType"
+    />
+    <input
+      type="number"
+      class="pricing-card__input pricing-card__input--price"
+      placeholder="0.000000"
+      step="0.000001"
+      [(ngModel)]="row.price"
+    />
+    <button
+      type="button"
+      class="pricing-card__remove-btn"
+      aria-label="删除此行"
+      [disabled]="rows.length <= 1"
+      (click)="removeRow.emit(i)"
+    >
+      <i class="ph ph-minus-circle" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <button type="button" class="pricing-card__add-btn" (click)="addRow.emit()">
+    <i class="ph ph-plus-circle" aria-hidden="true"></i>
+    Add Price
+  </button>
+</div>

@@ -1,0 +1,293 @@
+<!-- JWT 面板内嵌于「个人偏好」窗口，子弹窗仍走 NzModalService -->
+<div class="jwt-modal-body">
+
+    <!-- 头部 -->
+    <div class="jwt-head">
+      <p class="jwt-head__sub">管理个人 JWT 签名密钥对</p>
+      <button type="button" class="jwt-btn jwt-btn--primary" (click)="openCreate(createTpl)">
+        <i class="ph ph-plus" aria-hidden="true"></i>
+        新建密钥
+      </button>
+    </div>
+
+    <!-- 加载骨架 -->
+    <ng-container *ngIf="loading">
+      <div class="jwt-skel-row" *ngFor="let i of [1, 2, 3]">
+        <div class="jwt-skel jwt-skel--cell" style="width: 55%"></div>
+        <div class="jwt-skel jwt-skel--cell" style="width: 25%"></div>
+        <div class="jwt-skel jwt-skel--cell" style="width: 40%"></div>
+        <div class="jwt-skel jwt-skel--cell" style="width: 30%"></div>
+        <div class="jwt-skel jwt-skel--cell" style="width: 45%"></div>
+      </div>
+    </ng-container>
+
+    <!-- 错误态 -->
+    <div *ngIf="!loading && error" class="jwt-error" role="alert">
+      <span class="jwt-error__icon">&#9888;</span>
+      <span class="jwt-error__msg">数据加载失败</span>
+      <button type="button" class="jwt-error__retry" (click)="fetchKeys()">重新加载</button>
+    </div>
+
+    <!-- 表格区 -->
+    <ng-container *ngIf="!loading && !error">
+      <div class="jwt-table-scroll">
+        <table class="jwt-table">
+          <thead>
+            <tr>
+              <th class="jwt-table__th">名称</th>
+              <th class="jwt-table__th">kid</th>
+              <th class="jwt-table__th">创建时间</th>
+              <th class="jwt-table__th">
+                关联数字员工
+                <button type="button" class="jwt-th-eye" (click)="openAllWorkersModal()" title="查看所有关联数字员工">
+                  <i class="ph ph-eye" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th class="jwt-table__th jwt-table__th--num">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let k of keys; trackBy: trackByKey" class="jwt-table__row">
+              <td class="jwt-table__td jwt-table__td--name">{{ k.name }}</td>
+              <td class="jwt-table__td jwt-table__td--kid">{{ k.kid }}</td>
+              <td class="jwt-table__td jwt-table__td--time">{{ formatTime(k.createdAt) }}</td>
+              <td class="jwt-table__td jwt-table__td--workers">
+                <ng-container *ngIf="k.linkedWorkers && k.linkedWorkers.length > 0; else noWorkers">
+                  <div class="jwt-workers-cell">
+                    <div class="jwt-workers-inline">
+                      <span
+                        *ngFor="let w of k.linkedWorkers | slice:0:3; trackBy: trackByWorker"
+                        class="jwt-workers-inline__avatar"
+                        [style.background]="workerAvatarColor(w.name)"
+                        [title]="w.displayName || w.name"
+                      >
+                        {{ (w.displayName || w.name).charAt(0) }}
+                      </span>
+                      <span *ngIf="k.linkedWorkers.length > 3" class="jwt-workers-inline__more">
+                        +{{ k.linkedWorkers.length - 3 }}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="jwt-unbind-btn"
+                      title="解绑所有关联数字员工"
+                      (click)="openUnbind(k, unbindTpl)"
+                    >
+                      <i class="ph ph-lock-open" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </ng-container>
+                <ng-template #noWorkers>
+                  <span class="jwt-workers-empty">—</span>
+                </ng-template>
+              </td>
+              <td class="jwt-table__td jwt-table__td--num">
+                <div class="jwt-actions">
+                  <button type="button" class="jwt-action" (click)="copyPublicKey(k)" title="复制公钥 PEM">
+                    <i class="ph ph-copy" aria-hidden="true"></i>公钥
+                  </button>
+                  <button type="button" class="jwt-action" (click)="downloadJwks(k)" title="下载 JWKS JSON 文件">
+                    <i class="ph ph-download-simple" aria-hidden="true"></i>下载JWKS文件
+                  </button>
+                  <button type="button" class="jwt-action jwt-action--icon" (click)="openRename(k, renameTpl)" title="重命名">
+                    <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="jwt-action jwt-action--icon jwt-action--delete" (click)="openDelete(k, deleteTpl)" title="删除">
+                    <i class="ph ph-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="keys.length === 0">
+              <td colspan="5" class="jwt-table__empty">
+                <app-agno-empty-state text="暂无密钥，点击「新建密钥」创建"></app-agno-empty-state>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+</div>
+
+<!-- ============ 新建密钥弹窗 ============ -->
+<ng-template #createTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="plus" nzTheme="outline"></span>
+      </span>
+      新建密钥
+    </h3>
+    <p class="agno-confirm-modal__text">系统将自动生成 RS256 密钥对，新密钥默认激活。</p>
+    <div class="jwt-form">
+      <input
+        class="jwt-form__input"
+        type="text"
+        placeholder="密钥名称（同用户下不可重复）"
+        [(ngModel)]="createName"
+        (ngModelChange)="createError = ''"
+        maxlength="64"
+        [attr.aria-invalid]="!!createError"
+      />
+      <p *ngIf="createError" class="jwt-form__error">{{ createError }}</p>
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        [disabled]="createSubmitting"
+        (click)="submitCreate(ref)"
+      >
+        {{ createSubmitting ? '创建中…' : '确认创建' }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ============ 重命名弹窗 ============ -->
+<ng-template #renameTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="edit" nzTheme="outline"></span>
+      </span>
+      重命名密钥
+    </h3>
+    <div class="jwt-form">
+      <input
+        class="jwt-form__input"
+        type="text"
+        placeholder="新密钥名称"
+        [(ngModel)]="renameName"
+        (ngModelChange)="renameError = ''"
+        maxlength="64"
+        [attr.aria-invalid]="!!renameError"
+      />
+      <p *ngIf="renameError" class="jwt-form__error">{{ renameError }}</p>
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        [disabled]="renameSubmitting"
+        (click)="submitRename(ref)"
+      >
+        {{ renameSubmitting ? '保存中…' : '确认' }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ============ 所有关联数字员工弹窗 ============ -->
+<ng-template #allWorkersTpl>
+  <div class="jwt-all-workers">
+    <ng-container *ngIf="allWorkersEntries.length > 0; else noLinked">
+      <div *ngFor="let entry of allWorkersEntries" class="jwt-all-workers__group">
+        <div class="jwt-all-workers__key-label">
+          <i class="ph ph-key" aria-hidden="true"></i>
+          {{ entry.keyName }}
+        </div>
+        <div *ngFor="let w of entry.workers; trackBy: trackByWorker" class="jwt-all-workers__row">
+          <span class="jwt-all-workers__avatar" [style.background]="workerAvatarColor(w.name)">
+            {{ (w.displayName || w.name).charAt(0) }}
+          </span>
+          <span class="jwt-all-workers__name">{{ w.displayName || w.name }}</span>
+          <span class="jwt-all-workers__slug">{{ w.name }}</span>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #noLinked>
+      <app-agno-empty-state text="暂无密钥绑定数字员工"></app-agno-empty-state>
+    </ng-template>
+  </div>
+</ng-template>
+
+<!-- ============ 解绑确认弹窗 ============ -->
+<ng-template #unbindTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="disconnect" nzTheme="outline"></span>
+      </span>
+      解绑关联数字员工
+    </h3>
+    <p class="agno-confirm-modal__text">
+      确定解绑密钥「<span>{{ unbindTarget?.name }}</span>」下的所有关联数字员工吗？<br>
+      解绑后，关联的数字员工将停用接口鉴权。
+    </p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--danger"
+        [disabled]="unbindSubmitting"
+        (click)="submitUnbind(ref)"
+      >
+        {{ unbindSubmitting ? '解绑中…' : '确认解绑' }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ============ 删除确认弹窗 ============ -->
+<ng-template #deleteTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+      </span>
+      删除密钥
+    </h3>
+
+    <p *ngIf="deleteState === 'confirm'" class="agno-confirm-modal__text">
+      确定删除密钥「<span>{{ deleteTarget?.name }}</span>」吗？删除后不可恢复，绑定该密钥的数字员工将无法鉴权。
+    </p>
+
+    <div *ngIf="deleteState === 'bound'" class="jwt-bound">
+      <p class="agno-confirm-modal__text">
+        密钥「<span>{{ deleteTarget?.name }}</span>」仍被以下数字员工绑定，无法删除，请先到对应数字员工配置中解绑。
+      </p>
+      <ul class="jwt-bound__list">
+        <li *ngFor="let w of deleteBoundWorkers" class="jwt-bound__item">
+          <span class="jwt-bound__name">{{ w.displayName || w.name }}</span>
+          <span class="jwt-bound__id">id: {{ w.id }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <p *ngIf="deleteError" class="jwt-form__error" style="margin-top:8px">{{ deleteError }}</p>
+
+    <div class="agno-confirm-modal__footer">
+      <ng-container *ngIf="deleteState === 'confirm'">
+        <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">
+          取消
+        </button>
+        <button
+          type="button"
+          class="agno-confirm-modal__btn agno-confirm-modal__btn--danger"
+          [disabled]="deleteSubmitting"
+          (click)="submitDelete(ref)"
+        >
+          {{ deleteSubmitting ? '删除中…' : '确认删除' }}
+        </button>
+      </ng-container>
+      <button
+        *ngIf="deleteState === 'bound'"
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="ref.close('close')"
+      >
+        知道了
+      </button>
+    </div>
+  </div>
+</ng-template>

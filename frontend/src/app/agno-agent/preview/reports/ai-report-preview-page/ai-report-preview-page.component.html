@@ -1,0 +1,407 @@
+<div class="ai-report-preview-page">
+  <div *ngIf="loading" class="ai-report-preview-page__loading">正在加载报告预览...</div>
+  <div class="ai-report-preview-page__root">
+    <!-- 参考 templates/index.html 的布局结构：只集成 body 内容（不加载它的 style.css） -->
+    <div class="bg-animation">
+      <div class="grid-lines"></div>
+      <div class="floating-particles" id="particles"></div>
+    </div>
+
+    <div class="main-container">
+      <section class="stats-section" id="statsSection" *ngIf="tasksLoaded">
+        <div class="section-header" style="display:flex;justify-content:space-between">
+          <h2>检测概览</h2>
+          <span class="update-time" id="updateTime">{{updateTimeText}}</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-content">
+              <span class="stat-value" id="totalCount">{{ formatStatValue(stats.total) }}</span>
+              <span class="stat-label">总检测数</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-content">
+              <span class="stat-value" id="abnormalCount">{{ formatStatValue(stats.abnormal) }}</span>
+              <span class="stat-label">算法判定异常</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-content">
+              <span class="stat-value" id="humanAbnormalCount">{{ formatStatValue(stats.humanAbnormal) }}</span>
+              <span class="stat-label">人工标注异常</span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="metrics-note"
+          id="metricsNote">
+          * 基于已标注 <span id="markedCount">{{ formatStatValue(stats.humanMarked) }}</span> 条数据计算
+          <div class="metrics-cards">
+            <div class="metrics-card">
+              <span class="metrics-card__value" id="recallValue">{{ formatPercentValue(stats.metrics?.recall) }}</span>
+              <span class="metrics-card__label">召回率<span class="metrics-card__label-tips">(人工bug中算法异常占比)</span></span>
+            </div>
+            <div class="metrics-card">
+              <span class="metrics-card__value" id="fprValue">{{ formatPercentValue(stats.metrics?.false_positive_rate) }}</span>
+              <span class="metrics-card__label">误报率<span class="metrics-card__label-tips">(算法异常中人工判正常占比)</span></span>
+            </div>
+            <div class="metrics-card">
+              <span class="metrics-card__value" id="accuracyValue">{{ formatPercentValue(stats.metrics?.accuracy) }}</span>
+              <span class="metrics-card__label">准确率<span class="metrics-card__label-tips">(算法与人工标注一致占比)</span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tasks-section" id="tasksSection" *ngIf="tasksLoaded && viewMode === 'list'">
+        <div class="section-header">
+          <div class="section-header__title-row">
+            <h2>检测结果列表</h2>
+            <div class="task-multi-actions">
+              <button
+                type="button"
+                class="btn-action btn-action--sm"
+                [class.btn-action--active]="taskMultiSelectMode"
+                [disabled]="filingIssueLoading"
+                (click)="toggleTaskMultiSelectMode()"
+              >
+                {{ taskMultiSelectMode ? '取消多选' : '多选' }}
+              </button>
+              <button
+                *ngIf="taskMultiSelectMode"
+                type="button"
+                class="btn-action btn-action--sm btn-action--primary"
+                [disabled]="selectedTaskCount === 0 || filingIssueLoading"
+                (click)="onMergeFileIssue()"
+              >
+                合并提单{{ selectedTaskCount > 0 ? '（' + selectedTaskCount + '）' : '' }}
+              </button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="search-box">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="搜索任务名称..."
+                [value]="searchQuery"
+                (input)="onSearchInput($any($event.target).value)"
+              >
+            </div>
+            <div class="filter-select-group">
+              <label for="algoFilter">算法判定:</label>
+              <select id="algoFilter" [value]="algoFilter" (change)="onAlgoFilterChange($any($event.target).value)">
+                <option value="all">全部</option>
+                <option value="abnormal">算法判定异常</option>
+                <option value="normal">算法判定正常</option>
+              </select>
+            </div>
+            <div class="filter-select-group">
+              <label for="humanFilter">人工标注:</label>
+              <select id="humanFilter" [value]="humanFilter" (change)="onHumanFilterChange($any($event.target).value)">
+                <option value="all">全部</option>
+                <option value="bug">是bug</option>
+                <option value="notbug">不是bug</option>
+                <option value="unmarked">未标注</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="tasks-table-container">
+          <table class="tasks-table">
+            <thead>
+              <tr>
+                <th *ngIf="taskMultiSelectMode" class="task-check-col"></th>
+                <th>任务名称</th>
+                <th class="task-col-result">检测结果</th>
+                <th>备注</th>
+                <th class="task-col-tag">算法判定</th>
+                <th class="task-col-tag">人工标注</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="tasksLoading">
+                <td [attr.colspan]="taskMultiSelectMode ? 7 : 6">
+                  <div class="empty-state">
+                    <p>正在加载检测结果...</p>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="!tasksLoading && pagedTaskRows.length === 0">
+                <td [attr.colspan]="taskMultiSelectMode ? 7 : 6">
+                  <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                      <path d="M8 15s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <h3>没有找到匹配的任务</h3>
+                    <p>请尝试调整搜索条件</p>
+                  </div>
+                </td>
+              </tr>
+
+              <tr
+                *ngFor="let row of pagedTaskRows; trackBy: trackByTaskRowVm"
+                [class.task-row--checked]="taskMultiSelectMode && isTaskSelected(row.task.id)"
+              >
+                <td *ngIf="taskMultiSelectMode" class="task-check-col">
+                  <input
+                    type="checkbox"
+                    [checked]="isTaskSelected(row.task.id)"
+                    (change)="toggleTaskSelection(row.task, $event)"
+                  />
+                </td>
+                <td>
+                  <span class="task-name" [title]="row.task.name || row.task.fid || '-'">
+                    {{ row.task.name || row.task.fid || '-' }}
+                  </span>
+                </td>
+                <td class="task-col-result">
+                  <span
+                    class="task-result"
+                    [class.text-error]="row.algoAbnormal"
+                    [title]="row.aiResultFull"
+                  >
+                    {{ row.aiResultShort }}
+                  </span>
+                </td>
+                <td>
+                  <span class="task-note" [title]="row.task.note || ''">
+                    {{ row.task.note || '-' }}
+                  </span>
+                </td>
+                <td class="task-col-tag">
+                  <span
+                    class="task-label"
+                    [ngClass]="{ 'label-abnormal': row.algoAbnormal, 'label-normal': !row.algoAbnormal }"
+                  >
+                    {{ row.algorithmLabel }}
+                  </span>
+                </td>
+                <td class="task-col-tag">
+                  <span
+                    class="task-label"
+                    [ngClass]="{ 'label-abnormal': row.task.abnormal === true, 'label-normal': row.task.abnormal === false }"
+                  >
+                    {{ row.humanLabel }}
+                  </span>
+                </td>
+                <td>
+                  <div class="task-ops">
+                    <button
+                      class="btn-action btn-action--icon"
+                      type="button"
+                      (click)="showTaskDetail(row.task.id)"
+                      title="查看详情"
+                      aria-label="查看详情"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="currentColor" stroke-width="1.8"/>
+                        <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+                      </svg>
+                    </button>
+                    <button
+                      class="btn-action btn-action--link"
+                      type="button"
+                      [disabled]="filingIssueLoading"
+                      (click)="onListFileIssue(row.task, $event)"
+                    >提单</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" *ngIf="totalPages > 1">
+          <button type="button" [disabled]="currentPage === 1 || tasksLoading" (click)="goToPage(currentPage - 1)">上一页</button>
+
+          <ng-container *ngFor="let p of paginationButtons; trackBy: trackByPaginationItem">
+            <button
+              *ngIf="p !== '...'"
+              type="button"
+              [class.active]="p === currentPage"
+              (click)="onPaginationClick(p)"
+            >
+              {{ p }}
+            </button>
+            <span *ngIf="p === '...'" style="color: var(--text-muted); align-self:center;">...</span>
+          </ng-container>
+
+          <button type="button" [disabled]="currentPage === totalPages || tasksLoading" (click)="goToPage(currentPage + 1)">下一页</button>
+        </div>
+      </section>
+
+      <section class="tasks-section detail-section" *ngIf="tasksLoaded && viewMode === 'detail'">
+        <div class="section-header section-header--detail">
+          <div class="detail-header__left">
+            <button class="btn-back-link" type="button" (click)="backToList()">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              返回列表
+            </button>
+            <p class="detail-header__title" nz-tooltip [nzTooltipTitle]="detailHeaderTitle">
+              <span class="detail-header__title-text">{{ detailHeaderTitle }}</span>
+              <span *ngIf="detailLoading" class="detail-header__loading">加载中...</span>
+            </p>
+          </div>
+          <div class="detail-header__actions">
+            <button
+              class="btn-action btn-action--file-issue"
+              type="button"
+              [disabled]="detailLoading || !selectedTaskDetail || filingIssueLoading"
+              (click)="onDetailFileIssue()"
+            >
+              {{ filingIssueLoading ? '准备中...' : '提单' }}
+            </button>
+            <button
+              class="btn-action"
+              type="button"
+              (click)="openPreviousTask()"
+              [disabled]="detailLoading || tasksLoading || !hasPreviousTask"
+            >
+              上一个
+            </button>
+            <button
+              class="btn-action"
+              type="button"
+              (click)="openNextTask()"
+              [disabled]="detailLoading || tasksLoading || !hasNextTask"
+            >
+              下一个
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="detailLoading && !selectedTaskDetail" class="empty-state">
+          <p>正在加载详情...</p>
+        </div>
+
+        <div *ngIf="detailErrorMessage && !selectedTaskDetail" class="ai-report-preview-page__error">
+          {{ detailErrorMessage }}
+        </div>
+
+        <div
+          *ngIf="selectedTaskDetail as detail"
+          class="task-detail-content"
+        >
+          <div *ngIf="detailErrorMessage" class="ai-report-preview-page__error">{{ detailErrorMessage }}</div>
+          <div class="task-detail-block" *ngIf="hasDetailMedia(detail) || detail.standardLibrary">
+            <div class="task-detail-video-grid">
+              <div class="task-detail-video-item">
+                <div class="task-detail-video-title">{{ detail.standardVideoUrl ? '标准库视频' : '标准库图片' }}</div>
+                <video
+                  *ngIf="detail.standardVideoUrl; else standardImageOrPlaceholder"
+                  class="task-detail-video"
+                  controls
+                  [poster]="detail.standardVideoCoverUrl || null"
+                  [src]="detail.standardVideoUrl"
+                  (play)="onVideoPlay($event)"
+                  (pause)="onVideoPause($event)"
+                ></video>
+                <ng-template #standardImageOrPlaceholder>
+                  <img
+                    *ngIf="detail.standardImageUrl; else emptyStandardMedia"
+                    class="task-detail-image task-detail-image--zoomable"
+                    [src]="detail.standardImageUrl"
+                    alt="标准库图片"
+                    title="点击查看大图"
+                    (click)="openImagePreview(detail.standardImageUrl)"
+                  >
+                  <ng-template #emptyStandardMedia>
+                    <div class="task-detail-video task-detail-video--placeholder">
+                      <span>暂无标准库资源</span>
+                    </div>
+                  </ng-template>
+                </ng-template>
+              </div>
+              <div class="task-detail-video-item" *ngIf="detail.videoUrl || detail.inspectImageUrl">
+                <div class="task-detail-video-title">{{ detail.videoUrl ? '待检视频' : '待检图片' }}</div>
+                <video
+                  *ngIf="detail.videoUrl; else inspectImage"
+                  class="task-detail-video"
+                  controls
+                  [poster]="detail.videoCoverUrl || null"
+                  [src]="detail.videoUrl"
+                  (play)="onVideoPlay($event)"
+                  (pause)="onVideoPause($event)"
+                ></video>
+                <ng-template #inspectImage>
+                  <img
+                    class="task-detail-image task-detail-image--zoomable"
+                    [src]="detail.inspectImageUrl"
+                    alt="待检图片"
+                    title="点击查看大图"
+                    (click)="openImagePreview(detail.inspectImageUrl)"
+                  >
+                </ng-template>
+              </div>
+            </div>
+          </div>
+
+          <div class="task-detail-block annotation-card">
+            <div class="task-detail-item__label">修改人工标注</div>
+            <div class="annotation-inline">
+              <label class="annotation-radio annotation-radio--unmarked">
+                <input type="radio" name="detailAnnotation" [checked]="annotationAbnormal === null" (change)="annotationAbnormal = null">
+                <span>未标注</span>
+              </label>
+              <label class="annotation-radio annotation-radio--bug">
+                <input type="radio" name="detailAnnotation" [checked]="annotationAbnormal === true" (change)="annotationAbnormal = true">
+                <span>是bug</span>
+              </label>
+              <label class="annotation-radio annotation-radio--notbug">
+                <input type="radio" name="detailAnnotation" [checked]="annotationAbnormal === false" (change)="annotationAbnormal = false">
+                <span>不是bug</span>
+              </label>
+              <label class="annotation-note-label" for="detailAnnotationNote">备注</label>
+              <input id="detailAnnotationNote" class="annotation-note-input" type="text" [(ngModel)]="annotationNote" placeholder="请输入备注">
+              <button
+                class="btn-action"
+                type="button"
+                [disabled]="annotationSubmitting || !canSubmitAnnotation"
+                [title]="canSubmitAnnotation ? '' : '请先选择是bug或不是bug'"
+                (click)="submitAnnotation()"
+              >
+                {{ annotationSubmitting ? '提交中...' : '提交标注' }}
+              </button>
+            </div>
+            <div *ngIf="annotationMessage" class="annotation-message">{{ annotationMessage }}</div>
+          </div>
+
+          <div class="task-detail-block">
+            <ul class="detail-list">
+              <li><span>算法判定</span><span>{{ detailAlgorithmLabel || '-' }}</span></li>
+              <li><span>检测结果</span><span>{{ detail.aiResult || '-' }}</span></li>
+              <li><span>标准库</span><span>{{ detail.standardLibrary || '-' }}</span></li>
+              <li><span>备注</span><span>{{ detail.note || '-' }}</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="loading-overlay" id="loadingOverlay" [class.active]="tasksLoading">
+        <div class="loading-spinner">
+          <span>加载中...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div
+  class="task-detail-image-overlay"
+  *ngIf="previewImageSrc"
+  (click)="closeImagePreview()"
+>
+  <img
+    class="task-detail-image-overlay__img"
+    [src]="previewImageSrc"
+    alt="图片预览"
+    (click)="$event.stopPropagation()"
+  />
+  <button type="button" class="task-detail-image-overlay__close" aria-label="关闭" (click)="closeImagePreview()">✕</button>
+</div>
+

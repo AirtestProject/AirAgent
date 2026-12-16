@@ -1,0 +1,6 @@
+files:
+  - filename: faq.md
+    title: 常见问题
+    description: 平台使用答疑
+    source: https://example.com/faq
+    tags: [入门]

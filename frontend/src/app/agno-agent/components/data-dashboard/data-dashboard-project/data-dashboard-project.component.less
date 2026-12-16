@@ -1,0 +1,575 @@
+:host {
+  display: block;
+}
+
+.dd-project {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  // ============ 月份筛选栏 ============
+  .dd-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--agent-bg);
+    border: 1px solid var(--agent-border-light);
+    border-radius: 10px;
+    box-shadow: rgba(0, 0, 0, 0.03) 0 1px 2px;
+
+    &__label {
+      font-size: 13px;
+      color: var(--agent-text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    &__select {
+      width: 140px;
+      flex-shrink: 0;
+    }
+
+    &__hint {
+      font-size: 13px;
+      color: var(--agent-muted);
+      margin-left: 4px;
+
+      strong {
+        color: var(--agent-text-secondary);
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+// ============ 总览 KPI 卡（对齐总览 tab 卡片视觉语言） ============
+.dd-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dd-kpi {
+  min-height: 124px;
+  padding: 18px 20px;
+  border: 1px solid rgba(98, 155, 253, 0.18);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  box-shadow: rgba(31, 56, 88, 0.08) 0 4px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: rgba(31, 56, 88, 0.12) 0 10px 26px;
+  }
+
+  &--accent {
+    background: linear-gradient(135deg, rgba(98, 155, 253, 0.13), #ffffff 62%);
+  }
+  &--success {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.13), #ffffff 62%);
+    border-color: rgba(34, 197, 94, 0.18);
+  }
+  &--warning {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), #ffffff 62%);
+    border-color: rgba(245, 158, 11, 0.2);
+  }
+  &--cost {
+    background: linear-gradient(135deg, rgba(19, 194, 194, 0.13), #ffffff 62%);
+    border-color: rgba(19, 194, 194, 0.2);
+  }
+
+  &__top {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__label {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--agent-text-secondary);
+  }
+
+  &__main {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--agent-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sub {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--agent-muted);
+
+    strong {
+      font-weight: 600;
+      color: var(--agent-accent);
+    }
+  }
+
+  &__extra {
+    white-space: nowrap;
+  }
+
+  &--success &__sub strong {
+    color: var(--agent-success);
+  }
+  &--warning &__sub strong {
+    color: var(--agent-warning);
+  }
+  &--cost &__sub strong {
+    color: #13c2c2;
+  }
+}
+
+.dd-kpi--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--agent-bg-secondary);
+  border: 1px solid var(--agent-border-light);
+}
+
+// ============ 通用卡片 ============
+.dd-card {
+  background: var(--agent-bg);
+  border: 1px solid var(--agent-border-light);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: rgba(0, 0, 0, 0.04) 0 1px 2px;
+
+  &__header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--agent-border-light);
+    background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    &--with-action {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  }
+
+  &__title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--agent-primary);
+  }
+
+  &__sub {
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--agent-muted);
+  }
+}
+
+// ============ Ghost 按钮（pill） ============
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--agent-border);
+  color: var(--agent-text-secondary);
+  transition: all 0.18s ease;
+  white-space: nowrap;
+
+  i {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  &:hover {
+    color: var(--agent-primary);
+    border-color: var(--agent-accent);
+    background: rgba(98, 155, 253, 0.06);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &--ghost {
+    flex-shrink: 0;
+  }
+}
+
+// ============ 四象限图 ============
+.dd-quadrant {
+  &__stage {
+    position: relative;
+    padding: 16px 24px 20px;
+  }
+
+  &__chart {
+    width: 100%;
+    height: 420px;
+  }
+
+  // 4 角标签
+  &__label {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    color: var(--agent-text-secondary);
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--agent-border-light);
+    backdrop-filter: blur(4px);
+
+    // top-left: 低广度高深度 — 左上象限居中
+    &--tl {
+      top: 20px;
+      left: 25%;
+      transform: translateX(-50%);
+    }
+    // top-right: 标杆项目 — 右上象限居中
+    &--tr {
+      top: 20px;
+      left: 75%;
+      transform: translateX(-50%);
+      color: var(--agent-accent);
+      background: rgba(98, 155, 253, 0.08);
+      border-color: rgba(98, 155, 253, 0.22);
+    }
+    // bottom-left: 待运营推进 — 左下象限居中
+    &--bl {
+      bottom: 14px;
+      left: 25%;
+      transform: translateX(-50%);
+    }
+    // bottom-right: 接入后待深化 — 右下象限居中
+    &--br {
+      bottom: 14px;
+      left: 75%;
+      transform: translateX(-50%);
+    }
+  }
+}
+
+// ============ Table 通用 ============
+.dd-table {
+  display: flex;
+  flex-direction: column;
+
+  &__scroll {
+    overflow: auto;
+    max-height: 560px;
+  }
+
+  &__grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  &__th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 12px 16px;
+    text-align: left;
+    background: var(--agent-surface-subtle);
+    border-bottom: 1px solid var(--agent-border-light);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--agent-muted);
+    white-space: nowrap;
+    user-select: none;
+
+    &--num {
+      text-align: right;
+    }
+
+    &--sortable {
+      cursor: pointer;
+      transition: color 0.15s ease;
+      &:hover {
+        color: var(--agent-primary);
+      }
+    }
+  }
+
+  &__sort-arrow {
+    margin-left: 4px;
+    font-size: 10px;
+    color: var(--agent-accent);
+  }
+
+  &__td {
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--agent-primary);
+    border-bottom: 1px solid var(--agent-border-light);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+    height: 46px;
+
+    &--num {
+      text-align: right;
+    }
+    &--muted {
+      color: var(--agent-muted);
+    }
+    &--strong {
+      font-weight: 600;
+    }
+    &--accent {
+      color: var(--agent-accent);
+      font-weight: 500;
+    }
+  }
+
+  &__grid tbody tr {
+    transition: background 0.12s ease;
+    &:hover {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    &:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  &__cell-link {
+    color: var(--agent-accent);
+    font-weight: 500;
+
+    &--clickable {
+      cursor: pointer;
+      transition: color 0.15s ease;
+      &:hover {
+        color: #4a82d9;
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+// ============ 四象限图例 ============
+.dd-quadrant {
+  &__legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0 0 2px;
+  }
+
+  &__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--agent-text-secondary);
+    white-space: nowrap;
+  }
+
+  &__legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  }
+}
+
+// ============ Skeleton ============
+@keyframes dd-shimmer {
+  0% {
+    background-position: -600px 0;
+  }
+  100% {
+    background-position: 600px 0;
+  }
+}
+
+.dd-skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.05) 25%, rgba(0, 0, 0, 0.09) 50%, rgba(0, 0, 0, 0.05) 75%);
+  background-size: 1200px 100%;
+  animation: dd-shimmer 1.4s infinite linear;
+
+  &--title {
+    height: 16px;
+    width: 160px;
+    margin-bottom: 16px;
+  }
+  &--value {
+    height: 28px;
+    width: 45%;
+    margin-bottom: 8px;
+  }
+  &--sub {
+    height: 11px;
+    width: 70%;
+  }
+  &--chart {
+    height: 340px;
+    border-radius: 8px;
+  }
+  &--table {
+    height: 200px;
+    border-radius: 8px;
+  }
+}
+
+.dd-card--skeleton {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+// ============ Error state ============
+.dd-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: var(--agent-destructive);
+  font-size: 14px;
+
+  &__icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+  &__msg {
+    flex: 1;
+  }
+  &__retry {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: transparent;
+    color: var(--agent-destructive);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+    &:hover {
+      background: rgba(239, 68, 68, 0.1);
+    }
+  }
+}
+
+// ============ 表头问号图标 ============
+.dd-th-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  color: var(--agent-muted);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: color 0.15s ease;
+
+  i {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  &:hover {
+    color: var(--agent-accent);
+  }
+}
+
+// ============ 指标说明 tooltip 卡片 ============
+.dd-metric-tip {
+  padding: 2px 0;
+  min-width: 240px;
+
+  &__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 10px;
+    line-height: 20px;
+  }
+
+  &__row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 18px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__label {
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.65);
+    white-space: nowrap;
+  }
+
+  &__value {
+    color: rgba(255, 255, 255, 0.9);
+    word-break: break-all;
+
+    &--accent {
+      color: #629bfd;
+      font-weight: 500;
+    }
+  }
+}
+
+// ============ Empty state 单元格（td 内嵌 app-agno-empty-state） ============
+.dd-table__empty-cell {
+  padding: 16px;
+  text-align: center;
+  border-bottom: none;
+}

@@ -1,0 +1,187 @@
+<div class="wg-tab">
+  <section class="wg-tab__panel" [attr.aria-busy]="loading || null" aria-labelledby="wg-tab-title">
+    <!-- 标题栏：标题 + 数量 + 新建 -->
+    <header class="wg-tab__header">
+      <svg class="wg-tab__header-bar" width="5" height="15" viewBox="0 0 5 15" fill="none" aria-hidden="true">
+        <rect width="5" height="15" rx="2.5" fill="url(#wg_tab_header_bar)" />
+        <defs>
+          <linearGradient id="wg_tab_header_bar" x1="5" y1="8" x2="0.284436" y2="8.17449" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#46B8FF" />
+            <stop offset="1" stop-color="#A96CFF" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <h2 class="wg-tab__title" id="wg-tab-title">全部数字员工组<span class="wg-tab__count"
+          *ngIf="!loading && totalCount">{{ totalCount }}</span></h2>
+      <button type="button" class="wg-tab__add-btn" (click)="openCreate()">
+        <i class="ph ph-plus" aria-hidden="true"></i>
+        新建员工组
+      </button>
+    </header>
+
+    <div class="wg-tab__body" [class.wg-tab__body--centered]="!loading && !groups.length">
+      <!-- 首屏加载占位 -->
+      <div class="wg-tab__grid" *ngIf="loading" aria-hidden="true">
+        <div class="wg-skeleton"></div>
+        <div class="wg-skeleton"></div>
+        <div class="wg-skeleton"></div>
+      </div>
+
+      <ng-container *ngIf="!loading">
+        <!-- 卡片网格 -->
+        <div class="wg-tab__grid" *ngIf="groups.length; else emptyTpl">
+          <article class="wg-card" *ngFor="let group of groups; trackBy: trackByGroupId" role="button" tabindex="0"
+            [attr.aria-label]="'查看数字员工组 ' + group.title" (click)="openDetail(group)"
+            (keydown)="onCardKeydown($event, group)">
+            <!-- 成员头像堆叠 -->
+            <div class="wg-card__stack" aria-hidden="true">
+              <img *ngFor="let view of group._memberPreview; trackBy: trackByMemberId" class="wg-card__stack-avatar"
+                [src]="view.avatarSrc" alt="" loading="lazy" decoding="async" />
+              <span class="wg-card__stack-more" *ngIf="group._memberExtra > 0">+{{ group._memberExtra }}</span>
+            </div>
+
+            <div class="wg-card__main">
+              <h3 class="wg-card__title" [title]="group.title">{{ group.title }}</h3>
+              <p class="wg-card__desc" *ngIf="group.description">{{ group.description }}</p>
+              <p class="wg-card__meta">
+                <i class="ph ph-users-three" aria-hidden="true"></i>{{ group.members.length }} 名成员
+              </p>
+            </div>
+
+            <!-- 编辑 / 删除：桌面 hover / 聚焦显现，移动端常显 -->
+            <div class="wg-card__actions">
+              <button type="button" class="wg-card__action" *ngIf="group.isEditable" aria-label="编辑" title="编辑"
+                (click)="openEdit(group, $event)">
+                <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="wg-card__action wg-card__action--danger" *ngIf="group.isEditable" aria-label="删除" title="删除"
+                (click)="deleteGroup(group, $event)">
+                <i class="ph ph-trash-simple" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="wg-tab__pagination" *ngIf="totalCount > pageSize">
+          <nz-pagination [nzPageIndex]="currentPage" [nzTotal]="totalCount" [nzPageSize]="pageSize"
+            [nzShowTotal]="wgTotalTpl" [nzShowSizeChanger]="false"
+            (nzPageIndexChange)="onPageChange($event)"></nz-pagination>
+          <ng-template #wgTotalTpl let-total>每页 {{ pageSize }} 条 &nbsp;·&nbsp; 共 {{ total }} 条</ng-template>
+        </div>
+      </ng-container>
+    </div>
+  </section>
+</div>
+
+<!-- 空态 -->
+<ng-template #emptyTpl>
+  <app-agno-empty-state text="暂无数字员工组" size="large">
+    <button type="button" class="wg-tab__add-btn" action (click)="openCreate()">
+      <i class="ph ph-plus" aria-hidden="true"></i>
+      新建员工组
+    </button>
+  </app-agno-empty-state>
+</ng-template>
+
+<!-- ═══════════════════════════════════
+     数字员工组 新增/编辑弹窗
+     ═══════════════════════════════════ -->
+<app-dw-worker-group-form-modal [visible]="formVisible" [formMode]="formMode" [groupName]="groupName"
+  [initialData]="formInitialData" (visibleChange)="formVisible = $event" (saved)="onSaved()">
+</app-dw-worker-group-form-modal>
+
+<!-- ═══════════════════════════════════
+     数字员工组 详情弹窗
+     ═══════════════════════════════════ -->
+<nz-modal [(nzVisible)]="detailVisible" [nzTitle]="null" [nzFooter]="null" nzWidth="560px"
+  nzCentered nzClassName="wg-detail-modal" (nzOnCancel)="closeDetail()">
+  <ng-container *nzModalContent>
+    <div class="wg-detail" *ngIf="detailGroup">
+      <!-- 头部：图标 + 标题 + 成员数 -->
+      <header class="wg-detail__header">
+        <span class="wg-detail__avatar" aria-hidden="true">
+          <i class="ph ph-users-three"></i>
+        </span>
+        <div class="wg-detail__head-main">
+          <h2 class="wg-detail__title">{{ detailGroup.title }}</h2>
+          <p class="wg-detail__sub">{{ detailGroup.members.length }} 名成员</p>
+        </div>
+      </header>
+
+      <p class="wg-detail__desc">{{ detailGroup.description || '暂无描述' }}</p>
+
+      <section class="wg-detail__section" aria-labelledby="wg-detail-members-title">
+        <h3 class="wg-detail__section-title" id="wg-detail-members-title">
+          <i class="ph ph-users-three" aria-hidden="true"></i>
+          团队成员
+        </h3>
+        <ul class="wg-detail__members">
+          <li class="wg-detail__member" *ngFor="let view of detailGroup._memberViews; trackBy: trackByMemberId">
+            <img class="wg-detail__member-avatar" [src]="view.avatarSrc" alt="" loading="lazy" decoding="async" />
+            <span class="wg-detail__member-name" [title]="view.member.displayName">{{ view.member.displayName }}</span>
+            <span class="wg-detail__member-category" *ngIf="view.member.categoryName">{{ view.member.categoryName
+              }}</span>
+          </li>
+        </ul>
+        <app-agno-empty-state *ngIf="!detailGroup._memberViews.length" text="暂无成员" inline></app-agno-empty-state>
+      </section>
+
+      <section class="wg-detail__section" aria-labelledby="wg-detail-more-title">
+        <h3 class="wg-detail__section-title" id="wg-detail-more-title">
+          <i class="ph ph-list-dashes" aria-hidden="true"></i>
+          更多
+        </h3>
+        <div class="wg-detail__more">
+          <div class="wg-detail__more-row">
+            <span class="wg-detail__more-label">ID</span>
+            <span class="wg-detail__more-value">{{ detailGroup.teamId}}</span>
+          </div>
+          <div class="wg-detail__more-row">
+            <span class="wg-detail__more-label">创建人</span>
+            <span class="wg-detail__more-value">{{ detailGroup.createdByUsername || '—' }}</span>
+          </div>
+          <div class="wg-detail__more-row">
+            <span class="wg-detail__more-label">创建时间</span>
+            <span class="wg-detail__more-value">{{ detailGroup.createdAt | date: 'yyyy-MM-dd HH:mm' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="wg-detail__footer">
+        <button type="button" class="wg-detail__btn wg-detail__btn--close" (click)="closeDetail()">
+          <i class="ph ph-x" aria-hidden="true"></i>
+          关闭
+        </button>
+        <button type="button" class="wg-detail__btn wg-detail__btn--edit" *ngIf="detailGroup.isEditable" (click)="openEdit(detailGroup)">
+          <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+          编辑
+        </button>
+        <button type="button" class="wg-detail__btn wg-detail__btn--danger" *ngIf="detailGroup.isEditable"
+          (click)="deleteGroup(detailGroup)">
+          <i class="ph ph-trash-simple" aria-hidden="true"></i>
+          删除
+        </button>
+      </footer>
+    </div>
+  </ng-container>
+</nz-modal>
+
+<!-- 删除确认弹窗 -->
+<ng-template #confirmModalTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+      </span>
+      {{ confirmModalTitle }}
+    </h3>
+    <p class="agno-confirm-modal__text">{{ confirmModalContent }}</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        [class.agno-confirm-modal__btn--danger]="confirmModalDanger"
+        (click)="ref.close('confirm')">{{ confirmModalOkText }}</button>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,10 @@
+<div class="resource-preview-image">
+  <div class="resource-preview-image__container">
+    <img 
+      [src]="imageUrl" 
+      [alt]="imageAlt"
+      class="resource-preview-image__img"
+      (error)="onImageError($event)"
+    />
+  </div>
+</div>

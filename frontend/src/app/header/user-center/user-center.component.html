@@ -1,0 +1,35 @@
+<header class="app-header">
+  <div class="app-header__inner">
+    <a class="app-header__logo" href="/">
+      <span class="app-header__logo-text">XXX平台</span>
+    </a>
+    <div class="app-header__actions">
+      <button
+        *ngIf="!isLogin()"
+        type="button"
+        class="app-header__btn-login"
+        nz-button
+        nzType="default"
+        (click)="login()">
+        登录
+      </button>
+      <div *ngIf="isLogin()" class="app-header__user">
+        <a
+          *ngIf="userInfo"
+          [nzDropdownMenu]="menu"
+          nz-dropdown
+          class="app-header__trigger">
+          <span class="app-header__name">{{ userInfo.username }}</span>
+          <i nz-icon nzTheme="outline" nzType="down" class="app-header__chevron"></i>
+        </a>
+        <nz-dropdown-menu #menu="nzDropdownMenu" nzOverlayClassName="app-header__dropdown">
+          <ul nz-menu nzSelectable>
+            <li nz-menu-item>
+              <a (click)="logout()">退出登录</a>
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+    </div>
+  </div>
+</header>

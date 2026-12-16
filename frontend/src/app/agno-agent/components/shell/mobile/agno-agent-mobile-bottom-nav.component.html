@@ -1,0 +1,47 @@
+<div class="mobile-bottom-nav" role="navigation" aria-label="主导航">
+  <button
+    *ngFor="let item of primaryItems; trackBy: trackByKey"
+    type="button"
+    class="mobile-bottom-nav__item"
+    [class.mobile-bottom-nav__item--active]="activeKey === item.key"
+    [attr.aria-current]="activeKey === item.key ? 'page' : null"
+    (click)="onItemClick(item)"
+  >
+    <img *ngIf="item.iconSrc" class="mobile-bottom-nav__icon" [src]="item.iconSrc" alt="" aria-hidden="true" />
+    <i *ngIf="item.iconClass" class="mobile-bottom-nav__icon {{ item.iconClass }}" aria-hidden="true"></i>
+    <span class="mobile-bottom-nav__label">{{ item.label }}</span>
+  </button>
+
+  <div class="mobile-bottom-nav__more-wrap" *ngIf="showMore">
+    <button
+      type="button"
+      class="mobile-bottom-nav__item mobile-bottom-nav__item--more"
+      [class.mobile-bottom-nav__item--active]="moreActive"
+      [attr.aria-expanded]="moreOpen"
+      aria-label="更多导航"
+      (click)="toggleMore($event)"
+    >
+      <span class="mobile-bottom-nav__dots" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span class="mobile-bottom-nav__label">更多</span>
+    </button>
+
+    <div class="mobile-bottom-nav__sheet" *ngIf="moreOpen" role="menu" aria-label="更多导航">
+      <button
+        *ngFor="let item of overflowItems; trackBy: trackByKey"
+        type="button"
+        class="mobile-bottom-nav__sheet-item"
+        [class.mobile-bottom-nav__sheet-item--active]="activeKey === item.key"
+        role="menuitem"
+        (click)="onItemClick(item)"
+      >
+        <img *ngIf="item.iconSrc" class="mobile-bottom-nav__icon" [src]="item.iconSrc" alt="" aria-hidden="true" />
+        <i *ngIf="item.iconClass" class="mobile-bottom-nav__icon {{ item.iconClass }}" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="mobile-bottom-nav__mask" *ngIf="moreOpen" (click)="closeMore()" aria-hidden="true"></div>

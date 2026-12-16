@@ -1,0 +1,100 @@
+<div
+  class="mobile-drawer-mask"
+  *ngIf="open"
+  (click)="onMaskClick()"
+  aria-hidden="true"
+></div>
+
+<aside
+  class="mobile-drawer"
+  [class.mobile-drawer--open]="open"
+  role="dialog"
+  aria-modal="true"
+  aria-label="会话与账户"
+  [attr.aria-hidden]="!open"
+>
+  <div class="mobile-drawer__top">
+    <div class="mobile-drawer__brand">
+      <img class="mobile-drawer__logo" src="assets/logo.png" alt="" aria-hidden="true" />
+      <span class="mobile-drawer__brand-name">QA Agent</span>
+    </div>
+    <button
+      *ngIf="features.chat"
+      type="button"
+      class="mobile-drawer__new-chat"
+      (click)="onNewChat()"
+    >
+      <span class="mobile-drawer__new-chat-plus" aria-hidden="true">+</span>
+      <span>新建会话</span>
+    </button>
+  </div>
+
+  <div class="mobile-drawer__sessions" *ngIf="features.chat">
+    <app-agno-agent-sessions></app-agno-agent-sessions>
+  </div>
+
+  <div class="mobile-drawer__footer">
+    <div class="mobile-drawer__user-wrap">
+      <button type="button" class="mobile-drawer__user" (click)="toggleUserMenu()" aria-label="用户菜单">
+        <img *ngIf="userAvatar; else drawerAvatarFallback" class="mobile-drawer__avatar-img" [src]="userAvatar" alt="" />
+        <ng-template #drawerAvatarFallback>
+          <span class="mobile-drawer__avatar-fallback" aria-hidden="true">{{ avatarInitials }}</span>
+        </ng-template>
+        <span class="mobile-drawer__user-name">{{ userName }}</span>
+        <i class="ph ph-caret-up mobile-drawer__user-caret" [class.mobile-drawer__user-caret--open]="userMenuOpen" aria-hidden="true"></i>
+      </button>
+
+      <div class="mobile-drawer__user-menu" *ngIf="userMenuOpen" role="menu">
+        <button type="button" role="menuitem" class="mobile-drawer__user-menu-item" (click)="onCopyToken()" [disabled]="copyingToken">
+          <span nz-icon nzType="copy" nzTheme="outline"></span>
+          <span>{{ copyingToken ? '复制中…' : '复制 Token' }}</span>
+        </button>
+        <button *ngIf="hasImApiDoc" type="button" role="menuitem" class="mobile-drawer__user-menu-item" (click)="onApiDoc()">
+          <span nz-icon nzType="file-text" nzTheme="outline"></span>
+          <span>接口文档</span>
+        </button>
+        <button type="button" role="menuitem" class="mobile-drawer__user-menu-item" (click)="onUserPreference()">
+          <span nz-icon nzType="setting" nzTheme="outline"></span>
+          <span>个人偏好</span>
+        </button>
+        <button type="button" role="menuitem" class="mobile-drawer__user-menu-item mobile-drawer__user-menu-item--danger" (click)="onLogout()">
+          <span nz-icon nzType="logout" nzTheme="outline"></span>
+          <span>退出登录</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer__actions" *ngIf="showResourceCenter || features.helpCenter || features.systemAdmin">
+      <button
+        *ngIf="showResourceCenter"
+        type="button"
+        class="mobile-drawer__action"
+        (click)="onResourceCenter()"
+        aria-label="资源中心"
+      >
+        <img class="mobile-drawer__action-icon" src="assets/homepage/6.svg" alt="" aria-hidden="true" />
+        <span>资源中心</span>
+      </button>
+      <button
+        *ngIf="features.helpCenter"
+        type="button"
+        class="mobile-drawer__action"
+        (click)="onHelpCenter()"
+        aria-label="帮助中心"
+      >
+        <i class="ph ph-question mobile-drawer__action-icon" aria-hidden="true"></i>
+        <span>帮助中心</span>
+      </button>
+      <button
+        *ngIf="features.systemAdmin"
+        type="button"
+        class="mobile-drawer__action"
+        (click)="onSystemAdmin()"
+        aria-label="系统管理"
+      >
+        <img class="mobile-drawer__action-icon" src="assets/homepage/7.svg" alt="" aria-hidden="true" />
+        <span>系统管理</span>
+      </button>
+    </div>
+  </div>
+</aside>

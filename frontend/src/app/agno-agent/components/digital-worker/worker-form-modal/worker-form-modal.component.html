@@ -1,0 +1,842 @@
+<!-- 数字员工 新增/编辑 弹窗 -->
+<nz-modal [nzVisible]="visible"
+  [nzTitle]="workerJustSavedWithAuth ? '鉴权密钥已生成' : (formMode === 'create' ? '新增数字员工' : '编辑数字员工')"
+  [nzOkText]="workerJustSavedWithAuth ? '完成' : (formMode === 'create' ? '创建' : '保存')"
+  [nzCancelText]="workerJustSavedWithAuth ? null : '取消'" [nzOkLoading]="workerFormSaving"
+  [nzOkDisabled]="evalModuleEnabled && evalHasWeightError" nzWidth="600px" nzClassName="wk-worker-modal"
+  [nzMaskClosable]="false" [nzKeyboard]="false" (nzOnCancel)="closeWorkerModal()"
+  (nzOnOk)="workerJustSavedWithAuth ? closeWorkerModal() : saveWorker()" nzCentered>
+  <ng-container *nzModalContent>
+    <div class="wk-form">
+      <!-- 头像上传 -->
+      <div class="wk-form__avatar-section">
+        <div class="wk-form__avatar-preview" (click)="openAvatarPicker()">
+          <img *ngIf="workerFormData.avatar" [src]="getAvatarSrc(workerFormData.avatar)" alt="头像" />
+          <div *ngIf="!workerFormData.avatar" class="wk-form__avatar-empty">
+            <i class="ph ph-camera" style="font-size: 22px;"></i>
+            <span>选择</span>
+          </div>
+        </div>
+        <div class="wk-form__avatar-info">
+          <span class="wk-form__avatar-title">设置头像</span>
+          <span class="wk-form__avatar-hint">点击左侧选择默认头像或上传自定义图片</span>
+        </div>
+      </div>
+
+      <!-- 基础信息 -->
+      <div class="wk-form__section">
+        <div class="wk-form__section-title">基础信息</div>
+      </div>
+
+      <div class="wk-form__row">
+        <!-- 标识名 -->
+        <div class="wk-form__field">
+          <label class="wk-form__label">ID <span class="wk-form__required">*</span></label>
+          <input nz-input placeholder="如 test-design-expert" [(ngModel)]="workerFormData.name" />
+        </div>
+
+        <!-- 展示名称 -->
+        <div class="wk-form__field">
+          <label class="wk-form__label">展示名称 <span class="wk-form__required">*</span></label>
+          <input nz-input placeholder="卡片上显示的名称" [(ngModel)]="workerFormData.displayName" />
+        </div>
+      </div>
+
+      <div class="wk-form__row">
+        <!-- 分类 -->
+        <div class="wk-form__field">
+          <label class="wk-form__label">分类 <span class="wk-form__required">*</span></label>
+          <nz-select [(ngModel)]="workerFormData.category" nzPlaceHolder="请选择分类" nzAllowClear style="width: 100%;">
+            <nz-option *ngFor="let cat of categories" [nzValue]="cat.id" [nzLabel]="cat.name"></nz-option>
+          </nz-select>
+        </div>
+
+        <!-- 归属项目 -->
+        <div class="wk-form__field">
+          <label class="wk-form__label">归属项目 <span class="wk-form__required">*</span></label>
+          <nz-select [(ngModel)]="workerFormData.groupName" nzPlaceHolder="请选择归属项目" style="width: 100%;"
+            [nzShowSearch]="true">
+            <nz-option *ngFor="let g of userRole.allGroups" [nzValue]="g.name" [nzLabel]="g.name"></nz-option>
+          </nz-select>
+        </div>
+      </div>
+
+      <!-- 可见范围（独立一行） -->
+      <div class="wk-form__field wk-form__field--full">
+        <label class="wk-form__label">可见范围 <span class="wk-form__required">*</span></label>
+        <nz-radio-group [(ngModel)]="workerFormData.visibility" class="wk-visibility-radio-group">
+          <label nz-radio *ngFor="let opt of visibilityOptions" [nzValue]="opt.value">{{ opt.label }}</label>
+        </nz-radio-group>
+
+        <!-- 全平台可见 → 审核提醒（随选中态原位展开） -->
+        <div class="wk-visibility-notice" *ngIf="workerFormData.visibility === 'global'" role="status"
+          aria-live="polite">
+          <i class="ph ph-info wk-visibility-notice__icon"></i>
+          <span class="wk-visibility-notice__title">需通过审核方可对全平台可见</span>
+        </div>
+      </div>
+
+      <!-- 指定范围 scope 输入区 -->
+      <div class="wk-scope-panels" *ngIf="workerFormData.visibility === 'private'">
+        <!-- 指定项目 scope 输入区 -->
+        <div class="wk-scope-panel">
+          <div class="wk-scope-panel__header">
+            <span class="wk-scope-panel__title">以下项目组成员可查看</span>
+          </div>
+          <div class="wk-scope-tags-wrap" (click)="scopeGroupInputEl.focus()">
+            <!-- 已选 tag -->
+            <span class="wk-scope-tag" *ngFor="let g of scopeGroups">
+              <i class="ph ph-folder-simple wk-scope-tag__icon"></i>
+              <span class="wk-scope-tag__text">{{ g }}</span>
+              <i class="ph ph-x wk-scope-tag__del" (click)="removeScopeGroup(g)"></i>
+            </span>
+            <!-- 搜索输入框 -->
+            <div class="wk-scope-input-wrap">
+              <input #scopeGroupInputEl class="wk-scope-input" type="text" placeholder="输入项目组名搜索..."
+                [ngModel]="scopeGroupSearch" (ngModelChange)="onScopeGroupInput($event)"
+                (focus)="onScopeGroupFocus($event)" (blur)="onScopeGroupBlur()"
+                (keydown)="onScopeGroupKeydown($event)" />
+              <!-- 搜索下拉（fixed 定位避免被父容器截断） -->
+              <div class="wk-scope-dropdown" *ngIf="showScopeGroupDropdown" [ngStyle]="scopeGroupDropdownStyle"
+                data-dropdown-id="scope-group-dropdown">
+                <div class="wk-scope-dropdown__loading" *ngIf="scopeGroupSearchLoading">
+                  <i class="ph ph-spinner-gap wk-scope-dropdown__spin"></i> 搜索中...
+                </div>
+                <ng-container *ngIf="!scopeGroupSearchLoading">
+                  <div class="wk-scope-dropdown__item"
+                    [class.wk-scope-dropdown__item--active]="i === scopeGroupActiveIndex"
+                    *ngFor="let g of scopeGroupOptions; let i = index"
+                    (mousedown)="$event.preventDefault(); selectScopeGroup(g)">
+                    <i class="ph ph-folder-simple"></i>
+                    <span class="wk-scope-dropdown__name">{{ g.name }}</span>
+                  </div>
+                  <app-agno-empty-state *ngIf="!scopeGroupOptions.length" text="未找到匹配项目组" inline></app-agno-empty-state>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 指定人员 scope 输入区 -->
+        <div class="wk-scope-panel">
+          <div class="wk-scope-panel__header">
+            <span class="wk-scope-panel__title">以下人员可查看</span>
+          </div>
+          <div class="wk-scope-tags-wrap" (click)="scopeUserInputEl.focus()">
+            <!-- 已选 tag -->
+            <span class="wk-scope-tag" *ngFor="let u of scopeUsers"
+              [class.wk-scope-tag--locked]="u === currentUsername">
+              <i class="ph ph-user wk-scope-tag__icon"></i>
+              <span class="wk-scope-tag__text" [title]="u">{{ scopeUserDisplayMap[u] || u }}</span>
+              <i class="ph ph-x wk-scope-tag__del" *ngIf="u !== currentUsername" (click)="removeScopeUser(u)"></i>
+            </span>
+            <!-- 搜索输入框 -->
+            <div class="wk-scope-input-wrap">
+              <input #scopeUserInputEl class="wk-scope-input" type="text" placeholder="输入用户名搜索..."
+                [ngModel]="scopeUserSearch" (ngModelChange)="onScopeUserInput($event)"
+                (focus)="onScopeUserFocus($event)" (blur)="onScopeUserBlur()" (keydown)="onScopeUserKeydown($event)" />
+              <!-- 搜索下拉（fixed 定位避免被父容器截断） -->
+              <div class="wk-scope-dropdown" *ngIf="showScopeUserDropdown" [ngStyle]="scopeUserDropdownStyle"
+                data-dropdown-id="scope-user-dropdown">
+                <div class="wk-scope-dropdown__loading" *ngIf="scopeUserSearchLoading">
+                  <i class="ph ph-spinner-gap wk-scope-dropdown__spin"></i> 搜索中...
+                </div>
+                <ng-container *ngIf="!scopeUserSearchLoading">
+                  <div class="wk-scope-dropdown__item"
+                    [class.wk-scope-dropdown__item--active]="i === scopeUserActiveIndex"
+                    *ngFor="let u of scopeUserOptions; let i = index"
+                    (mousedown)="$event.preventDefault(); selectScopeUser(u)">
+                    <i class="ph ph-user"></i>
+                    <span class="wk-scope-dropdown__name">{{ u.username }}</span>
+                    <span class="wk-scope-dropdown__sub" *ngIf="u.lastName || u.firstName">{{ u.lastName }}{{
+                      u.firstName
+                      }}</span>
+                  </div>
+                  <app-agno-empty-state *ngIf="!scopeUserOptions.length" text="未找到匹配用户" inline></app-agno-empty-state>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 配置 & 描述 -->
+      <div class="wk-form__section">
+        <div class="wk-form__section-title">配置 & 描述</div>
+      </div>
+
+      <!-- 类型选择 -->
+      <div class="wk-form__field">
+        <label class="wk-form__label">类型<span class="wk-form__required">*</span></label>
+        <nz-radio-group [(ngModel)]="workerFormData.agentType" [nzDisabled]="formMode === 'edit'">
+          <label nz-radio nzValue="default">默认</label>
+          <label nz-radio nzValue="skills">skill类型</label>
+        </nz-radio-group>
+      </div>
+
+      <!-- Agent URL（仅默认类型） -->
+      <div class="wk-form__field" *ngIf="workerFormData.agentType === 'default'">
+        <label class="wk-form__label">Agent URL <span class="wk-form__required">*</span></label>
+        <input nz-input placeholder="请输入 Agent URL" [(ngModel)]="workerFormData.agentUrl" />
+      </div>
+
+
+      <!-- skill 类型配置：启动类型 -->
+      <div class="wk-form__field" *ngIf="workerFormData.agentType === 'skills'">
+        <label class="wk-form__label">skill启动类型</label>
+        <nz-radio-group [(ngModel)]="workerFormData.cli">
+          <label nz-radio nzValue="claudecode">ClaudeCode</label>
+        </nz-radio-group>
+      </div>
+
+      <!-- skill 类型配置：多选技能 -->
+      <div class="wk-form__field" *ngIf="workerFormData.agentType === 'skills'">
+        <label class="wk-form__label">技能 <span class="wk-form__required">*</span></label>
+        <nz-select style="width: 100%;" nzMode="multiple" nzPlaceHolder="请选择技能" [nzShowSearch]="true"
+          [nzServerSearch]="true" [nzLoading]="skillOptionsLoading" [nzAllowClear]="true" [nzOpen]="skillSelectOpen"
+          (nzOnSearch)="onSkillSearch($event)" (nzScrollToBottom)="onSkillScrollToBottom()"
+          (nzOpenChange)="onSkillOpenChange($event)" [(ngModel)]="workerFormData.skills">
+          <nz-option *ngFor="let s of skillOptions; trackBy: trackBySkillId" [nzValue]="s.skillId"
+            [nzLabel]="s.displayName || s.skillName || s.skillId" nzCustomContent>
+            <div class="wk-skill-option">
+              <div class="wk-skill-option__name">{{ s.displayName }}</div>
+              <div class="wk-skill-option__id" *ngIf="s.skillName">{{ s.skillName }}</div>
+            </div>
+          </nz-option>
+          <nz-option *ngIf="skillLoadingMore || (skillOptionsLoading && !skillOptions.length)" nzDisabled
+            nzCustomContent>
+            <div class="wk-skill-option__loading"><i class="ph ph-spinner-gap wk-scope-dropdown__spin"></i> 加载中...</div>
+          </nz-option>
+        </nz-select>
+      </div>
+
+
+      <!-- 源码地址 -->
+      <div class="wk-form__field">
+        <label class="wk-form__label">源码地址</label>
+        <input nz-input placeholder="请输入 Git 仓库地址（选填）" [(ngModel)]="workerFormData.gitRepo" />
+      </div>
+
+      <!-- 简述 -->
+      <div class="wk-form__field">
+        <label class="wk-form__label">简述 <span class="wk-form__required">*</span></label>
+        <textarea nz-input placeholder="卡片上显示的简要描述" [(ngModel)]="workerFormData.description"
+          [nzAutosize]="{ minRows: 1, maxRows: 3 }"></textarea>
+      </div>
+
+      <!-- 示例提示词 -->
+      <div class="wk-form__field">
+        <label class="wk-form__label">示例提示词</label>
+        <textarea nz-input placeholder="召唤后出现在建议提问中，供用户点选" [(ngModel)]="workerFormData.samplePrompt"
+          [nzAutosize]="{ minRows: 1, maxRows: 3 }"></textarea>
+      </div>
+
+      <!-- 使用说明书 -->
+      <div class="wk-form__field">
+        <div class="wk-form__label-row">
+          <label class="wk-form__label">使用说明书</label>
+          <button type="button" class="wk-form__gen-manual-btn"
+            [class.wk-form__gen-manual-btn--loading]="generateManualLoading" [disabled]="generateManualLoading"
+            (click)="onGenerateManual()">
+            <i class="ph" [class.ph-sparkle]="!generateManualLoading"
+              [class.ph-spinner-gap]="generateManualLoading"></i>
+            {{ generateManualLoading ? generateManualLoadingHint : 'AI生成' }}
+          </button>
+        </div>
+        <textarea nz-input placeholder="填写后将在详情卡片中展示（选填）" [(ngModel)]="workerFormData.manual"
+          [nzAutosize]="{ minRows: 3, maxRows: 8 }"></textarea>
+      </div>
+
+      <!-- 创建者（系统管理员 / 当前组项目管理员可见） -->
+      <div class="wk-form__field" *ngIf="canAssignCreator">
+        <label class="wk-form__label">创建者</label>
+        <nz-select style="width: 100%;" nzPlaceHolder="搜索用户名" nzAllowClear [nzShowSearch]="true"
+          [nzLoading]="creatorOptionsLoading" [(ngModel)]="workerFormData.createdBy">
+          <nz-option *ngFor="let u of creatorOptions" [nzValue]="u.user.id" [nzLabel]="u.user.lastName">
+          </nz-option>
+        </nz-select>
+      </div>
+
+      <!-- 鉴权设置（严格取 isEditable，不含 admin/创建人兜底） -->
+      <ng-container *ngIf="workerAuthManageable">
+        <div class="wk-form__section">
+          <div class="wk-form__section-title">鉴权设置</div>
+        </div>
+
+        <!-- 编辑权限（子分组） -->
+        <div class="wk-editable-field">
+          <div class="wk-sub-section-title">编辑权限</div>
+
+          <nz-radio-group [(ngModel)]="workerEditableByProject" class="wk-editable-radio-group">
+            <label nz-radio [nzValue]="true">全项目组成员可编辑</label>
+            <label nz-radio [nzValue]="false">指定人员可编辑</label>
+          </nz-radio-group>
+
+          <!-- 全项目组模式 → 原位提示条 -->
+          <div class="wk-editable-notice" *ngIf="workerEditableByProject" role="status" aria-live="polite">
+            <i class="ph ph-users-three wk-editable-notice__icon"></i>
+            <span class="wk-editable-notice__title">全项目组成员均有编辑权，个人名单已暂停生效（切换为「指定人员可编辑」可恢复，名单内容不丢失）。</span>
+          </div>
+
+          <!-- 指定人员名单（全项目组模式下置灰但内容保留） -->
+          <div class="wk-editable-users" [class.wk-editable-users--disabled]="workerEditableByProject">
+            <div class="wk-editable-tags-wrap" (click)="!workerEditableByProject && editableUserInputEl.focus()">
+              <span class="wk-editable-tag" *ngFor="let u of editableUsers"
+                [class.wk-editable-tag--locked]="u === editableCreatorUsername">
+                <i class="ph ph-user wk-editable-tag__icon"></i>
+                <span class="wk-editable-tag__text" [title]="u">{{ editableUserDisplayMap[u] || u }}</span>
+                <span class="wk-editable-tag__group">{{ workerFormData.groupName }}</span>
+                <span class="wk-editable-tag__badge" *ngIf="u === editableCreatorUsername">创建者</span>
+                <i class="ph ph-x wk-editable-tag__del" *ngIf="u !== editableCreatorUsername"
+                  (click)="removeEditableUser(u)"></i>
+              </span>
+              <!-- 搜索输入框 -->
+              <div class="wk-editable-input-wrap">
+                <input #editableUserInputEl class="wk-editable-input" type="text" placeholder="搜索用户名添加"
+                  [disabled]="workerEditableByProject" [ngModel]="editableUserSearch"
+                  (ngModelChange)="onEditableUserInput($event)" (focus)="onEditableUserFocus($event)"
+                  (blur)="onEditableUserBlur()" (keydown)="onEditableUserKeydown($event)" />
+                <!-- 搜索下拉（fixed 定位避免被父容器截断） -->
+                <div class="wk-scope-dropdown" *ngIf="showEditableUserDropdown" [ngStyle]="editableUserDropdownStyle"
+                  data-dropdown-id="editable-user-dropdown">
+                  <div class="wk-scope-dropdown__loading" *ngIf="editableUserSearchLoading">
+                    <i class="ph ph-spinner-gap wk-scope-dropdown__spin"></i> 搜索中...
+                  </div>
+                  <ng-container *ngIf="!editableUserSearchLoading">
+                    <div class="wk-scope-dropdown__item"
+                      [class.wk-scope-dropdown__item--active]="i === editableUserActiveIndex"
+                      *ngFor="let u of editableUserOptions; let i = index"
+                      (mousedown)="$event.preventDefault(); selectEditableUser(u)">
+                      <i class="ph ph-user"></i>
+                      <span class="wk-scope-dropdown__name">{{ u.username }}</span>
+                      <span class="wk-scope-dropdown__sub" *ngIf="u.lastName || u.firstName">{{ u.lastName }}{{
+                        u.firstName
+                        }}</span>
+                    </div>
+                    <app-agno-empty-state *ngIf="!editableUserOptions.length" text="未找到匹配用户"
+                      inline></app-agno-empty-state>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 接口鉴权（子分组） -->
+        <div class="wk-auth-field">
+          <div class="wk-sub-section-title">接口鉴权</div>
+          <div class="wk-auth-panel">
+            <div class="wk-auth-switch-row">
+              <div class="wk-auth-switch-row__text">
+                <span class="wk-auth-switch-row__label">开启接口鉴权</span>
+                <span class="wk-auth-switch-row__hint">开启后下发请求需携带有效 JWT 才能通过校验</span>
+              </div>
+              <nz-switch [(ngModel)]="workerFormData.authEnabled" (ngModelChange)="workerJustSavedWithAuth = false"
+                nzSize="small"></nz-switch>
+            </div>
+
+            <div class="wk-auth-key-panel" *ngIf="workerFormData.authEnabled">
+              <!-- JWT 密钥选择 -->
+              <div class="wk-auth-jwt-row">
+                <span class="wk-auth-jwt-row__label">JWT 密钥</span>
+
+                <!-- 已配置密钥 且 非编辑模式：展示密钥名 + 修改按钮 -->
+                <ng-container *ngIf="workerFormData.signingKeyName && !editingSigningKey; else jwtEditMode">
+                  <div class="wk-auth-jwt-display">
+                    <span class="wk-auth-jwt-display__name">
+                      <span nz-icon nzType="key" nzTheme="outline" class="wk-auth-jwt-display__icon"></span>
+                      {{ workerFormData.signingKeyName }}
+                    </span>
+                    <button type="button" class="wk-auth-jwt-edit-btn" (click)="editingSigningKey = true">
+                      <span nz-icon nzType="edit" nzTheme="outline"></span>
+                      修改
+                    </button>
+                  </div>
+                </ng-container>
+
+                <!-- 编辑模式 / 未配置密钥 -->
+                <ng-template #jwtEditMode>
+                  <ng-container *ngIf="jwtKeys.length > 0; else jwtKeyEmpty">
+                    <nz-select class="wk-auth-jwt-row__select" [(ngModel)]="workerFormData.signingKeyId"
+                      nzPlaceHolder="请选择密钥" [nzLoading]="jwtKeysLoading" nzAllowClear>
+                      <nz-option *ngFor="let k of jwtKeys" [nzValue]="k.id" [nzLabel]="k.name"></nz-option>
+                    </nz-select>
+                    <button *ngIf="editingSigningKey" type="button" class="wk-auth-jwt-cancel-btn"
+                      (click)="editingSigningKey = false">
+                      取消
+                    </button>
+                  </ng-container>
+                  <ng-template #jwtKeyEmpty>
+                    <button type="button" class="wk-auth-jwt-config-btn" (click)="openJwtManager()">
+                      <span nz-icon nzType="key" nzTheme="outline"></span>
+                      去配置个人 JWT 密钥
+                    </button>
+                  </ng-template>
+                </ng-template>
+              </div>
+
+              <ng-container *ngIf="workerAuthPublicKey; else authKeyPending">
+                <!-- 刚保存并生成密钥：就近提示，紧邻密钥操作按钮 -->
+                <div class="wk-auth-success-banner" *ngIf="workerJustSavedWithAuth" role="status" aria-live="polite">
+                  <i class="ph ph-check-circle"></i>
+                  <span>密钥已生成，请及时复制或下载</span>
+                </div>
+                <div class="wk-auth-key-panel__actions">
+                  <button type="button" class="dw-auth-action-btn" (click)="copyAuthPublicKey(workerAuthPublicKey)">
+                    <i class="ph ph-copy"></i> 复制公钥
+                  </button>
+                  <button type="button" class="dw-auth-action-btn"
+                    (click)="downloadAuthJwks(workerAuthJwks, workerFormData.name)">
+                    <i class="ph ph-download-simple"></i> 下载 JWKS 文件
+                  </button>
+                </div>
+                <button type="button" class="dw-auth-example-btn" (click)="openAuthExampleModal(authExampleTpl)">
+                  <i class="ph ph-code"></i> 查看接入示例代码
+                </button>
+              </ng-container>
+              <ng-template #authKeyPending>
+                <div class="wk-auth-key-panel__pending">
+                  <i class="ph ph-info"></i>密钥在用户头像处可配置
+                </div>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+
+
+      </ng-container>
+
+      <!-- 评测模块 -->
+      <ng-container *ngIf="evalModuleEnabled">
+        <div class="wk-form__section">
+          <div class="wk-form__section-title">评测</div>
+        </div>
+
+        <nz-spin [nzSpinning]="workerDetailLoading" nzTip="加载评测配置…">
+          <div class="wk-eval-field">
+            <div class="wk-sub-section-title">
+              评测模板
+            </div>
+
+            <!-- 模板卡片列表（平台模板） -->
+            <div class="wk-eval-tpl-list">
+              <nz-spin [nzSpinning]="evalTemplatesLoading" nzSize="small">
+                <div class="wk-eval-tpl-cards">
+                  <div class="wk-eval-tpl-card" *ngFor="let tpl of platformEvalTemplates, let i = index"
+                    [class.wk-eval-tpl-card--active]="selectedEvalTplId === tpl.id" (click)="selectEvalTemplate(tpl)">
+                    <!-- 单选指示器 -->
+                    <div class="wk-eval-tpl-card__radio">
+                      <div class="wk-eval-tpl-card__radio-dot" *ngIf="selectedEvalTplId === tpl.id"></div>
+                    </div>
+                    <div class="wk-eval-tpl-card__body">
+                      <div class="wk-eval-tpl-card__title-row">
+                        <span class="wk-eval-tpl-card__name">{{ tpl.name }}</span>
+                        <span class="wk-eval-tpl-card__badge" *ngIf="i === 0">默认</span>
+                      </div>
+                      <div class="wk-eval-tpl-card__meta">{{ tpl.desc }}</div>
+                    </div>
+                  </div>
+                  <!-- AI 生成模板（type=agent），排在通用模板右侧；标题固定，简介为接口 name -->
+                  <div class="wk-eval-tpl-card" *ngFor="let tpl of agentEvalTemplates"
+                    [class.wk-eval-tpl-card--active]="selectedEvalTplId === tpl.id" (click)="selectEvalTemplate(tpl)">
+                    <div class="wk-eval-tpl-card__radio">
+                      <div class="wk-eval-tpl-card__radio-dot" *ngIf="selectedEvalTplId === tpl.id"></div>
+                    </div>
+                    <div class="wk-eval-tpl-card__body">
+                      <div class="wk-eval-tpl-card__title-row">
+                        <span class="wk-eval-tpl-card__name">AI评测模板</span>
+                        <span class="wk-eval-tpl-card__badge wk-eval-tpl-card__badge--ai">AI</span>
+                      </div>
+                      <div class="wk-eval-tpl-card__meta">{{ tpl.desc }}</div>
+                    </div>
+                  </div>
+                  <app-agno-empty-state
+                    *ngIf="!evalTemplatesLoading && platformEvalTemplates.length === 0 && agentEvalTemplates.length === 0"
+                    plain hideIcon text="暂无平台模板" size="small">
+                  </app-agno-empty-state>
+                </div>
+              </nz-spin>
+            </div>
+
+            <!-- 我的模板 标题 + 说明 -->
+            <div class="wk-eval-my-tpl-header">
+              <span class="wk-eval-my-tpl-header__label">我的模板</span>
+              <span class="wk-eval-my-tpl-header__hint"
+                *ngIf="mineEvalTemplates.length === 0">（暂无个人模板，选择平台模板后可「保存为新模板」）</span>
+            </div>
+            <div class="wk-eval-tpl-list" *ngIf="mineEvalTemplates.length > 0">
+              <div class="wk-eval-tpl-cards wk-eval-tpl-cards--mine">
+                <div class="wk-eval-tpl-card wk-eval-tpl-card--mine" *ngFor="let tpl of mineEvalTemplates"
+                  [class.wk-eval-tpl-card--active]="selectedEvalTplId === tpl.id" (click)="selectEvalTemplate(tpl)">
+                  <div class="wk-eval-tpl-card__main">
+                    <div class="wk-eval-tpl-card__radio">
+                      <div class="wk-eval-tpl-card__radio-dot" *ngIf="selectedEvalTplId === tpl.id"></div>
+                    </div>
+                    <div class="wk-eval-tpl-card__body">
+                      <div class="wk-eval-tpl-card__title-row">
+                        <span class="wk-eval-tpl-card__name">{{ tpl.name }}</span>
+                      </div>
+                      <div class="wk-eval-tpl-card__meta">{{ tpl.desc }}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="wk-eval-tpl-card__delete"
+                    (click)="onDeleteMineEvalTemplate(tpl, $event)" aria-label="删除模板">
+                    <i class="ph ph-x" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 模板操作按钮 -->
+            <div class="wk-eval-tpl-actions">
+              <button type="button" class="wk-eval-tpl-save-btn"
+                [disabled]="!selectedEvalTplIsMine || updateEvalTplLoading"
+                (click)="updateSelectedEvalTemplate()">
+                {{ updateEvalTplLoading ? '更新中…' : '更新模板' }}
+              </button>
+              <button type="button" class="wk-eval-tpl-save-btn" (click)="saveAsNewEvalTemplate()">
+                保存为新模板
+              </button>
+              <button type="button" class="wk-eval-tpl-ai-btn" (click)="generateEvalTemplateByAI()">
+                <img src="assets/icon/star.svg" class="wk-eval-tpl-ai-btn__icon" alt="" aria-hidden="true" />
+                AI 对话生成模板
+              </button>
+            </div>
+          </div>
+
+          <!-- 评测标准 子分组 -->
+          <div class="wk-eval-field">
+            <div class="wk-sub-section-title">
+              评测标准
+              <span class="wk-eval-criteria__count">{{ evalCriteria.length }} 项</span>
+            </div>
+
+            <!-- 标准列表表格 -->
+            <div class="wk-eval-criteria-table">
+              <!-- 表头 -->
+              <div class="wk-eval-criteria-table__header">
+                <span class="wk-eval-criteria-table__col--name">标准项名称</span>
+                <span class="wk-eval-criteria-table__col--weight">权重</span>
+                <span class="wk-eval-criteria-table__col--ratio">实际占比</span>
+                <span class="wk-eval-criteria-table__col--rules">规则数</span>
+                <span class="wk-eval-criteria-table__col--action">操作</span>
+              </div>
+
+              <!-- 标准行 + 规则子表格 -->
+              <ng-container *ngFor="let item of evalCriteria; let i = index">
+                <div class="wk-eval-criteria-row">
+                  <div class="wk-eval-criteria-table__col--name">
+                    <input nz-input class="wk-eval-criteria-row__input" [(ngModel)]="item.name"
+                      placeholder="请输入标准项名称" />
+                  </div>
+                  <div class="wk-eval-criteria-table__col--weight">
+                    <input nz-input class="wk-eval-criteria-row__input"
+                      [class.wk-eval-criteria-row__input--error]="evalCriteriaErrors[i]" type="number"
+                      [(ngModel)]="item.weight" (ngModelChange)="onEvalWeightChange()" min="0.1" step="0.1" />
+                    <div class="wk-eval-criteria-row__error" *ngIf="evalCriteriaErrors[i]">
+                      {{ evalCriteriaErrors[i] }}
+                    </div>
+                  </div>
+                  <div class="wk-eval-criteria-table__col--ratio">
+                    <span class="wk-eval-criteria-row__ratio">{{ item.ratio | number:'1.1-1' }}%</span>
+                  </div>
+                  <div class="wk-eval-criteria-table__col--rules">
+                    <button type="button" class="wk-eval-criteria-row__rules-btn"
+                      [class.wk-eval-criteria-row__rules-btn--active]="expandedCriteriaIndex === i"
+                      (click)="toggleCriteriaRules(i)" [attr.aria-expanded]="expandedCriteriaIndex === i"
+                      [attr.aria-label]="'展开/收起第' + (i + 1) + '条标准的规则'">
+                      {{ item.rules.length }}条
+                      <i class="ph ph-caret-down wk-eval-criteria-row__rules-caret"
+                        [class.wk-eval-criteria-row__rules-caret--open]="expandedCriteriaIndex === i"></i>
+                    </button>
+                  </div>
+                  <div class="wk-eval-criteria-table__col--action">
+                    <button type="button" class="wk-eval-criteria-row__del-btn" (click)="removeEvalCriteria(i)"
+                      [disabled]="evalCriteria.length <= 1">
+                      删除
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 规则子表格（展开，可编辑） -->
+                <div class="wk-eval-criteria-rules" *ngIf="expandedCriteriaIndex === i">
+                  <div class="wk-eval-criteria-rules__row"
+                    *ngFor="let rule of item.rules; let ri = index; trackBy: trackByIndex">
+                    <span class="wk-eval-criteria-rules__index">{{ ri + 1 }}</span>
+                    <input nz-input class="wk-eval-criteria-rules__input" [(ngModel)]="item.rules[ri]"
+                      placeholder="请输入规则描述" />
+                    <button type="button" class="wk-eval-criteria-rules__del-btn"
+                      (click)="removeEvalCriteriaRule(i, ri)" aria-label="删除此规则">
+                      <i class="ph ph-x"></i>
+                    </button>
+                  </div>
+                  <div class="wk-eval-criteria-rules__add-row">
+                    <button type="button" class="wk-eval-criteria-rules__add-btn" (click)="addEvalCriteriaRule(i)">
+                      <i class="ph ph-plus"></i>
+                      新增规则
+                    </button>
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- 新增行 -->
+              <div class="wk-eval-criteria-add-row">
+                <button type="button" class="wk-eval-criteria-add-btn" (click)="addEvalCriteria()">
+                  <i class="ph ph-plus"></i>
+                  新增标准项
+                </button>
+              </div>
+            </div>
+
+            <!-- 权重说明 -->
+            <div class="wk-eval-weight-hint">
+              <span class="wk-eval-weight-hint__muted">权重无需凑满 100，系统按 该</span><span class="wk-eval-weight-hint__em">项权重
+                ÷
+                全部权重之和</span><span class="wk-eval-weight-hint__muted"> 归一化</span>
+            </div>
+
+            <!-- 汇总行 -->
+            <div class="wk-eval-weight-summary">
+              <span class="wk-eval-weight-summary__item">
+                <span class="wk-eval-weight-hint__muted">权重合计 </span>
+                <span class="wk-eval-weight-hint__em">{{ evalWeightTotal }}</span>
+              </span>
+              <span class="wk-eval-weight-summary__item">
+                <span class="wk-eval-weight-hint__muted">占比合计 </span>
+                <span class="wk-eval-weight-hint__em">{{ evalRatioTotal | number:'1.1-1' }}%</span>
+                <span class="wk-eval-weight-hint__muted"> 修改单项时其余项</span>
+                <span class="wk-eval-weight-hint__em">原始权重不变</span>
+              </span>
+            </div>
+          </div>
+
+          <!--  Langfuse -->
+          <div class="wk-form__section">
+            <div class="wk-form__section-title">Langfuse 凭证</div>
+          </div>
+
+          <div class="wk-eval-field">
+            <!-- Secret Key -->
+            <div class="wk-eval-langfuse__row">
+              <label class="wk-eval-langfuse__label">
+                Secret Key
+              </label>
+              <nz-input-group [nzSuffix]="secretToggle" class="wk-eval-langfuse__input-wrap">
+                <input nz-input [type]="langfuseSecretVisible ? 'text' : 'password'" [(ngModel)]="langfuseSecretKey"
+                  placeholder="sk-lf-xxxx..." />
+              </nz-input-group>
+              <ng-template #secretToggle>
+                <span class="wk-eval-langfuse__eye" (click)="langfuseSecretVisible = !langfuseSecretVisible"
+                  [attr.aria-label]="langfuseSecretVisible ? '隐藏' : '显示'">
+                  <i [class]="langfuseSecretVisible ? 'ph ph-eye-slash' : 'ph ph-eye'"></i>
+                </span>
+              </ng-template>
+            </div>
+
+            <!-- Public Key -->
+            <div class="wk-eval-langfuse__row">
+              <label class="wk-eval-langfuse__label">Public Key</label>
+              <input nz-input class="wk-eval-langfuse__input-plain" [(ngModel)]="langfusePublicKey"
+                placeholder="pk-lf-xxxx..." />
+            </div>
+
+            <!-- 凭证状态提示 -->
+            <div class="wk-eval-langfuse__status wk-eval-langfuse__status--ok" *ngIf="langfuseSecretKey">
+              <i class="ph ph-check-circle"></i> 凭证已配置，评测数据将自动拉取
+            </div>
+            <div class="wk-eval-langfuse__status wk-eval-langfuse__status--warn" *ngIf="!langfuseSecretKey">
+              <i class="ph ph-warning"></i> 未配置凭证，该员工将无法自动拉取 trace 进行评测
+            </div>
+          </div>
+
+        </nz-spin>
+      </ng-container>
+
+
+    </div>
+  </ng-container>
+</nz-modal>
+
+<!-- ═══════════════════════════════════
+     保存为新模板弹窗
+     ═══════════════════════════════════ -->
+<ng-template #saveEvalTplModalTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__title">保存为新模板</div>
+    <div class="agno-confirm-modal__text" style="margin-bottom: 12px;">
+      将当前编辑区的标准项保存为「我的模板」，之后可快速复用。
+    </div>
+    <nz-input-group>
+      <input nz-input [(ngModel)]="newEvalTplName" placeholder="请输入模板名称" maxlength="50"
+        (keydown.enter)="submitSaveEvalTemplate()" />
+    </nz-input-group>
+    <div class="agno-confirm-modal__footer" style="margin-top: 20px;">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="closeSaveEvalTplModal()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        [nzLoading]="saveEvalTplLoading" nz-button nzType="primary" (click)="submitSaveEvalTemplate()">保存</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════
+     鉴权接入示例代码弹窗
+     ═══════════════════════════════════ -->
+<ng-template #authExampleTpl>
+  <div class="dw-auth-example">
+    <div class="dw-auth-example__head">
+      <span class="dw-auth-example__label">Python 接入示例</span>
+      <button type="button" class="dw-auth-example__copy" [class.dw-auth-example__copy--done]="authExampleCopied"
+        (click)="copyAuthExample()">
+        <i class="ph" [class.ph-check]="authExampleCopied" [class.ph-copy]="!authExampleCopied"></i>
+        {{ authExampleCopied ? '已复制' : '复制' }}
+      </button>
+    </div>
+    <pre class="dw-auth-example__code"><code>{{ authExampleCode }}</code></pre>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════
+     头像选择弹窗
+     ═══════════════════════════════════ -->
+<nz-modal [(nzVisible)]="avatarPickerVisible" nzTitle="设置头像" nzWidth="520px" [nzFooter]="avatarPickerFooter"
+  (nzOnCancel)="closeAvatarPicker()" nzCentered>
+  <ng-container *nzModalContent>
+    <div class="avatar-picker">
+      <!-- Tabs -->
+      <div class="avatar-picker__tabs">
+        <button type="button" class="avatar-picker__tab"
+          [class.avatar-picker__tab--active]="avatarPickerTab === 'default'"
+          (click)="avatarPickerTab = 'default'">默认头像</button>
+        <button type="button" class="avatar-picker__tab"
+          [class.avatar-picker__tab--active]="avatarPickerTab === 'custom'"
+          (click)="avatarPickerTab = 'custom'">自定义头像</button>
+      </div>
+
+      <!-- 默认头像 Grid -->
+      <div class="avatar-picker__default-panel" *ngIf="avatarPickerTab === 'default'">
+        <div class="avatar-picker__default-grid">
+          <div class="avatar-picker__default-item" *ngFor="let img of defaultAvatarList"
+            [class.avatar-picker__default-item--selected]="selectedDefaultAvatar === img"
+            (click)="selectDefaultAvatar(img)">
+            <img [src]="img" alt="默认头像" />
+            <div class="avatar-picker__default-check" *ngIf="selectedDefaultAvatar === img">
+              <i class="ph ph-check"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自定义头像 -->
+      <div class="avatar-picker__custom-panel" *ngIf="avatarPickerTab === 'custom'">
+        <!-- 上传区域（未选图时） -->
+        <div class="avatar-picker__upload-zone" *ngIf="!customAvatarOriginalSrc"
+          [class.avatar-picker__upload-zone--drag]="customAvatarDragging" (click)="customAvatarInput.click()"
+          (dragover)="onCustomAvatarDragOver($event)" (dragleave)="onCustomAvatarDragLeave()"
+          (drop)="onCustomAvatarDrop($event)">
+          <i class="ph ph-upload-simple avatar-picker__upload-icon"></i>
+          <span class="avatar-picker__upload-text">拖拽或点击上传图片</span>
+          <span class="avatar-picker__upload-hint">支持 JPG / PNG，≤ 2MB</span>
+        </div>
+
+        <!-- 裁剪区域（已选图时） -->
+        <div class="avatar-picker__crop-area" *ngIf="customAvatarOriginalSrc">
+          <div class="avatar-picker__crop-circle" [style.cursor]="cropDragging ? 'grabbing' : 'grab'"
+            (mousedown)="onCropDragStart($event)" (mousemove)="onCropDragMove($event)" (mouseup)="onCropDragEnd()"
+            (mouseleave)="onCropDragEnd()">
+            <img [src]="customAvatarOriginalSrc" class="avatar-picker__crop-img" [ngStyle]="getCropImgStyle()" alt="" />
+          </div>
+
+          <!-- 缩放控制 -->
+          <div class="avatar-picker__zoom-row">
+            <button type="button" class="avatar-picker__zoom-btn" (click)="decreaseZoom()">
+              <i class="ph ph-minus"></i>
+            </button>
+            <input type="range" class="avatar-picker__zoom-slider" min="1" max="3" step="0.01"
+              [ngModel]="customAvatarZoom" (ngModelChange)="customAvatarZoom = $event; onZoomChange()" />
+            <button type="button" class="avatar-picker__zoom-btn" (click)="increaseZoom()">
+              <i class="ph ph-plus"></i>
+            </button>
+          </div>
+
+          <!-- 重新上传 -->
+          <button type="button" class="avatar-picker__reupload-btn" (click)="customAvatarInput.click()">
+            <i class="ph ph-arrow-clockwise"></i> 重新上传
+          </button>
+        </div>
+
+        <input #customAvatarInput type="file" accept="image/*" style="display:none;"
+          (change)="onCustomAvatarFileChange($event)" />
+      </div>
+    </div>
+  </ng-container>
+  <ng-template #avatarPickerFooter>
+    <button nz-button (click)="closeAvatarPicker()">取消</button>
+    <button nz-button nzType="primary" (click)="confirmAvatarPicker()">确认</button>
+  </ng-template>
+</nz-modal>
+
+<!-- ═══════════════════════════════════
+     中断生成确认弹窗（static ViewChild）
+     ═══════════════════════════════════ -->
+<ng-template #interruptGenerateTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="warning" nzTheme="outline"></span>
+      </span>
+      关闭弹窗？
+    </h3>
+    <p class="agno-confirm-modal__text">关闭弹窗会中断 AI 生成说明书，是否关闭弹窗？</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">取消</button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="ref.close('confirm')">关闭弹窗</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════
+     AI 对话生成模板：离开页面前二次确认
+     ═══════════════════════════════════ -->
+<ng-template #aiEvalLeaveConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="info-circle" nzTheme="outline"></span>
+      </span>
+      确认离开？
+    </h3>
+    <p class="agno-confirm-modal__text">AI生成评测模板需要离开当前页面，请确认当前数字员工信息是否已编辑完毕</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="ref.close('confirm')">确认</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════
+     删除「我的模板」二次确认
+     ═══════════════════════════════════ -->
+<ng-template #deleteMineEvalTplConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="warning" nzTheme="outline"></span>
+      </span>
+      删除模板？
+    </h3>
+    <p class="agno-confirm-modal__text">确认删除「{{ pendingDeleteMineEvalTplName }}」？删除后不可恢复。</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">取消</button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="ref.close('confirm')">删除</button>
+    </div>
+  </div>
+</ng-template>

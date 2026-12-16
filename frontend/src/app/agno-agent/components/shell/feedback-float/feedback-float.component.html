@@ -1,0 +1,113 @@
+<button
+  *ngIf="panelOpen"
+  type="button"
+  class="feedback-float__backdrop"
+  aria-label="关闭报障"
+  (click)="closePanel()"
+></button>
+
+<div class="feedback-float__dock" [class.feedback-float__dock--open]="panelOpen">
+  <section
+    id="feedback-float-panel"
+    class="feedback-float__panel"
+    [attr.inert]="panelOpen ? null : ''"
+    [attr.aria-hidden]="panelOpen ? null : 'true'"
+  >
+    <h2 class="feedback-float__title">{{ panelTitle }}</h2>
+    <div class="feedback-float__hint-row">
+      <p class="feedback-float__hint">{{ panelHint }}</p>
+      <button
+        type="button"
+        class="feedback-float__attach-btn"
+        title="上传图片"
+        aria-label="上传图片"
+        (click)="triggerImageSelect()"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path
+            d="M8.11354 20.1403C8.01747 20.1403 7.92139 20.1403 7.82531 20.1283C6.48024 20.0562 5.1832 19.4557 4.1744 18.4589C2.19282 16.4773 2.08473 13.0906 3.95823 11.2171L11.7044 3.47097C11.8365 3.33886 12.0046 3.2668 12.1848 3.2668C12.3649 3.2668 12.5331 3.33886 12.6652 3.47097C12.9294 3.73518 12.9294 4.16752 12.6652 4.43173L4.91899 12.1779C3.71803 13.3789 3.5499 15.9129 5.13516 17.4861C5.90378 18.2548 6.87655 18.6991 7.89737 18.7592C7.96943 18.7592 8.04148 18.7712 8.10153 18.7712C9.03828 18.7712 9.91498 18.4109 10.5755 17.7504L19.943 8.38289C20.5074 7.81844 20.8197 7.24198 20.8437 6.66552C20.8677 6.05303 20.5675 5.42853 19.943 4.81604C19.2704 4.1435 18.5379 3.99939 18.0455 3.99939C17.3009 3.99939 16.6524 4.31164 16.3401 4.62389L8.22163 12.7424C7.90938 13.0546 7.66919 13.4389 7.5611 13.8232C7.441 14.2316 7.48904 14.5918 7.69321 14.784C7.90938 15.0002 8.1856 15.1203 8.49785 15.1203C8.96622 15.1203 9.47062 14.8681 9.92699 14.4117L17.517 6.82164C17.6011 6.73757 17.7452 6.68953 17.9134 6.68953C18.1055 6.68953 18.2857 6.74958 18.3937 6.85767C18.5979 7.06183 18.682 7.59025 18.4778 7.78241L10.8878 15.3725C9.97503 16.2852 9.08632 16.4773 8.50986 16.4773C7.82531 16.4773 7.1888 16.2131 6.72043 15.7448C5.63957 14.6639 6.14397 12.8745 7.24885 11.7696L15.3673 3.65111C16.0038 3.0146 17.0247 2.61829 18.0335 2.61829C18.7781 2.61829 19.8829 2.83446 20.8917 3.83125C21.7925 4.73197 22.2248 5.70475 22.1888 6.70154C22.1527 7.61427 21.7084 8.50298 20.8917 9.31963L11.5243 18.6871C10.6356 19.6239 9.41058 20.1403 8.11354 20.1403Z"
+            fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+    <textarea
+      class="feedback-float__input"
+      rows="5"
+      maxlength="500"
+      [placeholder]="panelPlaceholder"
+      [(ngModel)]="draft"
+      (paste)="onPaste($event)"
+    ></textarea>
+    <input
+      #imageInput
+      type="file"
+      class="feedback-float__file-input"
+      [accept]="imageAccept"
+      multiple
+      (change)="onImageSelected($event)"
+    />
+    <div class="feedback-float__attach" *ngIf="images.length">
+      <div class="feedback-float__chip" *ngFor="let item of images">
+        <button
+          type="button"
+          class="feedback-float__chip-body"
+          [attr.aria-label]="'预览 ' + item.file.name"
+          (click)="openImagePreview(item)"
+        >
+          <span class="feedback-float__chip-thumb">
+            <img *ngIf="item.preview" [src]="item.preview" [alt]="item.file.name" />
+          </span>
+          <span class="feedback-float__chip-meta">
+            <span class="feedback-float__chip-name">{{ item.file.name }}</span>
+            <span class="feedback-float__chip-size">{{ item.sizeLabel }}</span>
+            <span class="feedback-float__chip-status" *ngIf="item.uploadState === 'uploading'">{{ item.uploadProgress }}%</span>
+            <span class="feedback-float__chip-status feedback-float__chip-status--fail" *ngIf="item.uploadState === 'failed'">上传失败</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          class="feedback-float__chip-remove"
+          aria-label="移除图片"
+          (click)="removeImage(item.id); $event.stopPropagation()"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+    <div class="feedback-float__actions">
+      <label *ngIf="aiAssistEnabled" class="feedback-float__auto-diagnose">
+        <input type="checkbox" [(ngModel)]="autoDiagnose" />
+        <span>自动排查</span>
+      </label>
+      <div class="feedback-float__action-btns">
+        <button type="button" class="feedback-float__btn feedback-float__btn--ghost" (click)="closePanel()">
+          取消
+        </button>
+        <button type="button" class="feedback-float__btn feedback-float__btn--primary" (click)="sendReport()">
+          发送
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <button
+    type="button"
+    class="feedback-float__handle"
+    aria-label="一键报障"
+    [attr.aria-expanded]="panelOpen"
+    aria-controls="feedback-float-panel"
+    nz-tooltip
+    nzTooltipTitle="一键报障"
+    nzTooltipPlacement="left"
+    [nzTooltipTrigger]="isMobileLayout ? null : 'hover'"
+    [attr.title]="isMobileLayout ? '一键报障' : null"
+    (click)="togglePanel()"
+  >
+    <svg class="feedback-float__icon" viewBox="0 0 1024 1024" aria-hidden="true">
+      <path d="M213.5552 843.4688v-214.8352c0-161.792 131.072-292.9664 293.3248-292.9664h14.0288a293.376 293.376 0 0 1 293.3248 292.9664v214.8352h82.5344a39.0144 39.0144 0 1 1 0 78.1312H141.1584a39.0144 39.0144 0 1 1 0-78.1312h72.3968z m81.4592-214.8352v215.808h437.76v-215.808a216.2176 216.2176 0 0 0-216.32-215.808h-5.12a215.9104 215.9104 0 0 0-216.32 215.808z m314.1632-46.4896a39.7824 39.7824 0 0 1-40.448-39.0656c0-21.5552 18.0736-39.0656 40.448-39.0656 22.3232 0 40.448 17.5104 40.448 39.0656a39.7824 39.7824 0 0 1-40.448 39.0656zM473.3952 92.0064c0-22.528 17.9712-40.8064 40.4992-40.8064 22.3744 0 40.448 18.432 40.448 40.8064V244.736c0 22.528-17.92 40.8576-40.448 40.8576a40.704 40.704 0 0 1-40.448-40.8576V92.0064z m280.6784 94.3616a42.6496 42.6496 0 0 1 56.832-15.104l-1.6384-0.8704a39.424 39.424 0 0 1 14.8992 54.9888L764.928 324.4544a42.6496 42.6496 0 0 1-56.832 15.0528l1.5872 0.9216a39.424 39.424 0 0 1-14.848-55.04l59.2384-99.0208z m-491.7248 0l59.2896 99.0208A39.424 39.424 0 0 1 306.688 340.48l1.6896-0.9216a42.6496 42.6496 0 0 1-56.832-15.0528L192.2048 225.3824a39.424 39.424 0 0 1 14.8992-54.9888l-1.6384 0.8704a42.6496 42.6496 0 0 1 56.832 15.104z m649.5744 209.92a41.984 41.984 0 0 1 55.9104 15.0528l-0.9216-1.5872a38.8096 38.8096 0 0 1-14.4896 54.2208l-66.304 36.9152a41.984 41.984 0 0 1-55.9104-15.0016l0.9216 1.5872a38.8096 38.8096 0 0 1 14.4896-54.272l66.304-36.864z m-799.8464 0l66.304 36.9664a38.8096 38.8096 0 0 1 14.4896 54.272l0.9216-1.6384a41.984 41.984 0 0 1-55.9104 15.0016l-66.304-36.9152a38.8096 38.8096 0 0 1-14.4896-54.272l-0.9216 1.6384a41.984 41.984 0 0 1 55.9104-15.0016z"></path>
+    </svg>
+    <span class="feedback-float__label" aria-hidden="true">
+      <span class="feedback-float__label-text">一键报障</span>
+    </span>
+  </button>
+</div>

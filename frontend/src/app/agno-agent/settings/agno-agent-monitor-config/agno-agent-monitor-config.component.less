@@ -1,0 +1,965 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.monitor-config {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0 20px;
+}
+
+.monitor-config__content {
+  flex: 0 0 auto;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.monitor-config__timeout-section {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  margin: 0 24px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+}
+
+.monitor-config__timeout-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+.monitor-config__timeout-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-config__timeout-label {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+}
+
+.monitor-config__timeout-input {
+  width: 120px;
+}
+
+.monitor-config__timeout-unit {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.monitor-config__timeout-save-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #759FF7;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.18s;
+
+  &:hover:not(:disabled) {
+    background: #5a8bea;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.monitor-config__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.monitor-config__filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.monitor-config__status-select {
+  width: 140px;
+}
+
+.monitor-config__bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 310px;
+  min-width: 310px;
+}
+
+.monitor-config__bulk-actions>* {
+  flex: 0 0 auto;
+}
+
+.monitor-config__selected-count {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+}
+
+.monitor-config__filter,
+.monitor-config__ghost-btn,
+.monitor-config__primary-outline,
+.monitor-config__action,
+.monitor-config__cancel,
+.monitor-config__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  color: rgba(0, 0, 0, 0.55);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+
+  &:hover {
+    border-color: #759FF7;
+    color: #759FF7;
+  }
+}
+
+.monitor-config__filter {
+  gap: 4px;
+}
+
+.monitor-config__filter--active {
+  color: #759FF7;
+  border-color: #759ff7;
+}
+
+.monitor-config__primary-outline {
+  color: #759FF7;
+  border-color: #759ff7;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.06);
+  }
+}
+
+.monitor-config__danger-outline {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #ff4d4f;
+  background: #fff;
+  color: #ff4d4f;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.18s;
+
+  &:hover {
+    background: rgba(255, 77, 79, 0.06);
+  }
+}
+
+.monitor-config__primary-outline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.monitor-config__search {
+  margin-left: auto;
+  width: 220px;
+}
+
+// 覆写 nz-input-group 搜索框样式
+::ng-deep .monitor-config__search {
+
+  &.ant-input-affix-wrapper,
+  &.ant-input-group-wrapper {
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    height: 32px;
+    font-size: 13px;
+
+    &:hover,
+    &:focus-within {
+      border-color: #759FF7;
+      box-shadow: none;
+    }
+  }
+
+  .ant-input {
+    font-size: 13px;
+  }
+
+  .ant-input-prefix {
+    color: rgba(0, 0, 0, 0.3);
+  }
+
+  .ant-input-group-addon {
+    display: none;
+  }
+}
+
+.monitor-config__section-title {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+.monitor-config__table-wrap {
+  flex: 0 0 auto;
+  overflow: visible;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+}
+
+.monitor-config__table-wrap .ant-table-content {
+  overflow-x: auto;
+}
+
+.monitor-config__nz {
+  display: block;
+  width: 100%;
+}
+
+.monitor-config__pagination {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 0 4px;
+}
+
+::ng-deep .monitor-config__nz {
+  .ant-table {
+    font-size: 13px;
+  }
+
+  .ant-table-thead>tr>th {
+    height: 40px;
+    padding: 0 12px;
+    background: #f9fafb;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.35);
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .ant-table-tbody>tr>td {
+    height: 52px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    vertical-align: middle;
+  }
+
+  .ant-table-tbody>tr.monitor-config__row--tinted>td {
+    background: transparent;
+  }
+
+  .ant-table-tbody>tr:hover>td,
+  .ant-table-tbody>tr.monitor-config__row--tinted:hover>td {
+    background: #fafbfc !important;
+  }
+
+  .ant-table-body,
+  .ant-table-content {
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+}
+
+.monitor-config__row--tinted td {
+  background: #f9faff;
+}
+
+.monitor-config__check-col {
+  width: 42px;
+  padding-left: 12px;
+}
+
+.monitor-config__checkbox {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #c0c0c0;
+  border-radius: 4px;
+  background: #fff;
+  color: #fff;
+  line-height: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.monitor-config__checkbox--checked {
+  border-color: #759ff7;
+  background: #759ff7;
+}
+
+.monitor-config__worker-name {
+  color: #000;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.monitor-config__worker-meta {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.65);
+  line-height: 18px;
+}
+
+.monitor-config__status-tag {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 43px;
+  outline: 1px solid rgba(82, 179, 63, 0.5);
+  outline-offset: -1px;
+  background: rgba(82, 179, 63, 0.1);
+  color: #52b33f;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.monitor-config__status-tag--off {
+  outline-color: rgba(127, 137, 168, 0.5);
+  background: rgba(127, 137, 168, 0.1);
+  color: #7f89a8;
+}
+
+.monitor-config__status-tag--unset {
+  outline: 1px dashed rgba(127, 137, 168, 0.4);
+  outline-offset: -1px;
+  background: rgba(127, 137, 168, 0.04);
+  color: rgba(127, 137, 168, 0.75);
+  cursor: default;
+}
+
+.monitor-config__channels {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 260px;
+}
+
+.monitor-config__receivers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.monitor-config__receiver-row {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.monitor-config__receiver {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 21px;
+  font-size: 13px;
+}
+
+.monitor-config__channel,
+.monitor-config__more {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 21px;
+  font-size: 13px;
+}
+
+.monitor-config__channel--im {
+  background: rgba(0, 157, 255, 0.1);
+  color: #009dff;
+}
+
+.monitor-config__channel--single {
+  background: rgba(255, 128, 0, 0.1);
+  color: #ff8000;
+}
+
+.monitor-config__channel--webhook {
+  background: rgba(0, 60, 255, 0.1);
+  color: #003cff;
+}
+
+.monitor-config__receiver {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 21px;
+  background: rgba(115, 115, 115, 0.1);
+  color: #737373;
+  font-size: 14px;
+  font-weight: 400;
+  justify-content: center;
+  align-items: center;
+}
+
+.monitor-config__more {
+  padding: 3px 7px;
+  background: #f2f3f5;
+  color: #848484;
+}
+
+.monitor-config__session {
+  color: #425af9;
+  text-decoration: underline;
+}
+
+.monitor-config__action {
+  padding: 2px 6px;
+  border: 0;
+  color: #006fee;
+  background: transparent;
+}
+
+.monitor-config__action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+
+  &+.monitor-config__action-icon {
+    margin-left: 4px;
+  }
+
+  .anticon {
+    font-size: 15px;
+  }
+
+  &:hover {
+    color: rgba(0, 0, 0, 0.65);
+    border-color: #759FF7;
+  }
+}
+
+.monitor-config__action-icon--danger {
+  &:hover {
+    color: #dc2626;
+    border-color: #dc2626;
+  }
+}
+
+.monitor-config__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.monitor-config__dialog {
+  width: min(780px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: 1px solid #759ff7;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(117, 159, 247, 0.21), rgba(255, 255, 255, 0) 180px), #fff;
+  box-shadow: 0 0 22px rgba(156, 165, 178, 0.75);
+}
+
+.monitor-config__dialog-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 21px 37px 0;
+}
+
+.monitor-config__dialog-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.monitor-config__dialog-header p {
+  margin: 6px 0 0;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+}
+
+.monitor-config__close {
+  border: 0;
+  background: none;
+  color: #666;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.monitor-config__dialog-body {
+  padding: 26px 37px 20px;
+}
+
+.monitor-config__section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+.monitor-config__section-title b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #759ff7;
+  color: #fff;
+  font-size: 14px;
+}
+
+.monitor-config__section-title--channels {
+  margin-top: 28px;
+}
+
+.monitor-config__batch-hint {
+  margin: -12px 0 12px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+
+.monitor-config__field-label {
+  display: block;
+  margin: 16px 0 8px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+}
+
+.monitor-config__switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+}
+
+.monitor-config__select {
+  display: block;
+  width: 268px;
+}
+
+.monitor-config__number-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.monitor-config__number-row input {
+  width: 268px;
+}
+
+.monitor-config__number-row span {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+
+.monitor-config__channel-row,
+.monitor-config__add-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+}
+
+.monitor-config__channel-row {
+  min-width: 0;
+  padding: 0 16px;
+}
+
+.monitor-config__channel-row>.monitor-config__channel {
+  flex: 0 0 auto;
+}
+
+.monitor-config__channels-tooltip .ant-tooltip-inner {
+  white-space: pre;
+  font-family: var(--agent-font-mono, monospace);
+  line-height: 1.8;
+}
+
+.monitor-config__channel-target {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-config__channel-switch {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+
+.monitor-config__test-button,
+.monitor-config__delete-button,
+.monitor-config__channel-row .monitor-config__action {
+  flex: 0 0 auto;
+  min-width: 56px;
+  white-space: nowrap;
+  height: 25px;
+  padding: 0 10px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.85);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.monitor-config__channel-edit-target {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.monitor-config__delete-button {
+  border-color: rgba(249, 66, 66, 0.5);
+  color: #f94242;
+}
+
+.monitor-config__add-row nz-select {
+  width: 148px;
+}
+
+.monitor-config__add-row input {
+  flex: 1;
+}
+
+.monitor-config__add-row button,
+.monitor-config__add-channel {
+  border: 1px solid rgba(117, 159, 247, 0.5);
+  border-radius: 6px;
+  background: #fff;
+  color: #759ff7;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.monitor-config__add-channel {
+  margin-top: 8px;
+  color: rgba(0, 0, 0, 0.65);
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+.monitor-config__dialog-footer {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 37px 24px;
+}
+
+.monitor-config__cancel {
+  color: #759ff7;
+  background: rgba(117, 159, 247, 0.1);
+  border: 0;
+  padding: 8px 30px;
+}
+
+.monitor-config__save {
+  color: #fff;
+  background: #759ff7;
+  border-color: #759ff7;
+  padding: 8px 30px;
+}
+
+@media (max-width: 900px) {
+  .monitor-config__search {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .monitor-config__dialog {
+    width: calc(100vw - 24px);
+  }
+}
+
+// ── C 任务执行通知（页面级独立 section 容器） ─────────────────────────────────
+.monitor-config__notify-section {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+  margin: 0 24px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+}
+
+.monitor-config__notify-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+.monitor-config__notify-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+// ── 发送流水折叠面板 ──────────────────────────────────────────────────────────
+::ng-deep .monitor-config__log-collapse {
+  background: transparent;
+
+  &.ant-collapse > .ant-collapse-item {
+    border: none;
+    background: transparent;
+  }
+
+  &.ant-collapse > .ant-collapse-item > .ant-collapse-header {
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.75);
+    line-height: 32px;
+    user-select: none;
+  }
+
+  &.ant-collapse > .ant-collapse-item > .ant-collapse-content {
+    border-top: none;
+    background: transparent;
+  }
+
+  &.ant-collapse > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+    padding: 12px 0 0;
+  }
+}
+
+.monitor-config__log-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.monitor-config__log-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-family: var(--agent-font-mono, monospace);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.45);
+  user-select: none;
+
+  // 全部
+  &--all {
+    font-family: var(--agent-font-body, sans-serif);
+    &.monitor-config__log-filter-tag--active {
+      background: rgba(0, 0, 0, 0.08);
+      color: rgba(0, 0, 0, 0.75);
+      border-color: rgba(0, 0, 0, 0.15);
+    }
+    &:hover:not(.monitor-config__log-filter-tag--active) {
+      background: rgba(0, 0, 0, 0.07);
+      color: rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  // on_start — 蓝色
+  &[data-event="on_start"] {
+    &:hover { background: rgba(64, 150, 255, 0.1); color: #4096ff; border-color: rgba(64, 150, 255, 0.3); }
+    &.monitor-config__log-filter-tag--active {
+      background: rgba(64, 150, 255, 0.12);
+      color: #1677ff;
+      border-color: rgba(22, 119, 255, 0.5);
+    }
+  }
+
+  // on_success — 绿色
+  &[data-event="on_success"] {
+    &:hover { background: rgba(82, 179, 63, 0.1); color: #52b33f; border-color: rgba(82, 179, 63, 0.3); }
+    &.monitor-config__log-filter-tag--active {
+      background: rgba(82, 179, 63, 0.12);
+      color: #389e0d;
+      border-color: rgba(82, 179, 63, 0.5);
+    }
+  }
+
+  // on_failure — 红色
+  &[data-event="on_failure"] {
+    &:hover { background: rgba(220, 38, 38, 0.08); color: #dc2626; border-color: rgba(220, 38, 38, 0.25); }
+    &.monitor-config__log-filter-tag--active {
+      background: rgba(220, 38, 38, 0.1);
+      color: #cf1322;
+      border-color: rgba(220, 38, 38, 0.45);
+    }
+  }
+
+  // on_timeout — 橙色
+  &[data-event="on_timeout"] {
+    &:hover { background: rgba(255, 110, 32, 0.08); color: #ff6e20; border-color: rgba(255, 110, 32, 0.25); }
+    &.monitor-config__log-filter-tag--active {
+      background: rgba(255, 110, 32, 0.1);
+      color: #d46b08;
+      border-color: rgba(255, 110, 32, 0.45);
+    }
+  }
+
+  // on_hitl — 紫色
+  &[data-event="on_hitl"] {
+    &:hover { background: rgba(117, 159, 247, 0.1); color: #759FF7; border-color: rgba(117, 159, 247, 0.3); }
+    &.monitor-config__log-filter-tag--active {
+      background: rgba(117, 159, 247, 0.12);
+      color: #4f3bcb;
+      border-color: rgba(117, 159, 247, 0.5);
+    }
+  }
+}
+
+.monitor-config__log-event-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: var(--agent-font-mono, monospace);
+  background: rgba(117, 159, 247, 0.1);
+  color: #759FF7;
+
+  &[data-event="on_start"] {
+    background: rgba(22, 119, 255, 0.1);
+    color: #1677ff;
+  }
+  &[data-event="on_success"] {
+    background: rgba(82, 179, 63, 0.1);
+    color: #389e0d;
+  }
+  &[data-event="on_failure"] {
+    background: rgba(220, 38, 38, 0.1);
+    color: #cf1322;
+  }
+  &[data-event="on_timeout"] {
+    background: rgba(255, 110, 32, 0.1);
+    color: #d46b08;
+  }
+  &[data-event="on_hitl"] {
+    background: rgba(117, 159, 247, 0.12);
+    color: #4f3bcb;
+  }
+}
+
+.monitor-config__log-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.45);
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--ok {
+    color: #52b33f;
+  }
+
+  &--fail {
+    color: #dc2626;
+  }
+}
+
+.monitor-config__log-exec-id {
+  font-family: var(--agent-font-mono, monospace);
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+  cursor: default;
+}
+
+::ng-deep .monitor-config__log-table {
+  .ant-table {
+    font-size: 13px;
+  }
+
+  .ant-table-thead > tr > th {
+    padding: 6px 10px;
+    background: #f9fafb;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  .ant-table-tbody > tr > td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    vertical-align: middle;
+  }
+
+  .ant-table-tbody > tr:hover > td {
+    background: #fafbff !important;
+  }
+}

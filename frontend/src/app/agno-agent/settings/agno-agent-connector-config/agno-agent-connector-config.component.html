@@ -1,0 +1,181 @@
+<div class="agno-connector-config">
+  <div class="agno-connector-config__header-wrap">
+    <div class="agno-connector-config__header">
+      <!-- <h3>连接器</h3> -->
+      <p>接入外部系统，按个人或项目组维度独立启用</p>
+    </div>
+    <button *ngIf="isSysAdmin" type="button" class="agno-connector-config__create-btn"
+      (click)="openCreate(connectorFormTpl)">
+      <span nz-icon nzType="plus" nzTheme="outline"></span>
+      新增连接器
+    </button>
+  </div>
+
+  <div class="agno-connector-config__content">
+    <!-- 空态：未选 group -->
+    <app-agno-empty-state *ngIf="loadState === 'idle'" text="请先在顶部选择一个 Group" [hideIcon]="true" size="large"></app-agno-empty-state>
+
+    <!-- 加载中 -->
+    <div *ngIf="loadState === 'loading'" class="agno-connector-config__loading">
+      <nz-spin nzSimple nzSize="large"></nz-spin>
+    </div>
+
+    <!-- 加载失败 -->
+    <div *ngIf="loadState === 'error'" class="agno-connector-config__error">
+      <span nz-icon nzType="wifi" nzTheme="outline" class="agno-connector-config__error-icon"></span>
+      <p>{{ loadError }}</p>
+      <button type="button" nz-button nzType="link" (click)="loadConnectors()">点击重试</button>
+    </div>
+
+    <!-- 成功：列表 / 空 -->
+    <ng-container *ngIf="loadState === 'success'">
+      <app-agno-empty-state *ngIf="!connectors.length" text="暂无连接器" size="medium"></app-agno-empty-state>
+
+      <div class="connector-grid" *ngIf="connectors.length">
+        <article class="connector-card" *ngFor="let c of connectors; trackBy: trackByConnector" role="button"
+          tabindex="0" (click)="openDetail(c, detailTpl)" (keydown.enter)="openDetail(c, detailTpl)">
+          <div class="connector-card__top">
+            <div class="connector-card__identity">
+              <span class="connector-card__icon">
+                <img *ngIf="c.icon" class="connector-card__icon-img" [src]="c.icon" [alt]="c.displayName" />
+                <span *ngIf="!c.icon" nz-icon nzType="api" nzTheme="outline"></span>
+              </span>
+              <div class="connector-card__name-wrap">
+                <h4 class="connector-card__name" [title]="c.displayName">{{ c.displayName }}</h4>
+              </div>
+            </div>
+            <div class="connector-card__admin" *ngIf="isSysAdmin" (click)="$event.stopPropagation()">
+              <button type="button" class="connector-card__icon-btn" aria-label="编辑连接器"
+                (click)="openEdit(c, connectorFormTpl, $event)">
+                <span nz-icon nzType="edit" nzTheme="outline"></span>
+              </button>
+              <button type="button" class="connector-card__icon-btn connector-card__icon-btn--danger" aria-label="删除连接器"
+                (click)="confirmDelete(c, deleteConfirmTpl, $event)">
+                <span nz-icon nzType="delete" nzTheme="outline"></span>
+              </button>
+            </div>
+          </div>
+
+          <p class="connector-card__desc">{{ c.description || '暂无描述' }}</p>
+
+          <div class="connector-card__footer" (click)="$event.stopPropagation()">
+            <div class="connector-card__toggle">
+              <span class="connector-card__toggle-label">个人启用</span>
+              <nz-switch [ngModel]="c.privateEnabled" [ngModelOptions]="{ standalone: true }" nzSize="small"
+                [nzLoading]="c.privateToggling" [nzDisabled]="c.privateToggling"
+                (ngModelChange)="onTogglePrivate(c, $event)"></nz-switch>
+            </div>
+            <div class="connector-card__toggle">
+              <span class="connector-card__toggle-label">项目组启用</span>
+              <nz-switch [ngModel]="c.projectEnabled" [ngModelOptions]="{ standalone: true }" nzSize="small"
+                [nzLoading]="c.projectToggling" [nzDisabled]="c.projectToggling || !canManageProject" nz-tooltip
+                [nzTooltipTitle]="canManageProject ? null : '仅项目组管理员或系统管理员可操作'"
+                (ngModelChange)="onToggleProject(c, $event)"></nz-switch>
+            </div>
+          </div>
+        </article>
+      </div>
+    </ng-container>
+  </div>
+
+  <div class="connector-pagination" *ngIf="loadState === 'success' && total > 0">
+    <nz-pagination [nzPageIndex]="pageIndex" [nzPageSize]="pageSize" [nzTotal]="total"
+      (nzPageIndexChange)="onPageIndexChange($event)">
+    </nz-pagination>
+    <span class="connector-pagination__total">共 {{ total }} 条</span>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<ng-template #detailTpl>
+  <div class="connector-detail" *ngIf="detailConnector as c">
+    <span class="connector-detail__icon">
+      <img *ngIf="c.icon" class="connector-detail__icon-img" [src]="c.icon" [alt]="c.displayName" />
+      <span *ngIf="!c.icon" nz-icon nzType="api" nzTheme="outline"></span>
+    </span>
+
+    <h3 class="connector-detail__title">{{ c.displayName }}</h3>
+
+    <p class="connector-detail__desc">{{ c.description || '暂无描述' }}</p>
+
+    <div class="connector-detail__status">
+      <div class="connector-detail__status-item">
+        <span class="connector-detail__status-dot" [class.connector-detail__status-dot--on]="c.privateEnabled"></span>
+        <span>个人{{ c.privateEnabled ? '已启用' : '未启用' }}</span>
+      </div>
+      <div class="connector-detail__status-item">
+        <span class="connector-detail__status-dot" [class.connector-detail__status-dot--on]="c.projectEnabled"></span>
+        <span>项目组{{ c.projectEnabled ? '已启用' : '未启用' }}</span>
+      </div>
+    </div>
+
+    <div class="connector-detail__example" *ngIf="c.example?.trim()">
+      <div class="connector-detail__example-head">
+        <span class="connector-detail__example-label">使用示例</span>
+        <button type="button" class="connector-detail__copy" [class.connector-detail__copy--done]="exampleCopied"
+          (click)="copyExample(c.example)">
+          <span nz-icon [nzType]="exampleCopied ? 'check' : 'copy'" nzTheme="outline"></span>
+          {{ exampleCopied ? '已复制' : '复制' }}
+        </button>
+      </div>
+      <pre class="connector-detail__code"><code>{{ c.example }}</code></pre>
+    </div>
+
+    <!-- <button type="button" class="connector-detail__action" (click)="closeDetail()">连接</button> -->
+  </div>
+</ng-template>
+
+<!-- 新增 / 编辑表单 -->
+<ng-template #connectorFormTpl>
+  <div class="connector-form">
+    <div class="connector-form__title">{{ formMode === 'edit' ? '编辑连接器' : '新增连接器' }}</div>
+
+    <div class="connector-form__field">
+      <label class="connector-form__label">展示名称<span class="connector-form__req">*</span></label>
+      <input nz-input [(ngModel)]="form.displayName" placeholder="如 Jira" maxlength="50" />
+    </div>
+    <div class="connector-form__field" *ngIf="formMode === 'create'">
+      <label class="connector-form__label">标识名<span class="connector-form__req">*</span></label>
+      <input nz-input [(ngModel)]="form.name" placeholder="唯一标识，如 jira" maxlength="50" />
+    </div>
+    <div class="connector-form__field">
+      <label class="connector-form__label">描述</label>
+      <textarea nz-input [(ngModel)]="form.description" rows="2" placeholder="连接器用途说明" maxlength="200"></textarea>
+    </div>
+    <div class="connector-form__field">
+      <label class="connector-form__label">图标 URL</label>
+      <input nz-input [(ngModel)]="form.icon" placeholder="https://..." />
+    </div>
+    <div class="connector-form__field">
+      <label class="connector-form__label">使用示例</label>
+      <textarea nz-input class="connector-form__code" [(ngModel)]="form.example" rows="6" spellcheck="false"
+        placeholder="粘贴调用代码示例，如：&#10;curl -X POST https://api.example.com/..."></textarea>
+    </div>
+
+    <div class="connector-form__footer">
+      <button type="button" nz-button (click)="closeFormModal()">取消</button>
+      <button type="button" nz-button nzType="primary" [nzLoading]="formSubmitting" (click)="submitForm()">
+        {{ formMode === 'edit' ? '保存' : '创建' }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 删除确认弹窗（agno-confirm-modal 全局规范） -->
+<ng-template #deleteConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon agno-confirm-modal__icon--danger">
+      <span nz-icon nzType="delete" nzTheme="outline"></span>
+    </div>
+    <div class="agno-confirm-modal__title">确认删除此连接器？</div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="cancelDelete()">
+        取消
+      </button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--danger"
+        (click)="executeDelete(deletingConnector)">
+        确认删除
+      </button>
+    </div>
+  </div>
+</ng-template>

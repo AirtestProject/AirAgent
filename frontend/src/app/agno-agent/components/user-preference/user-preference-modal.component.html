@@ -1,0 +1,175 @@
+<nz-modal
+  [(nzVisible)]="visible"
+  nzTitle="个人偏好"
+  nzWidth="1040px"
+  nzClosable
+  nzCentered
+  [nzFooter]="null"
+  [nzZIndex]="1050"
+  [nzBodyStyle]="{ padding: '0' }"
+  nzClassName="user-preference-modal"
+  (nzVisibleChange)="onVisibleChange($event)"
+  (nzOnCancel)="onClose()"
+>
+  <ng-container *nzModalContent>
+    <div class="pref-shell">
+      <nav class="pref-nav" role="tablist" aria-label="个人偏好分类">
+        <button
+          *ngFor="let s of sections; trackBy: trackBySection"
+          type="button"
+          class="pref-nav__item"
+          [class.pref-nav__item--active]="activeSection === s.key"
+          [attr.aria-selected]="activeSection === s.key"
+          role="tab"
+          (click)="selectSection(s.key)"
+        >
+          <span nz-icon [nzType]="s.icon" nzTheme="outline" class="pref-nav__icon"></span>
+          <span class="pref-nav__label">{{ s.label }}</span>
+        </button>
+      </nav>
+
+      <div class="pref-main">
+        <!-- 快捷键：桌面按侧栏切换；移动端与 JWT 纵向堆叠 -->
+        <section
+          class="pref-block"
+          [class.pref-block--active]="activeSection === 'shortcut'"
+          aria-labelledby="pref-shortcut-title"
+        >
+          <h3 id="pref-shortcut-title" class="pref-block__title">
+            <span nz-icon nzType="thunderbolt" nzTheme="outline" aria-hidden="true"></span>
+            快捷键配置
+          </h3>
+          <div class="shortcut-panel">
+            <p class="section-desc">管理平台全局快捷键，支持自定义修改或关闭。</p>
+
+            <nz-spin [nzSpinning]="loading" nzTip="加载中...">
+              <nz-table
+                class="shortcut-table"
+                [nzData]="rows"
+                [nzShowPagination]="false"
+                [nzScroll]="{ x: '640px' }"
+                nzSize="small"
+                [nzLoading]="saving"
+              >
+                <thead>
+                  <tr>
+                    <th class="col-func" nzWidth="160px">功能</th>
+                    <th class="col-key" nzWidth="200px">快捷键</th>
+                    <th class="col-on" nzWidth="80px">启用</th>
+                    <th class="col-act" nzWidth="200px">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of rows">
+                    <td>
+                      <div class="func-name">{{ row.name }}</div>
+                      <div class="func-desc">{{ row.desc }}</div>
+                    </td>
+                    <td>
+                      <div
+                        class="key-display"
+                        [class.recording]="row.recording"
+                        [class.disabled-key]="!row.enabled"
+                        (click)="startRecording(row)"
+                      >
+                        <ng-container *ngIf="row.recording; else keyBadges">
+                          <span class="key-placeholder recording-pulse">
+                            {{ isMac ? '按下新的快捷键（勿按 ⌘+W/T/N）...' : '按下新的快捷键（勿按 Ctrl+W/T/N）...' }}
+                          </span>
+                        </ng-container>
+                        <ng-template #keyBadges>
+                          <ng-container *ngFor="let k of row.display">
+                            <span *ngIf="k === '+'" class="key-badge plus">+</span>
+                            <span *ngIf="k !== '+'" class="key-badge">{{ k }}</span>
+                          </ng-container>
+                        </ng-template>
+                      </div>
+                    </td>
+                    <td>
+                      <nz-switch
+                        class="user-preference-switch"
+                        [ngModel]="row.enabled"
+                        nzSize="small"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="onToggleChange(row, $event)"
+                      ></nz-switch>
+                    </td>
+                    <td>
+                      <div class="shortcut-actions">
+                        <button type="button" nz-button (click)="resetDefault(row)">恢复默认</button>
+                        <div class="shortcut-actions__save-row" *ngIf="row.dirty">
+                          <button
+                            type="button"
+                            nz-button
+                            nzSize="small"
+                            nzType="primary"
+                            (click)="saveShortcut(row)"
+                          >保存</button>
+                          <button
+                            type="button"
+                            nzSize="small"
+                            nz-button
+                            (click)="cancelEdit(row)"
+                          >取消</button>
+                        </div>
+                      </div>
+                      <div class="alert-bar warning-bar" *ngIf="row.showWarning">
+                        <i nz-icon nzType="warning" nzTheme="fill" class="alert-icon"></i>
+                        该组合键可能被浏览器占用，建议更换。你仍可点击「保存」强行使用。
+                      </div>
+                      <div class="alert-bar error-bar" *ngIf="row.showError">
+                        <i nz-icon nzType="exclamation-circle" nzTheme="fill" class="alert-icon"></i>
+                        快捷键需包含至少一个修饰键（⌘ / ⌃ / ⌥ / ⇧）和一个主键，请重新录制。
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-spin>
+          </div>
+        </section>
+
+        <section
+          class="pref-block"
+          [class.pref-block--active]="activeSection === 'jwt'"
+          aria-labelledby="pref-jwt-title"
+        >
+          <h3 id="pref-jwt-title" class="pref-block__title">
+            <span nz-icon nzType="key" nzTheme="outline" aria-hidden="true"></span>
+            JWT 配置
+          </h3>
+          <div class="jwt-panel" *ngIf="jwtMounted">
+            <app-jwt-manager-modal></app-jwt-manager-modal>
+          </div>
+        </section>
+
+        <section
+          *ngIf="hasImFloatBall"
+          class="pref-block"
+          [class.pref-block--active]="activeSection === 'floatBall'"
+          aria-labelledby="pref-float-ball-title"
+        >
+          <h3 id="pref-float-ball-title" class="pref-block__title">
+            <span nz-icon nzType="message" nzTheme="outline" aria-hidden="true"></span>
+            悬浮球设置
+          </h3>
+          <div class="float-ball-panel">
+            <p class="section-desc">控制页面 {{ imName }} 助手悬浮球的显示与隐藏。设置保存在本机，下次打开自动生效。</p>
+            <div class="float-ball-row">
+              <div class="float-ball-row__text">
+                <div class="float-ball-row__label">显示 {{ imName }} 悬浮球</div>
+                <div class="float-ball-row__hint">关闭后全局不再显示悬浮球，可随时在此重新开启</div>
+              </div>
+              <nz-switch
+                class="user-preference-switch"
+                [ngModel]="floatBallVisible"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="onFloatBallVisibleChange($event)"
+              ></nz-switch>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </ng-container>
+</nz-modal>

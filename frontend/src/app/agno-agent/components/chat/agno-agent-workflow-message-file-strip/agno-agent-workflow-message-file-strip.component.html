@@ -1,0 +1,66 @@
+<div
+  class="workflow-message-file-strip horizontal-scroll-shadow-wrapper relative min-w-0 pb-1"
+  *ngIf="files?.length"
+  [class.workflow-message-file-strip--align-end]="alignEnd"
+>
+  <div
+    *ngIf="showLeftButton"
+    class="workflow-message-file-strip__fade workflow-message-file-strip__fade--left absolute hidden md:block top-0 left-0 w-[72px] h-[52px] z-40 pointer-events-none"
+  ></div>
+  <button
+    *ngIf="showLeftButton"
+    type="button"
+    class="workflow-message-file-strip__btn workflow-message-file-strip__btn--left absolute hidden md:flex top-[14px] z-50 w-5 h-5 items-center justify-center rounded-[6px] text-text_default_primary left-2"
+    (click)="scrollStrip(-1)"
+    aria-label="上一项"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M7.90631 2.56244C7.59389 2.25002 7.08736 2.25002 6.77494 2.56244L4.04441 5.29297C3.65389 5.68349 3.65389 6.31666 4.04441 6.70718L6.77494 9.43771C7.08736 9.75013 7.59389 9.75013 7.90631 9.43771C8.21873 9.12529 8.21873 8.61876 7.90631 8.30634L5.60005 6.00007L7.90631 3.69381C8.21873 3.38139 8.21873 2.87486 7.90631 2.56244Z" fill="currentColor"></path>
+    </svg>
+  </button>
+  <div
+    *ngIf="showRightButton"
+    class="workflow-message-file-strip__fade workflow-message-file-strip__fade--right absolute hidden md:block top-0 right-0 w-[72px] h-[52px] z-40 pointer-events-none"
+  ></div>
+  <button
+    *ngIf="showRightButton"
+    type="button"
+    class="workflow-message-file-strip__btn workflow-message-file-strip__btn--right absolute hidden md:flex top-[14px] z-50 w-5 h-5 items-center justify-center rounded-[6px] text-text_default_primary right-2"
+    (click)="scrollStrip(1)"
+    aria-label="下一项"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M4.09369 2.56244C4.40611 2.25002 4.91264 2.25002 5.22506 2.56244L7.95559 5.29297C8.34611 5.68349 8.34611 6.31666 7.95559 6.70718L5.22506 9.43771C4.91264 9.75013 4.40611 9.75013 4.09369 9.43771C3.78127 9.12529 3.78127 8.61876 4.09369 8.30634L6.39995 6.00007L4.09369 3.69381C3.78127 3.38139 3.78127 2.87486 4.09369 2.56244Z" fill="currentColor"></path>
+    </svg>
+  </button>
+  <div
+    #scrollContainer
+    class="workflow-message-file-strip__scroll scrollbar-hide flex gap-2 overflow-x-auto overflow-y-hidden py-0.5"
+    (scroll)="onScroll()"
+  >
+    <div
+      *ngFor="let file of fileViewModels"
+      class="workflow-message-file workflow-message-file--strip flex-shrink-0"
+      [class.workflow-message-file--interactive]="file.isImage || file.isVideo || file.isTxt"
+      (click)="onAttachmentClick(file)"
+    >
+      <div *ngIf="file.preview" class="workflow-message-file__preview workflow-message-file__preview--strip">
+        <img [src]="file.preview" [alt]="file.name" class="workflow-message-file__preview-image" />
+        <div *ngIf="file.isVideo" class="workflow-message-file__preview-mask">
+          <svg class="workflow-message-file__play-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+      </div>
+      <div *ngIf="!file.preview" class="workflow-message-file__icon workflow-message-file__icon--strip">
+        <img
+          class="workflow-message-file__icon-image"
+          [src]="file.iconPath"
+          [alt]="file.name + ' file icon'"
+        />
+      </div>
+      <div class="workflow-message-file__meta min-w-0">
+        <div class="workflow-message-file__name">{{ file.name }}</div>
+        <div class="workflow-message-file__size">{{ formatFileSize(file.size) }}</div>
+      </div>
+    </div>
+  </div>
+</div>

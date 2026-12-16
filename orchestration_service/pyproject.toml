@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orchestration-agent"
+version = "1.0"
+description = "Multi-agent orchestration service"
+requires-python = ">=3.12"
+dependencies = [
+    "a2a-sdk>=0.3.24",
+    "agno==3.1.2",
+    "fastapi[standard]==0.128.5",
+    "httpx>=0.28.1",
+    "kubernetes>=30,<40",
+    "langfuse>=4.10.0",
+    "markdownify>=0.11",
+    "mcp>=2.1.0,<3.0.0",
+    "minio>=7.2,<8",
+    "openai==2.16.0",
+    "openinference-instrumentation-agno>=1.0.1",
+    "opensandbox>=0.1.9,<0.2",
+    "opentelemetry-exporter-otlp>=1.42.1",
+    "opentelemetry-sdk>=1.42.1",
+    "psycopg[binary]==3.3.3",
+    "python-dotenv==1.2.1",
+    "pyyaml>=6.0.2",
+    "redis==7.4.0",
+    "requests>=2.31",
+    "sqlalchemy>=2.0.48",
+    "structlog>=25.5.0",
+    "tavily-python>=0.7.23",
+    "tokenizers>=0.23.1",
+    "uvicorn[standard]>=0.35.0",
+    "wikipedia>=1.4.0",
+    # 进程级调试支持：py-spy 提供进程内栈 dump/top，需 K8s SYS_PTRACE
+    # capability 才能附加目标进程（如 py-spy dump --pid 1）。
+    "py-spy>=0.3.14",
+    "orjson>=3.13.0",
+]
+
+[project.scripts]
+orchestration-agent = "agentos_main:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-asyncio>=1.2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]

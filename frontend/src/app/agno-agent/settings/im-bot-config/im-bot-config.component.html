@@ -1,0 +1,214 @@
+<div class="im-bot-cfg">
+  <!-- 顶部能力标签与说明（FR-001 / FR-003：本期仅展示群聊感知，不展示不可用的记忆占位） -->
+  <div class="im-bot-cfg__header">
+    <div class="im-bot-cfg__capability-bar" role="tablist" [attr.aria-label]="imName + '机器人能力'">
+      <button
+        type="button"
+        role="tab"
+        aria-selected="true"
+        class="im-bot-cfg__capability-tab im-bot-cfg__capability-tab--active"
+      >
+        群聊感知
+      </button>
+    </div>
+
+    <!-- 群聊感知内部双视图切换：群聊配置 | 项目规则 -->
+    <div class="im-bot-cfg__subview-bar" role="tablist" aria-label="群聊感知视图切换">
+      <button
+        type="button"
+        role="tab"
+        class="im-bot-cfg__subview-btn"
+        [attr.aria-selected]="store.activeSubView() === 'groups'"
+        [class.im-bot-cfg__subview-btn--active]="store.activeSubView() === 'groups'"
+        (click)="switchSubView('groups')"
+      >
+        群聊配置
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="im-bot-cfg__subview-btn"
+        [attr.aria-selected]="store.activeSubView() === 'project-rules'"
+        [class.im-bot-cfg__subview-btn--active]="store.activeSubView() === 'project-rules'"
+        (click)="switchSubView('project-rules')"
+      >
+        项目规则
+      </button>
+    </div>
+  </div>
+
+  <!-- 群聊感知能力说明与前置要求引导 -->
+  <div class="im-bot-cfg__intro" role="note" aria-label="群聊感知功能说明">
+    <div class="im-bot-cfg__intro-main">
+      <i class="ph ph-sparkle im-bot-cfg__intro-icon" aria-hidden="true"></i>
+      <div class="im-bot-cfg__intro-content">
+        <p class="im-bot-cfg__intro-desc">
+          <strong>群聊自动感知：</strong>无需 <code>&#64;机器人</code>，当群内普通消息命中已启用的自然语言规则（含引用的项目共享规则与群自有规则）时，将由 <strong>qa-agent机器人</strong>主动介入并回复群聊。
+        </p>
+        <ol class="im-bot-cfg__intro-steps">
+          <li>
+            拉<strong>qa-agent机器人</strong>入群并在群内绑定项目组（负责命中后执行任务）
+            <button
+              *ngIf="hasQaAgentChatUrl"
+              type="button"
+              class="im-bot-cfg__intro-action"
+              nz-tooltip
+              [nzTooltipTitle]="'在 ' + imName + ' 打开 qa-agent机器人单聊'"
+              [attr.aria-label]="'在 ' + imName + ' 打开 qa-agent机器人单聊'"
+              (click)="openQaAgentBotChat()"
+            >
+              <img src="assets/fileicon/im.svg" alt="" aria-hidden="true" />
+            </button>
+          </li>
+          <li>
+            在下方群配置中点击「<strong>申请官方订阅</strong>」，待群主审批并收到群内首条消息后即可开启感知
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- 视图 1：群聊配置列表 -->
+  <div *ngIf="store.activeSubView() === 'groups'" class="im-bot-cfg__body">
+    <!-- 搜索栏 -->
+    <div class="im-bot-cfg__filters">
+      <nz-input-group class="im-bot-cfg__search-input" [nzPrefix]="searchIconTpl">
+        <input
+          nz-input
+          type="text"
+          [(ngModel)]="searchKeywordInput"
+          placeholder="搜索群名称或群号..."
+          (keyup.enter)="onFilterChange()"
+        />
+      </nz-input-group>
+      <ng-template #searchIconTpl>
+        <span nz-icon nzType="search" nzTheme="outline"></span>
+      </ng-template>
+
+      <button nz-button nzType="default" (click)="onFilterChange()">查询</button>
+      <button
+        *ngIf="store.hasFilterConditions()"
+        nz-button
+        nzType="link"
+        (click)="onResetFilters()"
+      >
+        重置筛选
+      </button>
+    </div>
+
+    <!-- 列表加载失败态（FR-005：不把加载失败误报为没有群） -->
+    <div *ngIf="!store.groupsLoading() && store.groupsError()" class="im-bot-cfg__error" role="alert">
+      <app-agno-empty-state text="群聊列表加载失败，请检查网络或稍后重试" size="small"></app-agno-empty-state>
+      <button nz-button nzType="default" nzSize="small" (click)="loadGroups()">重试</button>
+    </div>
+
+    <!-- 群列表表格 -->
+    <nz-spin *ngIf="!store.groupsError()" [nzSpinning]="store.groupsLoading()">
+      <div *ngIf="store.groupViewModels().length > 0; else emptyGroupsTpl" class="im-bot-cfg__table-wrap">
+        <nz-table
+          #groupsTable
+          [nzData]="store.groupViewModels()"
+          [nzFrontPagination]="true"
+          [nzPageSize]="10"
+          nzSize="middle"
+        >
+          <thead>
+            <tr>
+              <th>群名称 / 群号</th>
+              <th>所属项目</th>
+              <th nzWidth="120px">群感知开关</th>
+              <th nzWidth="150px">项目规则引用</th>
+              <th nzWidth="150px">群自有规则</th>
+              <th nzWidth="140px">消息接收能力</th>
+              <th nzWidth="90px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of groupsTable.data; trackBy: trackBySessionId">
+              <td>
+                <div class="group-cell">
+                  <span class="group-cell__name">{{ item.displayName }}</span>
+                  <span class="group-cell__id" *ngIf="item.name">{{ item.imSessionId }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="im-bot-cfg__project-name">{{ item.project.name }}</span>
+              </td>
+              <td>
+                <nz-tag [nzColor]="item.awarenessEnabled ? 'processing' : 'default'">
+                  {{ item.awarenessEnabled ? '已开启' : '已关闭' }}
+                </nz-tag>
+              </td>
+              <td>
+                <span class="im-bot-cfg__rule-summary">{{ item.projectRuleSummaryText }}</span>
+              </td>
+              <td>
+                <span class="im-bot-cfg__rule-summary">{{ item.groupRuleSummaryText }}</span>
+              </td>
+              <td>
+                <span
+                  class="readiness-tag"
+                  [ngClass]="item.readinessBadgeClass"
+                  nz-tooltip
+                  [nzTooltipTitle]="item.readinessTooltip"
+                >
+                  {{ item.readinessLabel }}
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="im-bot-cfg__icon-btn"
+                  aria-label="配置"
+                  nz-tooltip
+                  nzTooltipTitle="配置"
+                  (click)="openGroupConfig(item.imSessionId)"
+                >
+                  <i class="ph ph-gear" aria-hidden="true"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
+      </div>
+
+      <ng-template #emptyGroupsTpl>
+        <div *ngIf="!store.groupsLoading()" class="im-bot-cfg__empty">
+          <app-agno-empty-state
+            [text]="
+              store.hasFilterConditions()
+                ? '没有匹配当前搜索条件的群聊'
+                : '当前项目组暂无符合条件的群聊（需 qa-agent机器人已入群且已在群内绑定当前项目组）'
+            "
+            size="medium"
+          ></app-agno-empty-state>
+        </div>
+      </ng-template>
+    </nz-spin>
+  </div>
+
+  <!-- 视图 2：项目规则管理 -->
+  <div *ngIf="store.activeSubView() === 'project-rules'" class="im-bot-cfg__body">
+    <app-project-rules-view
+      [project]="store.currentProject()"
+      [rules]="store.projectRules()"
+      [canManage]="store.projectRulesCanManage()"
+      [loading]="store.projectRulesLoading()"
+      [loadError]="store.projectRulesError()"
+      (reloadRequested)="reloadProjectRules()"
+    ></app-project-rules-view>
+  </div>
+
+  <!-- 群配置弹出对话框（不叠加配置抽屉） -->
+  <app-group-config-dialog
+    [visible]="store.activeGroupDialogVisible()"
+    [sessionId]="store.activeGroupSessionId()"
+    [detail]="store.activeGroupDetail()"
+    [loading]="store.activeGroupDetailLoading()"
+    [loadError]="store.activeGroupDetailError()"
+    (closed)="onGroupDialogClosed()"
+    (reloadRequested)="reloadActiveGroupDetail()"
+    (detailUpdated)="onGroupDetailUpdated($event)"
+    (manageProjectRules)="onJumpToManageProjectRules($event)"
+  ></app-group-config-dialog>
+</div>

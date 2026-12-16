@@ -1,0 +1,51 @@
+<form class="redmine-field" [formGroup]="redmineFieldsForm" *ngIf="redmineFieldsForm">
+  <p class="redmine-field__hint" *ngIf="modalType === 'config'">
+    以下字段将作为提单默认值；主题与描述支持后续按业务内容再预填。
+  </p>
+  <p class="redmine-field__hint" *ngIf="modalType !== 'config'">
+    请确认并完善提单字段后提交到Redmine。
+  </p>
+
+  <div class="redmine-field__grid">
+    <div class="redmine-field__item"
+      *ngFor="let field of dataFields"
+      [class.redmine-field__item--wide]="isWideField(field)">
+      <label class="redmine-field__label" [attr.for]="'rf-' + field.id">
+        {{ field.name }}
+        <span class="redmine-field__required" *ngIf="field.required" aria-hidden="true">*</span>
+      </label>
+
+      <ng-container [ngSwitch]="field.format">
+        <input *ngSwitchCase="'text'" class="redmine-field__control" nz-input
+          [id]="'rf-' + field.id" [formControlName]="field.id" type="text" />
+
+        <nz-select *ngSwitchCase="'list'" class="redmine-field__control" [formControlName]="field.id"
+          [nzMode]="field.multiple ? 'multiple' : 'default'" nzAllowClear nzPlaceHolder="请选择"
+          (ngModelChange)="onSelectOption($event, field)">
+          <nz-option *ngFor="let op of field.options || []" [nzLabel]="op.name" [nzValue]="op.id"></nz-option>
+        </nz-select>
+
+        <nz-select *ngSwitchCase="'searchlist'" class="redmine-field__control" [formControlName]="field.id"
+          nzShowSearch [nzMode]="field.multiple ? 'multiple' : 'default'" nzAllowClear nzPlaceHolder="搜索并选择"
+          (ngModelChange)="onSelectOption($event, field)">
+          <nz-option *ngFor="let op of field.options || []" [nzLabel]="op.name" [nzValue]="op.id"></nz-option>
+        </nz-select>
+
+        <nz-date-picker *ngSwitchCase="'date'" class="redmine-field__control" [formControlName]="field.id"
+          nzPlaceHolder="选择日期"></nz-date-picker>
+
+        <textarea *ngSwitchCase="'editor'" class="redmine-field__control redmine-field__control--area" nz-input
+          [id]="'rf-' + field.id" [formControlName]="field.id" rows="4"
+          placeholder="请输入…"></textarea>
+
+        <input *ngSwitchDefault class="redmine-field__control" nz-input
+          [id]="'rf-' + field.id" [formControlName]="field.id" type="text" />
+      </ng-container>
+
+      <p class="redmine-field__error"
+        *ngIf="redmineFieldsForm.get(field.id)?.invalid && redmineFieldsForm.get(field.id)?.dirty">
+        请填写该字段
+      </p>
+    </div>
+  </div>
+</form>

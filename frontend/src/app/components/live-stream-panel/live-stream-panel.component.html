@@ -1,0 +1,239 @@
+<!-- anchor：hidden 保持连接不断 -->
+<div
+  class="live-panel__anchor"
+  [hidden]="!store.panelVisible()"
+  [class.live-panel__anchor--dragging]="dragging"
+  [class.live-panel__anchor--resizing]="resizing"
+  [class.live-panel__anchor--stack]="store.displayMode() === 'stack'"
+  [style.left.px]="posX"
+  [style.top.px]="posY"
+  [style.width.px]="panelWidthPx"
+  [style.height.px]="panelHeightPx">
+
+  <!-- ===== 头部（窗口拖拽把手） ===== -->
+  <div class="live-panel__header" (mousedown)="onDragStart($event.clientX, $event.clientY)">
+    <div class="live-panel__header-left">
+      <span class="live-panel__live-dot" *ngIf="store.liveItems().length > 0"></span>
+      <span class="live-panel__title">直播监控</span>
+      <span class="live-panel__count">{{ store.visibleStreams().length }}</span>
+    </div>
+    <div class="live-panel__header-actions" (mousedown)="$event.stopPropagation()">
+      <!-- unmute 按钮（tab 模式） -->
+      <button
+        *ngIf="store.displayMode() === 'tab' && store.visibleStreams().length > 0"
+        class="live-panel__action-btn"
+        [class.live-panel__action-btn--active]="activeUnmuted"
+        (click)="toggleMute(); $event.stopPropagation()"
+        [title]="activeUnmuted ? '点击静音' : '点击解除静音'">
+        <svg *ngIf="!activeUnmuted" width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M2 5h3l4-3v12l-4-3H2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <line x1="9" y1="4" x2="14" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <svg *ngIf="activeUnmuted" width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M2 5h3l4-3v12l-4-3H2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M11 5c1.2 1 2 2.4 2 3.5s-.8 2.5-2 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <!-- 模式切换 -->
+      <button
+        class="live-panel__action-btn"
+        (click)="toggleMode(); $event.stopPropagation()"
+        [title]="store.displayMode() === 'tab' ? '切换到竖向排列' : '切换到横向标签页'">
+        <svg *ngIf="store.displayMode() === 'tab'" width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="1" width="14" height="4" rx="1" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="1" y="7" width="14" height="4" rx="1" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <svg *ngIf="store.displayMode() === 'stack'" width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="3" width="6" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="9" y="3" width="6" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </button>
+
+      <!-- 关闭 -->
+      <button
+        class="live-panel__action-btn live-panel__action-btn--close"
+        (click)="close(); $event.stopPropagation()"
+        title="关闭">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 空态 ===== -->
+  <div class="live-panel__empty" *ngIf="store.visibleStreams().length === 0">
+    <p>暂无推流</p>
+  </div>
+
+  <!-- ===== 统一内容区（模式切换只改 CSS，不销毁 DOM） ===== -->
+  <ng-container *ngIf="stableStreams.length > 0">
+
+    <!-- tab 标签栏：[hidden] 不 *ngIf，DOM 常驻；CDK 只拖 label，不含 iframe -->
+    <div class="live-panel__tabbar-wrap" [hidden]="store.displayMode() !== 'tab'">
+      <button
+        *ngIf="showTabScrollLeft"
+        type="button"
+        class="live-panel__tab-scroll-btn live-panel__tab-scroll-btn--left"
+        (click)="scrollTabbar(-1); $event.stopPropagation()"
+        title="向左滚动"
+        aria-label="向左滚动标签">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M7.90631 2.56244C7.59389 2.25002 7.08736 2.25002 6.77494 2.56244L4.04441 5.29297C3.65389 5.68349 3.65389 6.31666 4.04441 6.70718L6.77494 9.43771C7.08736 9.75013 7.59389 9.75013 7.90631 9.43771C8.21873 9.12529 8.21873 8.61876 7.90631 8.30634L5.60005 6.00007L7.90631 3.69381C8.21873 3.38139 8.21873 2.87486 7.90631 2.56244Z"
+            fill="currentColor"></path>
+        </svg>
+      </button>
+      <button
+        *ngIf="showTabScrollRight"
+        type="button"
+        class="live-panel__tab-scroll-btn live-panel__tab-scroll-btn--right"
+        (click)="scrollTabbar(1); $event.stopPropagation()"
+        title="向右滚动"
+        aria-label="向右滚动标签">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M4.09369 2.56244C4.40611 2.25002 4.91264 2.25002 5.22506 2.56244L7.95559 5.29297C8.34611 5.68349 8.34611 6.31666 7.95559 6.70718L5.22506 9.43771C4.91264 9.75013 4.40611 9.75013 4.09369 9.43771C3.78127 9.12529 3.78127 8.61876 4.09369 8.30634L6.39995 6.00007L4.09369 3.69381C3.78127 3.38139 3.78127 2.87486 4.09369 2.56244Z"
+            fill="currentColor"></path>
+        </svg>
+      </button>
+      <div
+        #tabbarScroll
+        class="live-panel__tabbar"
+        cdkDropList
+        cdkDropListOrientation="horizontal"
+        [cdkDropListData]="store.visibleStreams()"
+        (cdkDropListDropped)="onTabDrop($event)"
+        (scroll)="onTabbarScroll()">
+        <div
+          class="live-panel__tab"
+          *ngFor="let s of store.visibleStreams(); trackBy: trackByStream"
+          cdkDrag
+          [class.live-panel__tab--active]="s.stream === store.activeStreamId()"
+          (click)="selectTab(s.stream)"
+          [title]="s.runId ?? ''">
+          <span class="live-panel__tab-dot" *ngIf="s.state === 'live'"></span>
+          <span class="live-panel__tab-label">{{ s.label || shortId(s.stream) }}</span>
+          <div class="live-panel__tab-placeholder" *cdkDragPlaceholder></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- iframe 池：stableStreams 确保 tab 模式下 DOM 永不搬移
+         stack 模式 CDK 拖拽后 DOM 会移动，iframe 重载后重新发 WHEP 请求 -->
+    <div
+      class="live-panel__pool"
+      [class.live-panel__pool--tab]="store.displayMode() === 'tab'"
+      [class.live-panel__pool--stack]="store.displayMode() === 'stack'"
+      cdkDropList
+      [cdkDropListDisabled]="store.displayMode() === 'tab'"
+      [cdkDropListData]="stableStreams"
+      (cdkDropListDropped)="onStackDrop($event)">
+      <div
+        class="live-panel__slot"
+        *ngFor="let s of stableStreams; trackBy: trackByStream"
+        cdkDrag
+        [cdkDragDisabled]="store.displayMode() === 'tab'"
+        (cdkDragStarted)="onStackDragStarted()"
+        [class.live-panel__slot--tab-active]="store.displayMode() === 'tab' && s.stream === store.activeStreamId()"
+        [class.live-panel__slot--maximized]="maximizedStream === s.stream"
+        [style.order]="slotOrderMap.get(s.stream) ?? 0">
+
+        <!-- stack 拖拽把手（仅 stack 模式可见） -->
+        <div
+          class="live-panel__stack-handle"
+          [hidden]="store.displayMode() !== 'stack'"
+          cdkDragHandle>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <circle cx="3" cy="3" r="1.2" fill="currentColor"/>
+            <circle cx="9" cy="3" r="1.2" fill="currentColor"/>
+            <circle cx="3" cy="9" r="1.2" fill="currentColor"/>
+            <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
+          </svg>
+        </div>
+
+        <!-- 全屏提示：进入最大化后 3s 淡出 -->
+        <div
+          class="live-panel__fullscreen-hint"
+          *ngIf="maximizedStream === s.stream && showFullscreenHint">
+          若要退出全屏模式可按 ESC 键
+        </div>
+
+        <!-- cdk drag 占位 -->
+        <div class="live-panel__stack-placeholder" *cdkDragPlaceholder></div>
+
+        <!-- 状态角标 -->
+        <div class="live-panel__status-bar">
+          <span class="live-panel__status-badge"
+            [class.live-panel__status-badge--live]="s.state === 'live'"
+            [class.live-panel__status-badge--video]="s.state === 'video'"
+            [class.live-panel__status-badge--error]="s.state === 'error'">
+            {{ s.state === 'live' ? 'LIVE' : s.state === 'video' ? 'VIDEO' : '中断' }}
+          </span>
+          <span class="live-panel__status-id">{{ s.label || shortId(s.stream) }}</span>
+        </div>
+
+        <!-- 最大化/还原按钮：右下角，不与拖拽把手冲突 -->
+        <button
+          class="live-panel__maximize-btn"
+          (click)="toggleMaximize(s.stream); $event.stopPropagation()"
+          [title]="maximizedStream === s.stream ? '还原' : '最大化'">
+          <svg *ngIf="maximizedStream !== s.stream" width="12" height="12" viewBox="0 0 16 16" fill="none">
+            <path d="M10 2h4v4M14 2l-5 5M6 14H2v-4M2 14l5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <svg *ngIf="maximizedStream === s.stream" width="12" height="12" viewBox="0 0 16 16" fill="none">
+            <path d="M6 2H2v4M2 2l5 5M10 14h4v-4M14 14l-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <!-- LIVE iframe：只在 state=live 时渲染；一旦创建不再销毁（*ngIf 仅响应 state 切换） -->
+        <iframe
+          *ngIf="s.state === 'live'"
+          #liveFrame
+          class="live-panel__iframe"
+          [class.live-panel__iframe--no-pointer]="stackSortDragging"
+          [src]="whepHostSrc"
+          [attr.data-stream-id]="s.stream"
+          title="直播流"
+          loading="eager"
+          referrerpolicy="no-referrer"
+          (load)="onFrameLoad($any($event.target), s.stream)">
+        </iframe>
+
+        <!-- VOD video -->
+        <video
+          *ngIf="s.state === 'video'"
+          class="live-panel__video"
+          [src]="s.videoUrl!"
+          controls muted preload="metadata" playsinline>
+        </video>
+
+        <!-- 流异常中断 / 无录像 -->
+        <div *ngIf="s.state === 'error'" class="live-panel__error">
+          <span class="live-panel__error-text">流异常中断/无录像</span>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- 最大化遮层移入 anchor 内，与最大化 slot 同层叠上下文
+       slot(z:10001) > backdrop(z:10000)，画面可见 -->
+  <div
+    class="live-panel__maximize-backdrop"
+    *ngIf="maximizedStream !== null"
+    (click)="toggleMaximize(maximizedStream!)">
+  </div>
+
+  <!-- 右下角缩放把手 -->
+  <div
+    *ngIf="maximizedStream === null"
+    class="live-panel__resize-handle"
+    title="拖拽调整大小"
+    (mousedown)="onResizeStart($event)"
+    (touchstart)="onResizeStart($event)">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+      <path d="M8.5 1.5L1.5 8.5M8.5 4.5L4.5 8.5M8.5 7.5L7.5 8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>

@@ -1,0 +1,434 @@
+<div class="resource-preview-window__panel-head">
+  <div class="resource-preview-window__panel-tabs">
+    <button type="button" class="resource-preview-window__panel-tab"
+      [class.resource-preview-window__panel-tab--active]="activePanelTab === 'report'"
+      (click)="selectPanelTab('report')">报告内容</button>
+    <button *ngIf="showBugTab" type="button" class="resource-preview-window__panel-tab"
+      [class.resource-preview-window__panel-tab--active]="activePanelTab === 'bug'"
+      (click)="selectPanelTab('bug')">BUG标识</button>
+  </div>
+  <div class="resource-preview-window__panel-head-right">
+    <!-- <div class="resource-preview-window__bug-multi-actions" *ngIf="showBugTab">
+      <button type="button" class="resource-preview-window__bug-multi-btn"
+        [class.resource-preview-window__bug-multi-btn--active]="bugMultiSelectMode" [disabled]="filingIssueLoading"
+        (click)="toggleBugMultiSelectMode()">
+        <i class="ph" [class.ph-check-square]="!bugMultiSelectMode" [class.ph-x]="bugMultiSelectMode"
+          aria-hidden="true"></i>
+        <span>{{ bugMultiSelectMode ? '取消多选' : '多选' }}</span>
+      </button>
+      <button *ngIf="bugMultiSelectMode" type="button"
+        class="resource-preview-window__bug-multi-btn resource-preview-window__bug-multi-btn--primary"
+        [disabled]="selectedBugCount === 0 || filingIssueLoading" (click)="onMergeFileIssue()">
+        <nz-spin *ngIf="filingIssueLoading" nzSimple nzSize="small"></nz-spin>
+        <i *ngIf="!filingIssueLoading" class="ph ph-export" aria-hidden="true"></i>
+        <span>合并提单{{ selectedBugCount > 0 ? '（' + selectedBugCount + '）' : '' }}</span>
+      </button>
+    </div> -->
+    <div class="resource-preview-window__tab-meta">
+      <span>创建时间：{{ activeTab?.createdAtText || '-' }}</span>
+      <span>更新时间：{{ activeTab?.updatedAtText || '-' }}</span>
+    </div>
+  </div>
+</div>
+
+<ng-container *ngIf="activePanelTab === 'bug' && showBugTab; else reportContent">
+  <div class="resource-preview-window__bug-tab">
+
+
+    <button type="button" class="bug-video-collapse-bar" *ngIf="bugVideoUrl && isVideoCollapsed"
+      (click)="isVideoCollapsed = false" aria-label="展开视频">
+      <i nz-icon nzType="video-camera" nzTheme="outline" class="bug-video-collapse-bar__icon"></i>
+      <span>视频</span>
+      <span class="bug-video-collapse-bar__time">{{ currentTimeText }} / {{ totalTimeText }}</span>
+      <span class="bug-video-collapse-bar__toggle">[展开]</span>
+    </button>
+
+    <div class="video-area">
+      <div #bugVideoWrap class="resource-preview-window__bug-video" *ngIf="bugVideoUrl"
+        [class.resource-preview-window__bug-video--collapsed]="isVideoCollapsed"
+        [class.resource-preview-window__bug-video--highlight]="videoHighlight">
+        <button type="button" class="bug-video-collapse-btn" (click)="collapseVideo()" aria-label="收起视频">
+          <i nz-icon nzType="up" nzTheme="outline"></i> 收起
+        </button>
+        <video #bugVideo class="resource-preview-window__bug-video-player" preload="metadata" [src]="bugVideoUrl"
+          (loadedmetadata)="onBugVideoLoadedMeta()" (durationchange)="onBugVideoLoadedMeta()"
+          (timeupdate)="onBugVideoTimeUpdate()" (play)="onBugVideoPlay()" (pause)="onBugVideoPause()"
+          (error)="onBugVideoError()"></video>
+        <div class="resource-preview-window__bug-video-overlay" *ngIf="videoDurationSec > 0">
+          <div class="resource-preview-window__bug-video-controls">
+            <div class="resource-preview-window__bug-video-controls-left">
+              <button type="button" class="resource-preview-window__bug-video-icon-btn"
+                [attr.aria-label]="isVideoPlaying ? '暂停' : '播放'" (click)="toggleBugVideoPlay()">
+                {{ isVideoPlaying ? '❚❚' : '▶' }}
+              </button>
+              <span class="resource-preview-window__bug-video-time">{{ currentTimeText }} / {{ totalTimeText }}</span>
+            </div>
+            <button type="button" class="resource-preview-window__bug-video-icon-btn"
+              [attr.aria-label]="isVideoFullscreen ? '退出全屏' : '全屏'" (click)="toggleBugVideoFullscreen()">
+              {{ isVideoFullscreen ? '⤢' : '⛶' }}
+            </button>
+          </div>
+          <div #bugProgressTrack class="resource-preview-window__bug-video-range-track"
+            (click)="onBugProgressTrackClick($event)">
+            <ng-container *ngFor="let marker of allBugDurationMarkers; trackBy: trackByBugDurationMarker">
+              <div class="resource-preview-window__bug-video-range-tick" [style.left.%]="marker.left"></div>
+              <div class="resource-preview-window__bug-video-range-highlight" [style.left.%]="marker.left"
+                [style.width.%]="marker.width"></div>
+            </ng-container>
+            <div class="resource-preview-window__bug-video-range-played" [style.width.%]="playedPercent"></div>
+            <input class="resource-preview-window__bug-video-range-input" type="range" min="0" [max]="videoDurationSec"
+              step="0.1" [value]="videoCurrentTimeSec" (input)="onBugVideoSeekInput($any($event.target).value)" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <ng-container *ngIf="bugRows.length > 0; else emptyBugList">
+      <div class="bug-filter-panel">
+        <div class="bug-filter-panel__row bug-filter-panel__row--primary">
+          <div class="bug-filter-panel__group bug-filter-panel__group--scope">
+            <span class="bug-filter-panel__label">用例范围</span>
+            <div class="bug-type-toolbar__seg">
+              <nz-radio-group [ngModel]="bugCaseFilter" (ngModelChange)="onBugCaseFilterChange($event)"
+                nzButtonStyle="solid" nzSize="small">
+                <label nz-radio-button nzValue="bug">存在BUG</label>
+                <label nz-radio-button nzValue="passed">通过用例</label>
+                <label nz-radio-button nzValue="all">全部用例</label>
+              </nz-radio-group>
+            </div>
+          </div>
+          <div class="bug-type-toolbar__search">
+            <nz-input-group nzPrefixIcon="search" [nzSuffix]="searchClearTpl">
+              <input type="text" nz-input placeholder="搜索 Bug 描述 / 用例描述" [ngModel]="bugSearchKeyword"
+                (ngModelChange)="onBugSearchKeywordChange($event)" />
+            </nz-input-group>
+            <ng-template #searchClearTpl>
+              <button nz-button nzType="text" nzSize="small" class="bug-type-toolbar__search-clear" aria-label="清空搜索"
+                *ngIf="bugSearchKeyword" (click)="clearBugSearch()">
+                <i nz-icon nzType="close" nzTheme="outline"></i>
+              </button>
+            </ng-template>
+          </div>
+          <span class="bug-type-toolbar__count">通过 {{ passedRowCount }} 行 / 共 {{ bugRows.length }} 条用例</span>
+        </div>
+
+        <div class="bug-filter-panel__row bug-filter-panel__row--secondary">
+          <div class="bug-filter-panel__group">
+            <span class="bug-filter-panel__label">人工标记</span>
+            <div class="bug-filter-bar__tabs">
+              <button type="button" class="bug-filter-bar__tab"
+                [class.bug-filter-bar__tab--active]="bugIsBugFilter === 'all'"
+                (click)="setBugIsBugFilter('all')">全部</button>
+              <button type="button" class="bug-filter-bar__tab"
+                [class.bug-filter-bar__tab--active]="bugIsBugFilter === 'yes'"
+                (click)="setBugIsBugFilter('yes')">是</button>
+              <button type="button" class="bug-filter-bar__tab"
+                [class.bug-filter-bar__tab--active]="bugIsBugFilter === 'no'" (click)="setBugIsBugFilter('no')">否</button>
+            </div>
+          </div>
+          <div class="bug-filter-panel__actions">
+            <ng-container *ngIf="selectedBugIds.size > 0">
+              <span class="bug-bulk-bar__count">已选 {{ selectedBugIds.size }} 条</span>
+              <button *ngIf="canFileIssue" type="button" class="bug-bulk-bar__btn" (click)="onMergeFileIssue()">批量提单</button>
+              <button type="button" class="bug-bulk-bar__btn" (click)="batchMarkBug(true)">批量标记为 Bug</button>
+              <button type="button" class="bug-bulk-bar__btn" (click)="batchMarkBug(false)">批量标记为非 Bug</button>
+              <button type="button" class="bug-bulk-bar__btn bug-bulk-bar__btn--export" [disabled]="exportLoading"
+                (click)="onExportBugRows()">{{ exportLoading ? '导出中...' : '批量导出' }}</button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+      <div class="bug-table-wrap">
+        <div class="bug-table-scroll" #bugScrollList (mousedown)="onBugScrollMouseDown($event)">
+          <table class="bug-table">
+            <thead>
+              <tr>
+                <th style="width:30px"></th>
+                <th (click)="$event.stopPropagation()">
+                  <label nz-checkbox
+                    [nzIndeterminate]="selectedBugIds.size > 0 && selectedBugIds.size < bugRowVms.length"
+                    [ngModel]="selectedBugIds.size === bugRowVms.length && bugRowVms.length > 0"
+                    (ngModelChange)="onSelectAllBugs($event)"></label>
+                </th>
+                <th style="width:48px">序号</th>
+                <th>Bug 描述</th>
+                <th>原始用例描述</th>
+                <th>Level</th>
+                <th>置信度</th>
+                <th>时间段（分:秒）</th>
+                <th>来源</th>
+                <th>是否Bug</th>
+                <th *ngIf="canFileIssue">提单情况</th>
+                <th style="width:56px">附图</th>
+                <th class="bug-table__op">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngFor="let vm of bugRowVms; trackBy: trackByBugRowVm; let i = index">
+                <tr class="bug-nz-table__row" [class.bug-nz-table__row--active]="vm.isSelected"
+                  (click)="onBugTableRowClick(vm.row, i)">
+                  <td>
+                    <button type="button" class="bug-expand-btn" [attr.aria-expanded]="vm.isExpanded">
+                      <img src="assets/icon/arrow.svg" alt="" [class.is-expanded]="vm.isExpanded" />
+                    </button>
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    <label nz-checkbox [ngModel]="vm.isChecked"
+                      (ngModelChange)="toggleBugIndexSelection(vm.row.id, i); selectBugRow(vm.row, i)"></label>
+                  </td>
+                  <td>{{ (bugPageIndex - 1) * bugPageSize + i + 1 }}</td>
+                  <td class="bug-nz-table__cell--desc">
+                    <app-agno-tooltip [tooltipTitle]="vm.row.bug" placement="topLeft">
+                      <span class="bug-cell-ellipsis">{{ vm.row.bug || '-' }}</span>
+                    </app-agno-tooltip>
+                  </td>
+                  <td class="bug-nz-table__cell--desc">
+                    <app-agno-tooltip [tooltipTitle]="vm.row.detail.case" placement="topLeft">
+                      <span class="bug-cell-ellipsis">{{ vm.row.detail.case || '暂无原始用例描述' }}</span>
+                    </app-agno-tooltip>
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    <span class="bug-level-badge" [ngClass]="'bug-level-badge--' + (vm.row.level | lowercase)">
+                      {{ vm.row.level || '-' }}
+                    </span>
+                  </td>
+                  <td>{{ vm.row.confidence != null ? (vm.row.confidence * 100 | number:'1.0-0') + '%' : '-' }}</td>
+                  <td>
+                    <div class="bug-duration-cell" *ngIf="vm.row._durationView; else noDuration">
+                      <div class="bug-duration-cell__range">{{ vm.row._durationView.range }}</div>
+                      <div class="bug-duration-cell__raw">{{ vm.row._durationView.rawRange }}</div>
+                      <div class="bug-duration-cell__length">时长 {{ vm.row._durationView.length }}</div>
+                    </div>
+                    <ng-template #noDuration><span class="bug-ticket-empty">—</span></ng-template>
+                  </td>
+                  <td>{{ vm.sourceLabelText }}</td>
+                  <td (click)="$event.stopPropagation()">
+                    <span class="bug-is-bug-tag" [class.bug-is-bug-tag--yes]="vm.row.isBug">
+                      {{ vm.row.isBug ? '是' : '否' }}
+                    </span>
+                  </td>
+                  <td *ngIf="canFileIssue" (click)="$event.stopPropagation()">
+                    <div class="bug-ticket-tags" *ngIf="vm.row.tickets && vm.row.tickets.length > 0; else noTickets">
+                      <a *ngFor="let t of vm.row.tickets" class="bug-ticket-tag" [href]="t.url" target="_blank"
+                        rel="noopener noreferrer">#{{ t.issueId }}</a>
+                    </div>
+                    <ng-template #noTickets><span class="bug-ticket-empty">—</span></ng-template>
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    <button type="button" class="bug-thumb-cell" *ngIf="vm.images.length > 0; else noThumb"
+                      aria-label="查看附图" (click)="openLightbox(vm.images[0], vm.images)">
+                      <img class="bug-thumb-cell__img" [src]="vm.images[0]" alt="附图缩略图" loading="lazy"
+                        decoding="async" />
+                      <span class="bug-thumb-cell__count" *ngIf="vm.images.length > 1">
+                        {{ vm.images.length }}
+                      </span>
+                    </button>
+                    <ng-template #noThumb><span class="bug-ticket-empty">—</span></ng-template>
+                  </td>
+                  <td class="bug-table__op" (click)="$event.stopPropagation()">
+                    <div class="bug-action-cell">
+                      <ng-container *ngIf="!vm.row._isPassed">
+                        <button *ngIf="canFileIssue" type="button" class="bug-action-btn bug-action-btn--file"
+                          [class.bug-action-btn--file-dim]="vm.row.tickets && vm.row.tickets.length > 0"
+                          [disabled]="filingIssueLoading" (click)="onTableFileIssue(i)">提单</button>
+                        <button type="button" class="bug-action-btn bug-action-btn--mark"
+                          [class.bug-action-btn--mark-checked]="vm.row.isBug" (click)="toggleBugRow(vm.row)">
+                          <span class="bug-action-btn__checkbox" [class.bug-action-btn__checkbox--checked]="vm.row.isBug">
+                            <i *ngIf="vm.row.isBug" nz-icon nzType="check" nzTheme="outline"></i>
+                          </span>
+                          <span>确认是Bug</span>
+                        </button>
+                      </ng-container>
+
+                      <button *ngIf="vm.row._isPassed || vm.row.source === 'manual'" type="button"
+                        class="bug-action-btn bug-action-btn--mark-bug" (click)="openMarkBugModal(vm.row)">
+                        <i nz-icon nzType="bug" nzTheme="outline" aria-hidden="true"></i>
+                        <span>标记Bug</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <!-- 展开行：BUG 详情（左文字栏 + 右截图栏，对齐原型 expand-inner 布局） -->
+                <tr *ngIf="vm.isExpanded" class="bug-nz-table__expand-row">
+                  <td [attr.colspan]="canFileIssue ? 13 : 12" class="bug-nz-table__expand-cell">
+                    <div class="bug-detail-panel">
+                      <div class="bug-detail-panel__split">
+                        <!-- 左栏：文字详情 -->
+                        <div class="bug-detail-panel__text">
+                          <div class="bug-detail-panel__card">
+                            <div class="bug-detail-panel__title">原始用例描述</div>
+                            <div class="bug-detail-panel__body-text">
+                              <span *ngIf="vm.row.detail?.case; else noCaseText">{{ vm.row.detail?.case }}</span>
+                              <ng-template #noCaseText><span
+                                  class="bug-detail-panel__empty">暂无原始用例描述</span></ng-template>
+                            </div>
+                            <hr class="bug-detail-panel__divider" />
+                            <div class="bug-detail-panel__title">Bug 描述</div>
+                            <div class="bug-detail-panel__body-text">
+                              <span *ngIf="vm.row.reason; else noReasonText">{{ vm.row.reason }}</span>
+                              <ng-template #noReasonText><span class="bug-detail-panel__empty">暂无 AI
+                                  分析结果</span></ng-template>
+                            </div>
+                          </div>
+                          <!-- 用例视频位置入口：有视频源且解析出时间戳才渲染 -->
+                          <button type="button" class="bug-detail-panel__case-ts" *ngIf="bugVideoUrl && vm.row.duration"
+                            (click)="locateCaseVideo($event, vm.row)">
+                            <i nz-icon nzType="video-camera" nzTheme="outline" aria-hidden="true"></i>
+                            <span>该用例视频位置</span>
+                            <span class="bug-detail-panel__case-ts-time">{{ formatBugStartTime(vm.row.duration.start)
+                              }}</span>
+                            <span class="bug-detail-panel__case-ts-toggle">{{ isVideoCollapsed ? '[展开]' : '[定位]'
+                              }}</span>
+                          </button>
+                        </div>
+                        <!-- 右栏：用例截图（无截图整块不渲染，左栏占满） -->
+                        <div class="bug-detail-panel__imgs" *ngIf="vm.images.length > 0">
+                          <div class="bug-detail-panel__img-label">用例截图（{{ vm.images.length }} 张）</div>
+                          <div class="bug-detail-panel__img-viewer">
+                            <img class="bug-detail-panel__img" [src]="vm.images[vm.imgIndex]"
+                              alt="用例截图" loading="lazy" decoding="async"
+                              (click)="$event.stopPropagation(); openLightbox(vm.images[vm.imgIndex], vm.images)" />
+                          </div>
+                          <div class="bug-detail-panel__img-nav" *ngIf="vm.images.length > 1">
+                            <button type="button" [disabled]="vm.imgIndex === 0"
+                              (click)="stepDetailImg($event, vm.row, i, -1)">‹ 上一张</button>
+                            <span class="bug-detail-panel__img-pg">{{ vm.imgIndex + 1 }} / {{
+                              vm.images.length }}</span>
+                            <button type="button"
+                              [disabled]="vm.imgIndex === vm.images.length - 1"
+                              (click)="stepDetailImg($event, vm.row, i, 1)">下一张 ›</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </ng-container>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bug-table-footer" *ngIf="bugFilteredTotal > bugPageSize">
+        <nz-pagination [nzPageIndex]="bugPageIndex" [nzTotal]="bugFilteredTotal" [nzPageSize]="bugPageSize"
+          [nzShowSizeChanger]="false" nzSize="small" (nzPageIndexChange)="onBugPageChange($event)"></nz-pagination>
+      </div>
+
+      <!-- 右键菜单（视频模式保留，表格模式可复用） -->
+      <!--
+      <div *ngIf="bugContextMenuVisible" class="resource-preview-window__bug-context-menu"
+        [style.left.px]="bugContextMenuX" [style.top.px]="bugContextMenuY" role="menu" aria-label="Bug 操作"
+        (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault()">
+        <button type="button" class="resource-preview-window__bug-context-menu__item" role="menuitem"
+          (click)="onContextMenuFileIssue()">
+          <i class="ph ph-export" aria-hidden="true"></i>
+          <span>提单</span>
+        </button>
+        <button type="button" class="resource-preview-window__bug-context-menu__item" role="menuitem"
+          (click)="onContextMenuToggleBugMark()">
+          <i class="ph ph-bug" aria-hidden="true"></i>
+          <span>{{ bugContextMenuRow?.isBug ? '标记为非 bug' : '标记为 bug' }}</span>
+        </button>
+      </div>
+      -->
+      <!-- 
+        <div class="resource-preview-window__bug-bottombar">
+          <div></div>
+          <div class="resource-preview-window__bug-actions">
+            <button type="button" class="resource-preview-window__bug-submit"
+              [disabled]="bugSubmitLoadingActive" (click)="submitBugMarks(activeTab)">
+              {{ bugSubmitLoadingActive ? '提交中...' : '提交标记' }}
+            </button>
+          </div>
+        </div> -->
+    </ng-container>
+
+    <ng-template #emptyBugList>
+      <div class="resource-preview-window__bug-empty">
+        <svg class="resource-preview-window__bug-empty-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 8.5L12 4L21 8.5V19A1 1 0 0 1 20 20H4A1 1 0 0 1 3 19V8.5Z" stroke="currentColor" stroke-width="1.8"
+            stroke-linejoin="round"></path>
+          <path d="M3 8.5L12 13L21 8.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+          <path d="M9 16H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+        </svg>
+        <div class="resource-preview-window__bug-empty-text">暂无bug</div>
+      </div>
+    </ng-template>
+  </div>
+</ng-container>
+
+<ng-template #reportContent>
+  <app-workflow-subtask-panel [activeTab]="activeTab" [taskTabsOpenKey]="taskTabsOpenKey"
+    [activeTaskBlocks]="activeTaskBlocks" [previewMermaidOptions]="previewMermaidOptions"
+    [thinking]="thinking"></app-workflow-subtask-panel>
+</ng-template>
+
+<!-- Lightbox 浮层 -->
+<div *ngIf="lightboxUrl" class="bug-lightbox" role="dialog" aria-modal="true" aria-label="图片预览"
+  (click)="closeLightbox()">
+  <button type="button" class="bug-lightbox__close" aria-label="关闭" (click)="closeLightbox()">
+    <i nz-icon nzType="close" nzTheme="outline"></i>
+  </button>
+  <button type="button" class="bug-lightbox__nav bug-lightbox__nav--prev" *ngIf="lightboxList.length > 1"
+    aria-label="上一张" [disabled]="lightboxIndex === 0" (click)="stepLightbox($event, -1)">
+    <i nz-icon nzType="left" nzTheme="outline"></i>
+  </button>
+  <img class="bug-lightbox__img" [src]="lightboxUrl" alt="附图预览" (click)="$event.stopPropagation()" />
+  <button type="button" class="bug-lightbox__nav bug-lightbox__nav--next" *ngIf="lightboxList.length > 1"
+    aria-label="下一张" [disabled]="lightboxIndex === lightboxList.length - 1" (click)="stepLightbox($event, 1)">
+    <i nz-icon nzType="right" nzTheme="outline"></i>
+  </button>
+  <div class="bug-lightbox__pg" *ngIf="lightboxList.length > 1" (click)="$event.stopPropagation()">
+    {{ lightboxIndex + 1 }} / {{ lightboxList.length }}
+  </div>
+</div>
+
+<ng-template #markBugModalTpl>
+  <div class="markbug-body" *ngIf="markBugModalRow">
+    <div class="markbug-field">
+      <label class="markbug-label" for="markBugDescription">Bug 描述 <span class="markbug-required">*必填</span></label>
+      <textarea id="markBugDescription" nz-input rows="4" class="markbug-textarea" placeholder="请描述 Bug 现象…"
+        [(ngModel)]="markBugForm.description"></textarea>
+    </div>
+
+    <div class="markbug-field">
+      <span class="markbug-label">严重程度 <span class="markbug-required">*必填</span></span>
+      <div class="markbug-level-options" role="radiogroup" aria-label="严重程度">
+        <button *ngFor="let level of ['P0', 'P1', 'P2']" type="button" nz-button nzSize="small"
+          class="markbug-level-option" [class.markbug-level-option--active]="markBugForm.level === level"
+          (click)="selectMarkBugLevel(level)">{{ level }}</button>
+      </div>
+    </div>
+
+    <div class="markbug-field">
+      <span class="markbug-label">截图 <span class="markbug-optional">（可选）</span></span>
+      <div class="markbug-img-area">
+        <label class="markbug-img-placeholder" for="markBugImageInput">
+          <i nz-icon nzType="camera" nzTheme="outline" class="markbug-img-placeholder__icon"></i>
+          <span>点击上传截图</span>
+          <span class="markbug-img-placeholder__hint">支持 PNG / JPG</span>
+        </label>
+        <input id="markBugImageInput" type="file" accept="image/*" multiple hidden
+          (change)="addMarkBugImages($event)" />
+      </div>
+      <div class="markbug-img-list" *ngIf="markBugFileList.length > 0">
+        <div class="markbug-img-item" *ngFor="let file of markBugFileList; let imgIndex = index">
+          <img *ngIf="file.url" [src]="file.url" [alt]="file.name" loading="lazy" decoding="async" />
+          <span class="markbug-img-item__name">{{ file.name }}</span>
+          <span class="markbug-img-item__status" *ngIf="file.uploading">上传中 {{ file.percent }}%</span>
+          <button type="button" nz-button nzType="text" nzSize="small" aria-label="移除截图"
+            (click)="removeMarkBugImage(imgIndex)">
+            <i nz-icon nzType="close" nzTheme="outline"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="markbug-footer">
+      <button type="button" nz-button (click)="closeMarkBugModal()">取消</button>
+      <button type="button" nz-button nzType="primary" [disabled]="markBugSubmitting" (click)="confirmMarkBugModal()">{{
+        markBugSubmitting ? '保存中...' : '确认标记' }}</button>
+    </div>
+  </div>
+</ng-template>

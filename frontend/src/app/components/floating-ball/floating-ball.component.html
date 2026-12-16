@@ -1,0 +1,79 @@
+<!-- 锚点：fixed 定位，拖拽移动此元素 -->
+<div
+  class="floating-ball__anchor"
+  [hidden]="!store.hasVisibleStream()"
+  [class.floating-ball__anchor--dragging]="dragging"
+  [class.floating-ball__anchor--expanded]="expanded"
+  [style.left.px]="posX"
+  [style.top.px]="posY">
+
+  <!-- ====== 收起态：悬浮球 ====== -->
+  <ng-container *ngIf="!expanded">
+    <div
+      class="floating-ball"
+      role="button"
+      tabindex="0"
+      aria-label="悬浮快捷操作，点击展开面板">
+
+      <!-- 气泡通知栈 -->
+      <div
+        class="floating-ball__bubbles"
+        [class.floating-ball__bubbles--flip]="bubbleFlip"
+        [class.floating-ball__bubbles--up]="stackUp"
+        [class.floating-ball__bubbles--down]="!stackUp">
+        <div
+          class="floating-ball__bubble"
+          *ngFor="let b of bubbles; trackBy: trackById"
+          [class.floating-ball__bubble--exit]="!b.visible"
+          (click)="onBubbleClick(b.id); $event.stopPropagation()">
+          <span class="floating-ball__bubble-text">{{ b.message }}</span>
+          <span class="floating-ball__bubble-arrow"></span>
+        </div>
+      </div>
+
+      <img
+        class="floating-ball__img"
+        src="assets/logo-big.svg"
+        alt=""
+        draggable="false" />
+    </div>
+  </ng-container>
+
+  <!-- ====== 展开态：功能面板 ====== -->
+  <div
+    *ngIf="expanded"
+    class="floating-ball__panel"
+    role="dialog"
+    aria-label="快捷操作面板">
+
+    <!-- 头部（拖拽把手 + 收起按钮） -->
+    <div class="floating-ball__panel-header">
+      <span class="floating-ball__panel-title">快捷操作</span>
+      <button
+        class="floating-ball__panel-collapse"
+        (click)="collapse(); $event.stopPropagation()"
+        aria-label="收起面板">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 面板内容 -->
+    <div class="floating-ball__panel-body">
+      <!-- 空态 -->
+      <p *ngIf="store.visibleStreams().length === 0" class="floating-ball__panel-placeholder">暂无进行中的直播</p>
+
+      <!-- 推流列表 -->
+      <ul *ngIf="store.visibleStreams().length > 0" class="floating-ball__stream-list">
+        <li
+          class="floating-ball__stream-item"
+          *ngFor="let s of store.visibleStreams(); let i = index; trackBy: streamTrackBy"
+          (click)="openStreamInPanel(s.stream); $event.stopPropagation()">
+          <span class="floating-ball__stream-index">{{ stateLabel(s.state) }}{{ i + 1 }}</span>
+          <span class="floating-ball__stream-label">{{ s.label || ('id:' + shortId(s.stream)) }}</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>

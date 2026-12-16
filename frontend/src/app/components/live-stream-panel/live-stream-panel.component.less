@@ -1,0 +1,535 @@
+/* ================================================
+   悬浮直播窗口 LiveStreamPanel
+   ================================================ */
+
+@panel-width: 520px;
+@panel-height-tab: 360px;
+@tabbar-height: 40px;
+@header-height: 48px;
+@ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+@ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+/* ---- 锚点 ---- */
+
+.live-panel__anchor {
+  position: fixed;
+  z-index: 9998;
+  width: @panel-width;
+  min-width: 360px;
+  min-height: 280px;
+  background: #0f172a;
+  border-radius: 14px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: live-panel-enter 0.3s @ease-out-back;
+  height: calc(@panel-height-tab + @header-height);
+
+  &--stack {
+    /* 高度由 inline style 控制 */
+  }
+
+  &--dragging,
+  &--resizing {
+    box-shadow:
+      0 32px 80px rgba(0, 0, 0, 0.5),
+      0 6px 16px rgba(0, 0, 0, 0.25);
+  }
+
+  &--resizing {
+    .live-panel__iframe,
+    .live-panel__video {
+      pointer-events: none;
+    }
+  }
+}
+
+@keyframes live-panel-enter {
+  from { opacity: 0; transform: scale(0.92) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ---- 头部 ---- */
+
+.live-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  height: @header-height;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: grab;
+  user-select: none;
+  background: rgba(255, 255, 255, 0.04);
+
+  &:active { cursor: grabbing; }
+}
+
+.live-panel__anchor--dragging .live-panel__header { cursor: grabbing; }
+
+.live-panel__header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-panel__live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: live-dot-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-dot-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+.live-panel__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.01em;
+}
+
+.live-panel__count {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.live-panel__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.live-panel__action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: background 0.15s @ease-out-expo, color 0.15s @ease-out-expo;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  &:active {
+    background: rgba(255, 255, 255, 0.15);
+    transform: scale(0.93);
+  }
+
+  &--active { color: #60a5fa; }
+
+  &--close:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+  }
+}
+
+/* ---- 空态 ---- */
+
+.live-panel__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 13px;
+  p { margin: 0; }
+}
+
+/* ================================================
+   Tab 标签栏
+   ================================================ */
+
+.live-panel__tabbar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  height: @tabbar-height;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.live-panel__tabbar {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+.live-panel__tab-scroll-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transform: translateY(-50%);
+  backdrop-filter: blur(4px);
+  transition: background 0.15s @ease-out-expo, color 0.15s @ease-out-expo;
+
+  &:hover {
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+  }
+
+  &:active {
+    transform: translateY(-50%) scale(0.94);
+  }
+
+  &--left {
+    left: 6px;
+  }
+
+  &--right {
+    right: 6px;
+  }
+}
+
+.live-panel__tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  height: 100%;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  white-space: nowrap;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.15s @ease-out-expo, color 0.15s @ease-out-expo;
+  position: relative;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  &--active {
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.07);
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #60a5fa;
+      border-radius: 2px 2px 0 0;
+    }
+  }
+}
+
+.live-panel__tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+  animation: live-dot-pulse 2s ease-in-out infinite;
+}
+
+.live-panel__tab-label { font-weight: 500; }
+
+.live-panel__tab-placeholder {
+  height: 100%;
+  width: 100px;
+  background: rgba(96, 165, 250, 0.1);
+  border: 1px dashed rgba(96, 165, 250, 0.3);
+  border-radius: 4px;
+}
+
+.cdk-drag-preview.live-panel__tab {
+  background: #1e293b;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  opacity: 0.9;
+}
+
+/* ================================================
+   统一 iframe 池（核心：DOM 永不搬移）
+   ================================================ */
+
+.live-panel__pool {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: #000;
+}
+
+/* ----- tab 模式：slots 绝对定位叠放，visibility 切换 ----- */
+
+.live-panel__pool--tab .live-panel__slot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+
+  &--tab-active {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ----- stack 模式：flex column + CSS order 控视觉顺序 ----- */
+
+.live-panel__pool--stack {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 2px; }
+}
+
+.live-panel__pool--stack .live-panel__slot {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ----- stack 拖拽把手 ----- */
+
+/* ----- 最大化按钮（右下角绝对定位） ----- */
+
+.live-panel__maximize-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: background 0.15s @ease-out-expo, color 0.15s @ease-out-expo;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.9);
+  }
+}
+
+/* ----- 最大化遮层 ----- */
+
+.live-panel__maximize-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.75);
+  cursor: pointer;
+}
+
+/* ----- slot 最大化态 ----- */
+
+.live-panel__slot--maximized {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10001 !important;
+  border-radius: 0 !important;
+  order: 0 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-panel__fullscreen-hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  animation: hint-fadeout 3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes hint-fadeout {
+  0%   { opacity: 1; }
+  60%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.live-panel__stack-handle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  cursor: grab;
+  padding: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 5px;
+  color: rgba(255, 255, 255, 0.5);
+  &:active { cursor: grabbing; }
+  &:hover { color: rgba(255, 255, 255, 0.9); }
+}
+
+.live-panel__stack-placeholder {
+  width: 100%;
+  height: 220px;
+  background: rgba(96, 165, 250, 0.06);
+  border: 1px dashed rgba(96, 165, 250, 0.3);
+  border-radius: 8px;
+}
+
+.cdk-drag-preview.live-panel__slot {
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  opacity: 0.9;
+  background: #0f172a;
+}
+
+/* ================================================
+   公共：状态角标 / iframe / video
+   ================================================ */
+
+.live-panel__status-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(0, 0, 0, 0.55);
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.live-panel__status-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+
+  &--live {
+    background: rgba(239, 68, 68, 0.85);
+    color: #fff;
+    animation: live-dot-pulse 2s ease-in-out infinite;
+  }
+
+  &--video {
+    background: rgba(100, 116, 139, 0.7);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  &--error {
+    background: rgba(217, 119, 6, 0.85);
+    color: #fff;
+  }
+}
+
+.live-panel__status-id {
+  font-size: 11px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.live-panel__iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  display: block;
+  background: #000;
+  min-height: 200px;
+  &--no-pointer { pointer-events: none; }
+}
+
+.live-panel__video {
+  flex: 1;
+  width: 100%;
+  display: block;
+  background: #000;
+  min-height: 200px;
+}
+
+.live-panel__error {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  min-height: 200px;
+}
+
+.live-panel__error-text {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.02em;
+}
+
+.live-panel__resize-handle {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 20;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 2px;
+  color: rgba(255, 255, 255, 0.35);
+  cursor: nwse-resize;
+  border-radius: 4px;
+  user-select: none;
+  touch-action: none;
+
+  &:hover {
+    color: rgba(255, 255, 255, 0.7);
+  }
+}

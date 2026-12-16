@@ -1,0 +1,13 @@
+<div class="flex flex-col gap-2">
+  <div class="text-xs font-medium uppercase text-primary">Mode</div>
+  <nz-select
+    [ngModel]="(state$ | async)?.mode"
+    (ngModelChange)="changeMode($event)"
+    class="w-full"
+    nzPlaceHolder="Select mode"
+    nzAllowClear="false"
+  >
+    <nz-option nzValue="agent" nzLabel="Agent"></nz-option>
+    <nz-option nzValue="team" nzLabel="Team"></nz-option>
+  </nz-select>
+</div>

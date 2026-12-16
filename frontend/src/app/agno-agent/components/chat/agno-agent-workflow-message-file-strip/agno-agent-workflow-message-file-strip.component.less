@@ -1,0 +1,159 @@
+/* 与卡片 .workflow-message-file--strip 宽度 240px、gap-2(8px) 一致；最多同时露出 3 个 */
+@strip-item-width: 240px;
+@strip-gap: 8px;
+@strip-visible-max: calc(3 * @strip-item-width + 2 * @strip-gap);
+
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 不用 w-full：否则会 width:100% 撑满气泡，「最多露 3 个」的视口宽度无法小于内容总宽 */
+.workflow-message-file-strip {
+  position: relative;
+  width: max-content;
+  max-width: min(100%, @strip-visible-max);
+  margin-top: 10px;
+  box-sizing: border-box;
+}
+
+.workflow-message-file-strip--align-end {
+  margin-left: auto;
+  display: block;
+}
+
+.workflow-message-file-strip__scroll {
+  width: 100%;
+  min-width: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.workflow-message-file-strip__fade--left {
+  background: linear-gradient(to right, rgba(247, 249, 252, 1) 0%, rgba(247, 249, 252, 0.85) 45%, rgba(247, 249, 252, 0) 100%);
+}
+
+.workflow-message-file-strip__fade--right {
+  background: linear-gradient(to left, rgba(247, 249, 252, 1) 0%, rgba(247, 249, 252, 0.85) 45%, rgba(247, 249, 252, 0) 100%);
+}
+
+:host-context(.workflow-agent-block--text-only) .workflow-message-file-strip__fade--left,
+:host-context(.workflow-agent-block) .workflow-message-file-strip__fade--left {
+  background: linear-gradient(to right, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0) 100%);
+}
+
+:host-context(.workflow-agent-block--text-only) .workflow-message-file-strip__fade--right,
+:host-context(.workflow-agent-block) .workflow-message-file-strip__fade--right {
+  background: linear-gradient(to left, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0) 100%);
+}
+
+.workflow-message-file-strip__btn {
+  background-color: #ffffff;
+  box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
+  color: var(--text-default-primary, rgb(23, 23, 23));
+  transition: all 0.2s;
+  pointer-events: auto;
+  cursor: pointer;
+  border: none;
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+/* 与消息区附件视觉一致，单行卡片（与输入区宽度对齐） */
+.workflow-message-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-grouped-secondary);
+  overflow: hidden;
+}
+
+.workflow-message-file--interactive {
+  cursor: pointer;
+}
+
+.workflow-message-file--strip {
+  width: 240px;
+  max-width: none;
+  min-width: 240px;
+  padding: 8px 10px;
+}
+
+.workflow-message-file__preview,
+.workflow-message-file__icon {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.workflow-message-file__preview--strip,
+.workflow-message-file__icon--strip {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.workflow-message-file__preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.workflow-message-file__preview-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.workflow-message-file__play-icon {
+  width: 16px;
+  height: 16px;
+  color: #fff;
+}
+
+.workflow-message-file__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ebebeb;
+}
+
+.workflow-message-file__icon-image {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.workflow-message-file__meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.workflow-message-file__name {
+  color: var(--text-default-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-message-file__size {
+  color: var(--text-default-tertiary);
+  font-size: 12px;
+  margin-top: 2px;
+}
+

@@ -1,0 +1,993 @@
+<div class="workflow-messages" *ngIf="messages.length > 0" (click)="onMessageLinkClick($event)">
+  <div class="workflow-message" *ngFor="let view of messageViewModels; trackBy: trackByMessage">
+    <ng-container *ngIf="view.message.role === 'user'">
+      <div class="workflow-user-message-wrapper">
+        <div class="workflow-user-message-stack">
+          <app-agno-agent-workflow-message-file-strip *ngIf="view.files.length > 0" [files]="view.files"
+            [alignEnd]="true"></app-agno-agent-workflow-message-file-strip>
+          <div class="workflow-user-message"
+            *ngIf="view.message.content || getManualRunSkillsCount(view.message) > 0 || view.visibleRunWorkers.length > 0">
+            <span class="workflow-user-message__text"
+              [class.workflow-user-message__text--collapsed]="!isUserMessageExpanded(view.message)"
+              #userMsgText>
+              <!-- runSkills chips（只显示手动调用的 skill，默认挂载的不展示） -->
+              <ng-container *ngFor="let rs of view.message.runSkills ?? []">
+                <ng-container *ngIf="!rs.defaultMount">
+                  <span class="workflow-user-message__skill">/{{ runSkillChipLabel(rs) }}</span>
+                  <span class="workflow-user-message__skill-gap" aria-hidden="true">&nbsp;</span>
+                </ng-container>
+              </ng-container>
+              <!-- runWorkers chips（历史接口回填；content 中已渲染的不再重复） -->
+              <ng-container *ngFor="let rw of view.visibleRunWorkers">
+                <span class="workflow-user-message__worker">{{ '@' + runWorkerChipLabel(rw) }}</span>
+                <span class="workflow-user-message__skill-gap" aria-hidden="true"> </span>
+              </ng-container>
+              <!-- content 前缀解析（/skill + @worker） -->
+              <ng-container *ngIf="view.userMessagePrefix as parsed">
+                <ng-container *ngFor="let token of parsed.tokens">
+                  <!-- /skill：仅 valid 时高亮 -->
+                  <ng-container *ngIf="token.type === 'skill' && token.valid">
+                    <span class="workflow-user-message__skill">/{{ token.name }}</span>
+                    <span class="workflow-user-message__skill-gap" aria-hidden="true">&nbsp;</span>
+                  </ng-container>
+                  <!-- @worker：仅 valid（曾召唤过/匹配已知名称）才高亮，否则原样输出 -->
+                  <ng-container *ngIf="token.type === 'worker' && token.valid">
+                    <span class="workflow-user-message__worker">{{ '@' + token.name }}</span>
+                    <span class="workflow-user-message__skill-gap" aria-hidden="true">&nbsp;</span>
+                  </ng-container>
+                  <!-- 无效 token 原样输出（避免被部分删除字符串伪装成 chip） -->
+                  <ng-container *ngIf="!token.valid">{{ token.raw }}</ng-container>
+                </ng-container>
+                <span>&nbsp;{{ parsed.body }}&nbsp;</span>
+              </ng-container>
+            </span>
+            <button
+              *ngIf="isUserMessageOverflowing(view.message)"
+              type="button"
+              class="workflow-user-message__expand-btn"
+              (click)="toggleUserMessageExpand(view.message)">
+              {{ isUserMessageExpanded(view.message) ? '收起' : '展开' }}
+            </button>
+          </div>
+          <div class="workflow-user-message__meta">
+            <span *ngIf="view.message.asyncTaskTriggered" class="workflow-user-message__async-tag">异步任务</span>
+            <span *ngIf="view.message.createdByUsername" class="workflow-user-message__author">{{
+              view.message.createdByUsername }}</span>
+            <button
+              *ngIf="view.message.content || getManualRunSkillsCount(view.message) > 0 || view.visibleRunWorkers.length > 0"
+              type="button" class="workflow-user-message__copy" aria-label="复制用户输入" title="复制用户输入"
+              (click)="copyUserMessageContent(view)">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path
+                  d="M9 9.75C9 8.50736 10.0074 7.5 11.25 7.5H18C19.2426 7.5 20.25 8.50736 20.25 9.75V18C20.25 19.2426 19.2426 20.25 18 20.25H11.25C10.0074 20.25 9 19.2426 9 18V9.75Z"
+                  stroke="currentColor" stroke-width="1.5" />
+                <path
+                  d="M15 7.5V6C15 4.75736 13.9926 3.75 12.75 3.75H6C4.75736 3.75 3.75 4.75736 3.75 6V14.25C3.75 15.4926 4.75736 16.5 6 16.5H9"
+                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+            <span class="workflow-user-message__time" [attr.title]="view.formattedTimestampFull">{{
+              view.formattedTimestamp }}</span>
+          </div>
+        </div>
+        <!-- <svg class="workflow-user-message__icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="#3e3d3a" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a95.76,95.76,0,0,1-31.8,71.37A72,72,0,0,0,128,160a40,40,0,1,0-40-40,40,40,0,0,0,40,40,72,72,0,0,0-64.2,39.37h0A96,96,0,1,1,224,128Z" opacity="0.2"></path><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z"></path></svg> -->
+        <!-- <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" aria-hidden="true"><rect width="256" height="256" fill="none"/><circle cx="128" cy="128" r="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="128" cy="120" r="40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M63.8,199.37a72,72,0,0,1,128.4,0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg> -->
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="view.message.role === 'system'">
+      <div class="workflow-system-message workflow-system-message--cancel">
+        <svg class="workflow-system-message__cancel-icon" width="14" height="14" viewBox="0 0 14 14" fill="none"
+          xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="1.5" fill="currentColor" />
+        </svg>
+        {{ view.message.content }}
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="view.isWorkflowMessage && view.message.workflowTimeline as timeline">
+      <div class="workflow-agent-block"
+        [attr.data-workflow-running]="timeline.status === 'running' ? '1' : null">
+        <div class="workflow-agent-header">
+          <div class="workflow-agent-identity">
+            <img class="workflow-agent-identity__logo" src="assets/logo.png" alt="QA Agent logo" aria-hidden="true" />
+            <img class="workflow-agent-identity__title-img" src="assets/title.png" alt="QA Agent" aria-hidden="true" />
+            <button *ngIf="view.message.sessionId && view.message.runId" type="button"
+              class="workflow-agent-identity__demo" (click)="openHistoryEventDemo(view.message)" title="查看事件树 Demo">
+              事件树
+            </button>
+          </div>
+          <div class="workflow-status" [ngClass]="'workflow-status--' + timeline.status">
+            {{ timeline.status }}
+          </div>
+        </div>
+
+        <div class="workflow-steps">
+          <ng-container *ngFor="let step of timeline.steps; trackBy: trackByStep; let isLast = last">
+          <div class="workflow-step"
+            [hidden]="step.stepName === 'orchestrate' && view.hideOrchestrateForSimpleQA">
+            <div class="workflow-step__rail">
+              <ng-container [ngSwitch]="step.status">
+                <span *ngSwitchCase="'running'" class="workflow-step__node workflow-step__node--running"
+                  aria-label="步骤进行中"></span>
+                <img *ngSwitchCase="'completed'" class="workflow-step__node workflow-step__node--done"
+                  src="assets/step_done.png" alt="步骤已完成" />
+                <span *ngSwitchDefault class="workflow-step__node"
+                  [ngClass]="'workflow-step__node--' + getStepIconColorKey(step)"></span>
+              </ng-container>
+              <span class="workflow-step__line" *ngIf="!isLast"></span>
+            </div>
+
+            <div class="workflow-step__main">
+              <div class="workflow-step__header"
+                [class.workflow-step__header--orchestrate]="step.stepName === 'orchestrate'">
+                <span class="workflow-step__title-main">
+                  <span class="workflow-step__title-icon" aria-hidden="true">
+                    <ng-container [ngSwitch]="step.stepName">
+                      <svg *ngSwitchCase="'orchestrate'" width="17" height="15" viewBox="0 0 17 15" fill="none"
+                        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path
+                          d="M15.6347 12.2572H1.36534C0.611836 12.2572 0 11.6454 0 10.8919V1.36534C0 0.611836 0.611836 0 1.36534 0H15.6347C16.3882 0 17 0.611836 17 1.36534V10.8919C17 11.6454 16.3861 12.2572 15.6347 12.2572ZM1.36534 0.985507C1.15592 0.985507 0.985507 1.15592 0.985507 1.36534V10.8919C0.985507 11.1013 1.15592 11.2717 1.36534 11.2717H15.6347C15.8441 11.2717 16.0145 11.1013 16.0145 10.8919V1.36534C16.0145 1.15592 15.8441 0.985507 15.6347 0.985507H1.36534ZM14.9161 14.4952H1.96075C1.68768 14.4952 1.468 14.2755 1.468 14.0024C1.468 13.7293 1.68768 13.5097 1.96075 13.5097H14.9161C15.1891 13.5097 15.4088 13.7293 15.4088 14.0024C15.4088 14.2755 15.1891 14.4952 14.9161 14.4952Z"
+                          fill="#00000072"></path>
+                        <path
+                          d="M7.58017 9.85008C7.54527 9.85008 7.50831 9.84597 7.47341 9.8357C7.25372 9.77616 7.12438 9.55237 7.18392 9.33268L8.95783 2.70925C9.01737 2.48957 9.24116 2.36022 9.46085 2.41976C9.68054 2.4793 9.80988 2.70309 9.75034 2.92278L7.97643 9.54621C7.92715 9.72894 7.76085 9.85008 7.58017 9.85008ZM5.92534 9.4415C5.78573 9.4415 5.65022 9.36964 5.5722 9.24235L3.82909 6.32483C3.65868 6.03945 3.66894 5.6781 3.85372 5.40297L5.58452 2.82012C5.70976 2.63123 5.9664 2.58196 6.15324 2.7072C6.34213 2.83244 6.3914 3.08909 6.26616 3.27592L4.53537 5.85877C4.52715 5.87109 4.52715 5.88752 4.53331 5.90189L6.27643 8.8194C6.39346 9.01445 6.32981 9.26698 6.13476 9.38196C6.06906 9.42302 5.9972 9.4415 5.92534 9.4415ZM11.0089 9.4415C10.9371 9.4415 10.8652 9.42302 10.7995 9.38401C10.6044 9.26698 10.5408 9.0165 10.6578 8.82145L12.3989 5.90189C12.4071 5.88957 12.4071 5.87109 12.3968 5.85877L10.666 3.27592C10.5408 3.08703 10.5901 2.83244 10.779 2.7072C10.9679 2.58196 11.2224 2.63123 11.3477 2.82012L13.0785 5.40297C13.2633 5.6781 13.2715 6.03945 13.1031 6.32483L11.3621 9.24029C11.284 9.36964 11.1485 9.4415 11.0089 9.4415Z"
+                          fill="#00000072"></path>
+                      </svg>
+                      <svg *ngSwitchCase="'execute_plan'" width="18" height="18" viewBox="0 0 18 18" fill="none"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <g clip-path="url(#workflowStepExecIconClip)">
+                          <path
+                            d="M9.204 9V3.47999C9.204 3.13599 8.92801 2.864 8.59201 2.864C8.25201 2.864 7.98002 3.13999 7.98002 3.47999V9.61199C7.98002 9.95599 8.25601 10.228 8.59201 10.228C8.62802 10.228 8.66002 10.224 8.692 10.22C8.72401 10.224 8.76001 10.228 8.792 10.228H12.892C13.232 10.228 13.5 9.95199 13.5 9.61599C13.5 9.27599 13.228 9.004 12.892 9.004H9.204V9ZM9 18C4.02799 18 0 13.972 0 9C0 4.02799 4.02799 0 9 0C13.972 0 18 4.02799 18 9C18 13.972 13.972 18 9 18ZM9 16.772C13.292 16.772 16.772 13.292 16.772 9C16.772 4.70799 13.292 1.22801 9 1.22801C4.70801 1.22801 1.22801 4.70799 1.22801 9C1.22801 13.292 4.70799 16.772 9 16.772Z"
+                            fill="black" fill-opacity="0.45" />
+                        </g>
+                        <defs>
+                          <clipPath id="workflowStepExecIconClip">
+                            <rect width="18" height="18" fill="white" />
+                          </clipPath>
+                        </defs>
+                      </svg>
+                      <svg *ngSwitchCase="'format_result'" width="18" height="18" viewBox="0 0 18 18" fill="none"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          d="M5.00439 3.75781C4.61137 3.75781 4.34937 4.01982 4.34937 4.41284C4.34937 4.80585 4.61137 5.06786 5.00439 5.06786H11.5546C11.9476 5.06786 12.2097 4.80585 12.2097 4.41284C12.2097 4.01982 11.9476 3.75781 11.5546 3.75781H5.00439ZM8.93453 7.68796H5.00439C4.61137 7.68796 4.34937 7.94997 4.34937 8.34298C4.34937 8.73599 4.61137 8.998 5.00439 8.998H8.93453C9.32755 8.998 9.58956 8.73599 9.58956 8.34298C9.58956 7.94997 9.32755 7.68796 8.93453 7.68796Z"
+                          fill="black" fill-opacity="0.45" />
+                        <path
+                          d="M6.31441 16.2049H4.34934C3.3013 16.2049 2.38427 15.2879 2.38427 14.2399V3.75949C2.38427 2.71146 3.3013 1.79442 4.34934 1.79442H12.2096C13.2577 1.79442 14.1747 2.71146 14.1747 3.75949V7.03461C14.1747 7.42763 14.4367 7.68964 14.8297 7.68964C15.2227 7.68964 15.4847 7.42763 15.4847 7.03461V3.75949C15.4847 1.92543 14.0437 0.484375 12.2096 0.484375H4.34934C2.51527 0.484375 1.07422 1.92543 1.07422 3.75949V14.2399C1.07422 16.0739 2.51527 17.515 4.34934 17.515H6.31441C6.70742 17.515 6.96943 17.253 6.96943 16.86C6.96943 16.467 6.70742 16.2049 6.31441 16.2049Z"
+                          fill="black" fill-opacity="0.45" />
+                        <path
+                          d="M16.8193 11.1633C16.5573 10.9013 16.0088 10.8319 15.7468 11.0939L11.0307 15.8101L8.93459 13.714C8.67258 13.452 8.27956 13.452 8.01755 13.714C7.75554 13.976 7.75554 14.369 8.01755 14.6311L10.6376 17.2511C10.7687 17.3822 10.9021 17.4805 11.1641 17.4805C11.4261 17.4805 11.5547 17.3822 11.6857 17.2511L16.8736 11.9862C16.9648 11.8164 17.0521 11.4817 16.8193 11.1633Z"
+                          fill="black" fill-opacity="0.45" />
+                      </svg>
+                      <svg *ngSwitchDefault width="18" height="18" viewBox="0 0 18 18" fill="none"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          d="M15.3579 17.993H2.62512C2.28052 17.9931 1.93926 17.9254 1.62084 17.7936C1.30242 17.6619 1.01306 17.4687 0.769295 17.2251C0.52553 16.9815 0.332128 16.6923 0.200132 16.374C0.0681362 16.0557 0.000131253 15.7145 0 15.3699V2.62313C0.000264946 1.92751 0.276714 1.26046 0.768588 0.768588C1.26046 0.276714 1.92751 0.000264946 2.62313 0H15.3579C16.0535 0.000264946 16.7205 0.276714 17.2124 0.768588C17.7043 1.26046 17.9807 1.92751 17.981 2.62313V15.3699C17.9807 16.0655 17.7043 16.7325 17.2124 17.2244C16.7205 17.7163 16.0535 17.9927 15.3579 17.993ZM16.7264 15.4229V2.57014C16.7259 2.22944 16.5903 1.90286 16.3492 1.66205C16.1082 1.42123 15.7816 1.28584 15.4409 1.28557H2.58314C2.24244 1.28584 1.91575 1.42123 1.67475 1.66205C1.43374 1.90286 1.2981 2.22944 1.29757 2.57014V15.4229C1.2981 15.7636 1.43374 16.0901 1.67475 16.331C1.91575 16.5718 2.24244 16.7072 2.58314 16.7074H15.4409C15.7816 16.7072 16.1082 16.5718 16.3492 16.331C16.5903 16.0901 16.7259 15.7636 16.7264 15.4229ZM4.52249 5.80407H4.4985C4.4154 5.80407 4.33312 5.7877 4.25634 5.7559C4.17957 5.7241 4.10981 5.67748 4.05105 5.61873C3.99229 5.55997 3.94568 5.49021 3.91388 5.41343C3.88208 5.33666 3.86571 5.25437 3.86571 5.17128V5.15028C3.86571 5.06723 3.88209 4.98499 3.9139 4.90828C3.94571 4.83156 3.99234 4.76187 4.05111 4.70319C4.10988 4.64451 4.17965 4.59799 4.25642 4.5663C4.33319 4.53461 4.41545 4.51836 4.4985 4.51849H4.51849C4.68615 4.51849 4.84695 4.58502 4.96559 4.70348C5.08423 4.82193 5.15102 4.98263 5.15128 5.15028V5.17128C5.15128 5.25437 5.13492 5.33666 5.10311 5.41343C5.07131 5.49021 5.0247 5.55997 4.96594 5.61873C4.90718 5.67748 4.83743 5.7241 4.76065 5.7559C4.68388 5.7877 4.60159 5.80407 4.51849 5.80407H4.52249ZM13.5125 5.80407H7.08364C6.91316 5.80407 6.74967 5.73634 6.62912 5.6158C6.50857 5.49525 6.44085 5.33176 6.44085 5.16128C6.44085 4.9908 6.50857 4.82731 6.62912 4.70676C6.74967 4.58622 6.91316 4.51849 7.08364 4.51849H13.5125C13.683 4.51849 13.8465 4.58622 13.967 4.70676C14.0876 4.82731 14.1553 4.9908 14.1553 5.16128C14.1553 5.33176 14.0876 5.49525 13.967 5.6158C13.8465 5.73634 13.683 5.80407 13.5125 5.80407ZM4.52249 9.67977H4.4985C4.41536 9.6799 4.33302 9.66363 4.25619 9.63187C4.17935 9.60012 4.10954 9.55351 4.05076 9.49473C3.99197 9.43594 3.94537 9.36613 3.91361 9.2893C3.88186 9.21246 3.86558 9.13012 3.86571 9.04698V9.02599C3.86518 8.9426 3.88117 8.85994 3.91275 8.78276C3.94432 8.70558 3.99086 8.63541 4.04969 8.57631C4.10852 8.5172 4.17846 8.47033 4.25549 8.43839C4.33252 8.40645 4.41511 8.39007 4.4985 8.3902H4.51849C4.68615 8.3902 4.84695 8.45673 4.96559 8.57519C5.08423 8.69364 5.15102 8.85434 5.15128 9.02199V9.04299C5.15128 9.21081 5.08461 9.37176 4.96594 9.49044C4.84727 9.60911 4.68632 9.67578 4.51849 9.67578L4.52249 9.67977ZM13.5125 9.67977H7.08364C6.91316 9.67977 6.74967 9.61205 6.62912 9.49151C6.50857 9.37096 6.44085 9.20747 6.44085 9.03699C6.44085 8.86651 6.50857 8.70301 6.62912 8.58247C6.74967 8.46192 6.91316 8.3942 7.08364 8.3942H13.5125C13.683 8.3942 13.8465 8.46192 13.967 8.58247C14.0876 8.70301 14.1553 8.86651 14.1553 9.03699C14.1553 9.20747 14.0876 9.37096 13.967 9.49151C13.8465 9.61205 13.683 9.67977 13.5125 9.67977ZM4.52249 13.4785H4.4985C4.41545 13.4786 4.33319 13.4624 4.25642 13.4307C4.17965 13.399 4.10988 13.3525 4.05111 13.2938C3.99234 13.2351 3.94571 13.1654 3.9139 13.0887C3.88209 13.012 3.86571 12.9298 3.86571 12.8467V12.8257C3.86518 12.7423 3.88116 12.6596 3.91273 12.5823C3.94429 12.5051 3.99082 12.4349 4.04963 12.3757C4.10844 12.3165 4.17838 12.2695 4.25542 12.2375C4.33245 12.2054 4.41506 12.1889 4.4985 12.1889H4.51849C4.68632 12.1889 4.84727 12.2556 4.96594 12.3743C5.08461 12.4929 5.15128 12.6539 5.15128 12.8217V12.8427C5.15102 13.0104 5.08423 13.1711 4.96559 13.2895C4.84695 13.408 4.68615 13.4745 4.51849 13.4745L4.52249 13.4785ZM13.5125 13.4785H7.08364C6.91316 13.4785 6.74967 13.4108 6.62912 13.2902C6.50857 13.1697 6.44085 13.0062 6.44085 12.8357C6.44085 12.6652 6.50857 12.5017 6.62912 12.3812C6.74967 12.2607 6.91316 12.1929 7.08364 12.1929H13.5125C13.683 12.1929 13.8465 12.2607 13.967 12.3812C14.0876 12.5017 14.1553 12.6652 14.1553 12.8357C14.1553 13.0062 14.0876 13.1697 13.967 13.2902C13.8465 13.4108 13.683 13.4785 13.5125 13.4785Z"
+                          fill="black" fill-opacity="0.45" />
+                      </svg>
+                    </ng-container>
+                  </span>
+                  <span class="workflow-step__name">{{ step.displayName }}</span>
+                </span>
+                <!-- 当轮结束后可展开/收起任务理解详情；running 时强制展开不展示按钮 -->
+                <button *ngIf="step.stepName === 'orchestrate' && view.isRoundCompleted"
+                  type="button"
+                  class="workflow-step__orchestrate-toggle"
+                  [attr.aria-label]="view.orchestrateDetailCollapsed ? '展开任务理解详情' : '收起任务理解详情'"
+                  [attr.aria-expanded]="!view.orchestrateDetailCollapsed"
+                  (click)="toggleOrchestrateDetailExpanded(view.message)">
+                  <span class="workflow-step__orchestrate-toggle-label">
+                    {{ view.orchestrateDetailCollapsed ? '展开详情' : '收起详情' }}
+                  </span>
+                  <svg class="workflow-step__orchestrate-toggle-icon"
+                    [class.workflow-step__orchestrate-toggle-icon--expanded]="!view.orchestrateDetailCollapsed"
+                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <ng-container *ngIf="step.stepName !== 'orchestrate' || !view.orchestrateDetailCollapsed">
+              <div class="workflow-step__content" *ngIf="step.renderContent as content">
+                <ng-container [ngSwitch]="content.type">
+                  <div *ngSwitchCase="'orchestrate'" class="workflow-step__goal"
+                    [class.workflow-step__goal--collapsed]="!isGoalExpanded(step.stepId)"
+                    [attr.data-step-id]="step.stepId"
+                    [hidden]="view.prePlanSteps.length > 0"
+                    #goalText>
+                    {{ content.goal }}
+                  </div>
+                  <button
+                    *ngIf="isGoalOverflowing(step.stepId)"
+                    type="button"
+                    class="workflow-step__goal-expand-btn"
+                    (click)="toggleGoalExpand(step.stepId)">
+                    {{ isGoalExpanded(step.stepId) ? '收起' : '展开' }}
+                  </button>
+
+                  <div *ngSwitchCase="'flatten_plan'" class="workflow-step__plan">
+                    <div class="workflow-plan-notebook" *ngIf="content.steps.length > 0"
+                      [class.workflow-plan-notebook--updated]="step.planVersion > 0"
+                      [attr.data-plan-version]="step.planVersion ?? 0">
+                      <div class="workflow-plan-notebook__update-badge" *ngIf="step.planVersion > 0">
+                        <span class="workflow-plan-notebook__update-icon">↻</span>
+                        计划已更新
+                      </div>
+                      <div class="workflow-plan-notebook__page">
+                        <ul class="workflow-plan-notebook__list" role="list">
+                          <li class="workflow-plan-notebook__row" *ngFor="let item of content.steps; let idx = index">
+                            <div class="workflow-plan-notebook__line">
+                              <span *ngIf="item.status" class="workflow-plan-notebook__status"
+                                [ngClass]="'workflow-plan-notebook__status--' + item.status"
+                                [attr.aria-label]="item.status">
+                                <ng-container [ngSwitch]="item.status">
+                                  <!-- pending: 空心圆 -->
+                                  <svg *ngSwitchCase="'pending'" width="14" height="14" viewBox="0 0 14 14" fill="none"
+                                    aria-hidden="true">
+                                    <circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5"
+                                      stroke-dasharray="3 2" />
+                                  </svg>
+                                  <!-- retry: 旋转箭头 -->
+                                  <svg *ngSwitchCase="'retry'" class="workflow-plan-notebook__status-spin" width="14"
+                                    height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                                    <path d="M11.5 7A4.5 4.5 0 1 1 9.2 3.2" stroke="currentColor" stroke-width="1.5"
+                                      stroke-linecap="round" />
+                                    <path d="M9 1.5L9.5 3.5L7.5 3.8" stroke="currentColor" stroke-width="1.2"
+                                      stroke-linecap="round" stroke-linejoin="round" />
+                                  </svg>
+                                  <!-- succeeded: 勾选 -->
+                                  <svg *ngSwitchCase="'succeeded'" width="14" height="14" viewBox="0 0 14 14"
+                                    fill="none" aria-hidden="true">
+                                    <circle cx="7" cy="7" r="6" fill="currentColor" opacity="0.12" />
+                                    <path d="M4.5 7.2L6.2 8.8L9.5 5.2" stroke="currentColor" stroke-width="1.5"
+                                      stroke-linecap="round" stroke-linejoin="round" />
+                                  </svg>
+                                  <!-- error: 叉号 -->
+                                  <svg *ngSwitchCase="'error'" width="14" height="14" viewBox="0 0 14 14" fill="none"
+                                    aria-hidden="true">
+                                    <circle cx="7" cy="7" r="6" fill="currentColor" opacity="0.12" />
+                                    <path d="M5 5L9 9M9 5L5 9" stroke="currentColor" stroke-width="1.5"
+                                      stroke-linecap="round" />
+                                  </svg>
+                                </ng-container>
+                              </span>
+                              <span class="workflow-plan-notebook__num">{{ item.step_number || idx + 1 }}.</span>
+                              <span class="workflow-plan-notebook__txt"
+                                nz-tooltip
+                                [nzTooltipTitle]="item.task_description"
+                                nzTooltipPlacement="top">{{ item.task_description }}</span>
+                            </div>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="workflow-step__plan-empty" *ngIf="content.steps.length === 0">暂无计划步骤</div>
+                  </div>
+
+                  <ng-container *ngSwitchCase="'execute_plan'"></ng-container>
+                  <markdown *ngSwitchCase="'format_result'" mermaid class="workflow-step__markdown"
+                    [mermaidOptions]="chatMermaidOptions" [data]="mdForStream(content.text)"></markdown>
+                </ng-container>
+              </div>
+              <div class="workflow-step__pending" *ngIf="!step.renderContent && step.status === 'running'">
+                正在处理中...
+              </div>
+
+              <ng-container *ngIf="step.stepName === 'execute_plan'">
+                <ng-container *ngIf="getPlanTaskCards(timeline.runId, step.stepId) as planCards">
+                  <ng-container *ngIf="planCards.length > 0; else executePlanEmptyBlock">
+                    <div class="workflow-task-card-list">
+                      <button type="button" class="workflow-task-card"
+                        *ngFor="let planCard of planCards; trackBy: trackByPlanTaskCard"
+                        (click)="openPlanTaskBundle(timeline.runId, step, planCard)"
+                        [disabled]="planCard.taskBundle.totalCount === 0">
+                        <div class="workflow-task-card__title">
+                          <span class="workflow-task-card__title-main">
+                            <span class="workflow-task-card__title-icon" aria-hidden="true">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 256 256">
+                                <rect width="256" height="256" fill="none" />
+                                <path d="M192,120,136,64l29.66-29.66a8,8,0,0,1,11.31,0L221.66,79a8,8,0,0,1,0,11.31Z"
+                                  opacity="0.2" />
+                                <path
+                                  d="M96,216H48a8,8,0,0,1-8-8V163.31a8,8,0,0,1,2.34-5.65L165.66,34.34a8,8,0,0,1,11.31,0L221.66,79a8,8,0,0,1,0,11.31Z"
+                                  fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                  stroke-width="16" />
+                                <line x1="216" y1="216" x2="96" y2="216" fill="none" stroke="currentColor"
+                                  stroke-linecap="round" stroke-linejoin="round" stroke-width="16" />
+                                <line x1="136" y1="64" x2="192" y2="120" fill="none" stroke="currentColor"
+                                  stroke-linecap="round" stroke-linejoin="round" stroke-width="16" />
+                              </svg>
+                            </span>
+                            <span class="workflow-task-card__title-text"
+                              nz-tooltip
+                              [nzTooltipTitle]="planCard.planDescription"
+                              nzTooltipPlacement="top">{{ planCard.planDescription }}</span>
+                          </span>
+                          <span class="workflow-task-card__loading" *ngIf="planCard.taskBundle.runningCount > 0"
+                            aria-label="子任务运行中">
+                            <span class="workflow-task-card__loading-spinner" aria-hidden="true"></span>
+                          </span>
+                        </div>
+                        <div class="workflow-task-card__meta">
+                          <span>总计 {{ planCard.taskBundle.totalCount }}</span>
+                          <span>{{ formatBundleStatus(planCard.taskBundle) }}</span>
+                          <div class="workflow-task-card__call-detail"
+                            *ngIf="planCard.mainAgentToolCalls?.length"
+                            (click)="$event.stopPropagation()">
+                            <button type="button"
+                              class="workflow-task-card__call-detail-btn"
+                              nz-popover
+                              [nzPopoverContent]="planCallDetailTpl"
+                              nzPopoverTrigger="click"
+                              nzPopoverPlacement="bottom"
+                              nzPopoverOverlayClassName="workflow-plan-call-detail-popover"
+                              (click)="onShowPlanCalls(planCard.mainAgentToolCalls); $event.stopPropagation()">
+                              <i class="ph ph-wrench"></i>调用详情
+                            </button>
+                          </div>
+                        </div>
+                        <div class="workflow-task-card__pipeline" *ngIf="planCard.taskBundle.tabs?.length"
+                          (click)="$event.stopPropagation()" (wheel)="onPlanPipelineWheel($event)">
+                          <span class="workflow-task-card__agent-node"
+                            *ngFor="let tab of planCard.taskBundle.tabs"
+                            [ngClass]="'workflow-task-card__agent-node--' + tab.status"
+                            (click)="onPlanTabClick(timeline.runId, step, planCard, tab)">
+                            <i class="workflow-task-card__agent-node-icon" nz-icon
+                              [nzType]="tab.status === 'completed' ? 'check-circle' : tab.status === 'running' ? 'play-circle' : tab.status === 'error' ? 'close-circle' : 'minus-circle'"
+                              nzTheme="fill"></i>
+                            <span class="workflow-task-card__agent-node-name">{{ tab.title }}</span>
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  </ng-container>
+
+                  <ng-template #executePlanEmptyBlock>
+                    <div *ngIf="step.status === 'running'" class="workflow-task-card__empty">
+                      正在等待计划任务启动...
+                    </div>
+                  </ng-template>
+                </ng-container>
+
+              </ng-container>
+
+              <!-- 文件下载卡片 -->
+              <div class="workflow-download-files" *ngIf="step.downloadFiles?.length">
+                <div class="workflow-download-files__list">
+                  <div class="workflow-download-file" *ngFor="let dlFile of step.downloadFiles">
+                    <div class="workflow-download-file__icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                      </svg>
+                    </div>
+                    <div class="workflow-download-file__info">
+                      <span class="workflow-download-file__name" [title]="dlFile.name">{{ dlFile.name.split('/').pop()
+                        }}</span>
+                      <span class="workflow-download-file__expires" *ngIf="dlFile.expiresAt">有效期至 {{
+                        formatExpiresAt(dlFile.expiresAt) }}</span>
+                    </div>
+                    <button type="button" class="workflow-download-file__action" (click)="downloadFile(dlFile)"
+                      title="下载文件" aria-label="下载文件">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Loop 模式：PlanUpdated 之前的顶层 step 思考列表 -->
+              <ng-container *ngIf="step.stepName === 'orchestrate' && view.prePlanSteps.length > 0">
+                <div class="workflow-pre-plan-thinking">
+                  <div class="workflow-pre-plan-thinking__body">
+                    <div class="workflow-pre-plan-thinking__item" *ngFor="let entry of view.prePlanSteps">
+                      <span class="workflow-pre-plan-thinking__icon"
+                        [class.workflow-pre-plan-thinking__icon--completed]="entry.status === 'completed'"
+                        [class.workflow-pre-plan-thinking__icon--running]="entry.status === 'running'">
+                        <svg *ngIf="entry.status === 'completed'" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                          <circle cx="7" cy="7" r="6" fill="currentColor" opacity="0.12" />
+                          <path d="M4.5 7.2L6.2 8.8L9.5 5.2" stroke="currentColor" stroke-width="1.5"
+                            stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <svg *ngIf="entry.status === 'running'" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                          <circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" />
+                        </svg>
+                      </span>
+                      <span class="workflow-pre-plan-thinking__text">{{ getPrePlanStepDisplayName(entry.stepName) }}{{ entry.status === 'completed' ? ' 已完成' : ' 步骤开始' }}</span>
+                    </div>
+                  </div>
+                  <!-- PlanUpdated 后在 thinking panel 下方展示任务理解 goal -->
+                  <div class="workflow-pre-plan-thinking__goal"
+                    *ngIf="view.hasPlanUpdated && step.renderContent?.goal"
+                    [class.workflow-pre-plan-thinking__goal--collapsed]="!isGoalExpanded(step.stepId)"
+                    [attr.data-step-id]="step.stepId"
+                    #goalText>
+                    {{ step.renderContent.goal }}
+                  </div>
+                  <button
+                    *ngIf="view.hasPlanUpdated && step.renderContent?.goal && isGoalOverflowing(step.stepId)"
+                    type="button"
+                    class="workflow-step__goal-expand-btn workflow-pre-plan-thinking__goal-expand-btn"
+                    (click)="toggleGoalExpand(step.stepId)">
+                    {{ isGoalExpanded(step.stepId) ? '收起' : '展开' }}
+                  </button>
+                </div>
+              </ng-container>
+
+              </ng-container>
+          <ng-container *ngIf="step.stepName === 'execute_plan'">
+            <ng-container *ngIf="getMainAgentToolCalls(step) as mainToolCalls">
+              <div class="workflow-main-agent-tool-calls" *ngIf="mainToolCalls.length > 0 && !view.hideMainAgentToolCalls">
+                <div class="workflow-main-agent-tool-calls__header">
+                  <span class="workflow-main-agent-tool-calls__header-left">
+                    <span class="workflow-main-agent-tool-calls__header-icon" aria-hidden="true">
+                      <svg class="icon" style="width: 1em;height: 1em;vertical-align: middle;fill: currentColor;overflow: hidden;" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4813"><path d="M874.666667 1024H149.333333c-83.2 0-149.333333-66.133333-149.333333-149.333333V149.333333c0-83.2 66.133333-149.333333 149.333333-149.333333h725.333334c83.2 0 149.333333 66.133333 149.333333 149.333333v725.333334c0 83.2-66.133333 149.333333-149.333333 149.333333zM149.333333 85.333333C113.066667 85.333333 85.333333 113.066667 85.333333 149.333333v725.333334c0 36.266667 27.733333 64 64 64h725.333334c36.266667 0 64-27.733333 64-64V149.333333c0-36.266667-27.733333-64-64-64H149.333333zM770.133333 311.466667h-42.666666c-17.066667-38.4-53.333333-64-98.133334-64s-81.066667 25.6-98.133333 64h-277.333333c-23.466667 0-40.533333 19.2-40.533334 40.533333v2.133333c0 23.466667 19.2 40.533333 40.533334 40.533334h277.333333c17.066667 38.4 53.333333 64 98.133333 64s81.066667-25.6 98.133334-64h42.666666c23.466667 0 40.533333-19.2 40.533334-40.533334v-2.133333c0-21.333333-19.2-40.533333-40.533334-40.533333zM770.133333 631.466667h-277.333333c-17.066667-38.4-53.333333-64-98.133333-64s-81.066667 25.6-98.133334 64h-42.666666c-23.466667 0-40.533333 19.2-40.533334 40.533333v2.133333c0 23.466667 19.2 40.533333 40.533334 40.533334h42.666666c17.066667 38.4 53.333333 64 98.133334 64s81.066667-25.6 98.133333-64h277.333333c23.466667 0 40.533333-19.2 40.533334-40.533334v-2.133333c0-21.333333-19.2-40.533333-40.533334-40.533333z" p-id="4814"></path></svg>
+                    </span>
+                    <span class="workflow-main-agent-tool-calls__header-title">ToolCall 详情</span>
+                    <span class="workflow-main-agent-tool-calls__header-tip">编排Agent工具调用</span>
+                  </span>
+                  <button type="button" class="workflow-main-agent-tool-calls__collapse-btn"
+                    (click)="onToggleMainAgentToolCalls(timeline.runId)"
+                    [title]="mainAgentToolCallManuallyCollapsed[timeline.runId] ? '展开' : '收起'">
+                    <i [class]="mainAgentToolCallManuallyCollapsed[timeline.runId] ? 'ph ph-caret-down' : 'ph ph-caret-up'"></i>
+                  </button>
+                </div>
+                <div class="workflow-main-agent-tool-calls__body" *ngIf="!mainAgentToolCallManuallyCollapsed[timeline.runId]">
+                  <div class="workflow-tool-call-card-list">
+                    <app-workflow-tool-call-card
+                      *ngFor="let tc of mainToolCalls; trackBy: trackByToolCallId"
+                      [item]="tc">
+                    </app-workflow-tool-call-card>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </ng-container>
+            </div>
+          </div>
+          </ng-container>
+        </div>
+
+        <!-- Main-agent pending tool calls（execute_plan step 建立前的暂存区；需在完成内容与执行流程之前） -->
+        <ng-container *ngIf="timeline.pendingMainAgentToolCalls?.length && !view.hideMainAgentToolCalls">
+          <div class="workflow-main-agent-tool-calls">
+            <div class="workflow-main-agent-tool-calls__header">
+                      <span class="workflow-main-agent-tool-calls__header-left">
+                        <span class="workflow-main-agent-tool-calls__header-icon" aria-hidden="true">
+                          <svg class="icon" style="width: 1em;height: 1em;vertical-align: middle;fill: currentColor;overflow: hidden;" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4813"><path d="M874.666667 1024H149.333333c-83.2 0-149.333333-66.133333-149.333333-149.333333V149.333333c0-83.2 66.133333-149.333333 149.333333-149.333333h725.333334c83.2 0 149.333333 66.133333 149.333333 149.333333v725.333334c0 83.2-66.133333 149.333333-149.333333 149.333333zM149.333333 85.333333C113.066667 85.333333 85.333333 113.066667 85.333333 149.333333v725.333334c0 36.266667 27.733333 64 64 64h725.333334c36.266667 0 64-27.733333 64-64V149.333333c0-36.266667-27.733333-64-64-64H149.333333zM770.133333 311.466667h-42.666666c-17.066667-38.4-53.333333-64-98.133334-64s-81.066667 25.6-98.133333 64h-277.333333c-23.466667 0-40.533333 19.2-40.533334 40.533333v2.133333c0 23.466667 19.2 40.533333 40.533334 40.533334h277.333333c17.066667 38.4 53.333333 64 98.133333 64s81.066667-25.6 98.133334-64h42.666666c23.466667 0 40.533333-19.2 40.533334-40.533334v-2.133333c0-21.333333-19.2-40.533333-40.533334-40.533333zM770.133333 631.466667h-277.333333c-17.066667-38.4-53.333333-64-98.133333-64s-81.066667 25.6-98.133334 64h-42.666666c-23.466667 0-40.533333 19.2-40.533334 40.533333v2.133333c0 23.466667 19.2 40.533333 40.533334 40.533334h42.666666c17.066667 38.4 53.333333 64 98.133334 64s81.066667-25.6 98.133333-64h277.333333c23.466667 0 40.533333-19.2 40.533334-40.533334v-2.133333c0-21.333333-19.2-40.533333-40.533334-40.533333z" p-id="4814"></path></svg>
+                        </span>
+                        <span class="workflow-main-agent-tool-calls__header-title">ToolCall 详情</span>
+                        <span class="workflow-main-agent-tool-calls__header-tip">编排Agent工具调用</span>
+                      </span>
+                      <button type="button" class="workflow-main-agent-tool-calls__collapse-btn"
+                        (click)="onToggleMainAgentToolCalls(timeline.runId)"
+                        [title]="mainAgentToolCallManuallyCollapsed[timeline.runId] ? '展开' : '收起'">
+                        <i [class]="mainAgentToolCallManuallyCollapsed[timeline.runId] ? 'ph ph-caret-down' : 'ph ph-caret-up'"></i>
+                      </button>
+                    </div>
+            <div class="workflow-main-agent-tool-calls__body" *ngIf="!mainAgentToolCallManuallyCollapsed[timeline.runId]">
+              <div class="workflow-tool-call-card-list">
+                <app-workflow-tool-call-card
+                  *ngFor="let tc of timeline.pendingMainAgentToolCalls; trackBy: trackByToolCallId"
+                  [item]="tc">
+                </app-workflow-tool-call-card>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- 执行流程图（workflow completed 时展示） -->
+        <ng-container *ngIf="timeline.status === 'completed'">
+          <ng-container *ngIf="getFlowchartColumns(timeline) as flowColumns">
+            <div class="workflow-flowchart" *ngIf="flowColumns.length > 0"
+              [class.workflow-flowchart--fullscreen]="flowchartFullscreen === timeline.runId">
+            <div class="workflow-flowchart__header">
+              <span class="workflow-flowchart__title" (click)="toggleFlowchart(timeline.runId)">
+                执行流程
+                <svg class="workflow-flowchart__toggle-icon"
+                  [class.workflow-flowchart__toggle-icon--collapsed]="flowchartCollapsed[timeline.runId]"
+                  xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </span>
+              <div class="workflow-flowchart__toolbar" (click)="$event.stopPropagation()">
+                <button type="button" class="workflow-flowchart__toolbar-btn" title="缩小"
+                  (click)="zoomFlowchart(timeline.runId, -0.1)">
+                  <i nz-icon nzType="minus" nzTheme="outline"></i>
+                </button>
+                <span class="workflow-flowchart__zoom-label">{{ getFlowchartZoomPercent(timeline.runId) }}%</span>
+                <button type="button" class="workflow-flowchart__toolbar-btn" title="放大"
+                  (click)="zoomFlowchart(timeline.runId, 0.1)">
+                  <i nz-icon nzType="plus" nzTheme="outline"></i>
+                </button>
+                <button type="button" class="workflow-flowchart__toolbar-btn" title="重置缩放"
+                  (click)="resetFlowchartZoom(timeline.runId)">
+                  <i nz-icon nzType="redo" nzTheme="outline"></i>
+                </button>
+                <button type="button" class="workflow-flowchart__toolbar-btn" title="全屏"
+                  (click)="toggleFlowchartFullscreen(timeline.runId)">
+                  <i nz-icon [nzType]="flowchartFullscreen === timeline.runId ? 'fullscreen-exit' : 'fullscreen'" nzTheme="outline"></i>
+                </button>
+              </div>
+            </div>
+            <div class="workflow-flowchart__body" *ngIf="!flowchartCollapsed[timeline.runId]"
+              (wheel)="onFlowchartWheel($event, timeline.runId)">
+              <div class="workflow-flowchart__flow"
+                [style.transform]="getFlowchartZoom(timeline.runId) === 1 ? null : 'scale(' + getFlowchartZoom(timeline.runId) + ')'"
+                [style.transformOrigin]="'top left'">
+                <ng-template #flowHitlCard let-hitl="hitl">
+                  <div class="workflow-flowchart__hitl"
+                    [class.workflow-flowchart__hitl--main]="!hitl.unanswered && hitl.hitlType === 'main'"
+                    [class.workflow-flowchart__hitl--remote]="!hitl.unanswered && hitl.hitlType === 'remote'"
+                    [class.workflow-flowchart__hitl--unanswered]="hitl.unanswered"
+                    [class.workflow-flowchart__hitl--multi]="hitl.questions.length > 1">
+                    <span class="workflow-flowchart__hitl-question"
+                      *ngFor="let question of hitl.questions"
+                      (mouseenter)="showFlowchartHitlTip($event, question)"
+                      (mouseleave)="hideFlowchartHitlTip()">
+                      <span class="workflow-flowchart__hitl-question-label">{{ question.label }}</span>
+                      <span class="workflow-flowchart__hitl-answers" *ngIf="question.answers.length">
+                        <span class="workflow-flowchart__hitl-answer" *ngFor="let answer of question.answers">{{ answer }}</span>
+                      </span>
+                    </span>
+                    <span class="workflow-flowchart__hitl-unanswered" *ngIf="hitl.unanswered">未回答</span>
+                  </div>
+                </ng-template>
+                <ng-container *ngFor="let column of flowColumns; let last = last; trackBy: trackByFlowchartColumn">
+                  <div class="workflow-flowchart__lane" *ngIf="column.kind === 'plan'">
+                    <div class="workflow-flowchart__stage" [title]="column.card.planDescription">
+                      <span class="workflow-flowchart__stage-label">{{ column.card.planDescription }}</span>
+                      <span class="workflow-flowchart__stage-time">{{ formatTimestamp(column.card.createdAt) }}</span>
+                    </div>
+                    <div class="workflow-flowchart__connector" *ngIf="column.nodes.length" aria-hidden="true"></div>
+                    <div class="workflow-flowchart__agents" *ngIf="column.nodes.length">
+                      <ng-container *ngFor="let node of column.nodes; let first = first; trackBy: trackByFlowchartNode">
+                        <div class="workflow-flowchart__connector" *ngIf="!first" aria-hidden="true"></div>
+                        <div *ngIf="node.kind === 'agent'" class="workflow-flowchart__agent"
+                          [ngClass]="'workflow-flowchart__agent--' + node.tab.status"
+                          (mouseenter)="showFlowchartAgentTip($event, node.tab.title)"
+                          (mouseleave)="hideFlowchartHitlTip()"
+                          (click)="onPlanTabClick(timeline.runId, getExecutePlanStep(timeline), column.card, node.tab)">
+                          <img class="workflow-flowchart__agent-avatar"
+                            [src]="getAgentAvatar(node.tab.title)" alt="" aria-hidden="true">
+                          <div class="workflow-flowchart__agent-info">
+                            <span class="workflow-flowchart__agent-name">{{ node.tab.title }}</span>
+                            <span class="workflow-flowchart__agent-time">{{ formatTimestamp(node.tab.createdAt) }}</span>
+                          </div>
+                          <span class="workflow-flowchart__agent-status">{{ getFlowchartStatusLabel(node.tab.status) }}</span>
+                        </div>
+                        <ng-container *ngIf="node.kind === 'hitl'">
+                          <ng-container *ngTemplateOutlet="flowHitlCard; context: { hitl: node.hitl }"></ng-container>
+                        </ng-container>
+                      </ng-container>
+                    </div>
+                  </div>
+                  <div class="workflow-flowchart__lane workflow-flowchart__lane--hitl" *ngIf="column.kind === 'hitl'">
+                    <ng-container *ngTemplateOutlet="flowHitlCard; context: { hitl: column.hitl }"></ng-container>
+                  </div>
+                  <span class="workflow-flowchart__arrow" *ngIf="!last" aria-hidden="true">
+                    <svg width="20" height="12" viewBox="0 0 20 12" fill="none">
+                      <path d="M0 6h16M13 1l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+          </ng-container>
+        </ng-container>
+
+        <!-- intermediate content panel -->
+        <ng-container *ngIf="view.hasIntermediateContent">
+          <div class="workflow-intermediate-content">
+            <div class="workflow-intermediate-content__header" (click)="toggleIntermediateContent(view.message)">
+              <span class="workflow-intermediate-content__header-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="14" y1="2" x2="6" y2="2"/>
+                  <line x1="14" y1="6" x2="6" y2="6"/>
+                  <line x1="14" y1="10" x2="6" y2="10"/>
+                  <line x1="14" y1="14" x2="6" y2="14"/>
+                  <line x1="14" y1="18" x2="6" y2="18"/>
+                  <path d="M4 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+                </svg>
+              </span>
+              <span class="workflow-intermediate-content__header-title">流程日志</span>
+              <svg class="workflow-intermediate-content__header-chevron"
+                [class.workflow-intermediate-content__header-chevron--collapsed]="view.intermediateContentCollapsed"
+                xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+            <div *ngIf="!view.intermediateContentCollapsed" class="workflow-intermediate-content__body"
+              #intermediateContentScrollBody
+              [attr.data-autoscroll]="timeline.status === 'running' ? '1' : '0'">
+              <markdown mermaid class="workflow-intermediate-content__markdown"
+                [mermaidOptions]="chatMermaidOptions"
+                [data]="timeline.intermediateContent ?? ''"></markdown>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="view.mainAgentReplySegments.length">
+          <ng-container *ngFor="let segment of view.mainAgentReplySegments; trackBy: trackByMainAgentSegment">
+            <markdown *ngIf="segment.type === 'run_content' && segment.displayText && view.shouldShowFinalContent" mermaid class="workflow-final-content"
+              [mermaidOptions]="chatMermaidOptions" [data]="segment.displayText"></markdown>
+            <div *ngIf="segment.type === 'reasoning' && segment.displayText" class="workflow-reasoning-wrap">
+              <div class="workflow-reasoning__header">
+                <span class="workflow-reasoning__label">Thinking</span>
+                <button type="button"
+                  class="workflow-reasoning__toggle"
+                  [class.workflow-reasoning__toggle--disabled]="segment.streaming"
+                  [disabled]="segment.streaming"
+                  [attr.aria-expanded]="segment.expanded"
+                  [attr.aria-label]="segment.expanded ? '收起 Thinking' : '展开 Thinking'"
+                  (click)="toggleReasoningExpanded(segment)">
+                  <svg class="workflow-reasoning__toggle-icon"
+                    [class.workflow-reasoning__toggle-icon--expanded]="segment.expanded"
+                    xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+              <div *ngIf="segment.expanded"
+                #reasoningScrollBody
+                class="workflow-reasoning"
+                [attr.data-autoscroll]="segment.streaming ? '1' : '0'">
+                <markdown class="workflow-reasoning__md" [data]="segment.displayText"></markdown>
+              </div>
+            </div>
+            <!-- 动态上下文：简单问答也需保留，不跟随 shouldShowFinalContent 隐藏 -->
+            <div *ngIf="segment.type === 'steer'" class="workflow-steer-context">
+              <div class="workflow-steer-context__label">补充内容</div>
+              <div class="workflow-steer-context__queue">
+                <div *ngFor="let steerMsg of segment.steer.messages; let steerIdx = index"
+                  class="workflow-steer-context__item">
+                  <span class="workflow-steer-context__index">#{{ segment.steer.startIndex + steerIdx }}</span>
+                  <span class="workflow-steer-context__text">{{ steerMsg }}</span>
+                </div>
+              </div>
+            </div>
+            <!-- HITL 内联：按 hitlId 从 hitlItemById 查询；引用悬空（item 已删）时防御跳过 -->
+            <app-workflow-hitl-panel
+              *ngIf="segment.type === 'hitl' && view.hitlItemById[segment.hitlId] as hitlItem"
+              [hitlItem]="hitlItem"
+              [workflowEnded]="timeline.status !== 'running'">
+            </app-workflow-hitl-panel>
+            <!-- Checkpoint 内联：简单问答也保留；按 checkpointKey 从 checkpointItemById 查询 -->
+            <app-workflow-checkpoint-card
+              *ngIf="segment.type === 'checkpoint' && view.checkpointItemById[segment.checkpointKey] as checkpointItem"
+              [item]="checkpointItem"
+              [sessionId]="timeline.sessionId"
+              [runId]="timeline.runId"
+              [readonly]="readonly">
+            </app-workflow-checkpoint-card>
+          </ng-container>
+        </ng-container>
+        <ng-template #flatWorkflowFinalContent>
+          <markdown mermaid class="workflow-final-content" [mermaidOptions]="chatMermaidOptions"
+            [data]="view.workflowFinalFlatContent"></markdown>
+        </ng-template>
+        <ng-container *ngIf="view.shouldShowFinalContent && !view.hasReplyTextSegment">
+          <ng-container *ngTemplateOutlet="flatWorkflowFinalContent"></ng-container>
+        </ng-container>
+
+        <div *ngIf="view.shouldShowLoading" class="workflow-loading">
+          <span class="workflow-loading__dots" aria-hidden="true">
+            <span class="workflow-loading__dot"></span>
+            <span class="workflow-loading__dot"></span>
+            <span class="workflow-loading__dot"></span>
+          </span>
+        </div>
+
+        <!-- 超时 run：继续 / 终止流程 -->
+        <div *ngIf="view.isTimeoutRun" class="workflow-timeout-actions">
+          <button type="button" class="workflow-timeout-actions__btn workflow-timeout-actions__btn--resume"
+            [disabled]="timeoutActionLoadingByRun[view.runId]" (click)="onTimeoutRunAction(view, 'resume')">
+            继续流程
+          </button>
+          <button type="button" class="workflow-timeout-actions__btn workflow-timeout-actions__btn--terminate"
+            [disabled]="timeoutActionLoadingByRun[view.runId]" (click)="onTimeoutRunAction(view, 'terminate')">
+            终止流程
+          </button>
+        </div>
+
+        <!-- 轮次结束快捷操作 -->
+        <div *ngIf="view.isRoundCompleted" class="workflow-round-actions">
+          <span class="workflow-round-actions__time" [attr.title]="view.formattedRoundEndTimeFull">{{
+            view.formattedRoundEndTime }}</span>
+          <button type="button" class="workflow-round-actions__btn" title="复制回复" aria-label="复制回复内容"
+            (click)="copyAgentReply(view)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path
+                d="M9 9.75C9 8.50736 10.0074 7.5 11.25 7.5H18C19.2426 7.5 20.25 8.50736 20.25 9.75V18C20.25 19.2426 19.2426 20.25 18 20.25H11.25C10.0074 20.25 9 19.2426 9 18V9.75Z"
+                stroke="currentColor" stroke-width="1.5" />
+              <path
+                d="M15 7.5V6C15 4.75736 13.9926 3.75 12.75 3.75H6C4.75736 3.75 3.75 4.75736 3.75 6V14.25C3.75 15.4926 4.75736 16.5 6 16.5H9"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span class="workflow-round-actions__label">复制</span>
+          </button>
+          <button *ngIf="!isSharedSession" type="button" class="workflow-round-actions__btn" title="分享会话"
+            aria-label="分享会话链接" [disabled]="isSharingSession(view)" (click)="shareSession(view)">
+            <svg *ngIf="!isSharingSession(view)" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path
+                d="M18 8C19.6569 8 21 6.65685 21 5C21 3.34315 19.6569 2 18 2C16.3431 2 15 3.34315 15 5C15 5.12548 15.0077 5.24917 15.0227 5.37061L8.08261 9.34164C7.54305 8.52195 6.6345 8 5.6 8C4.16406 8 3 9.16406 3 10.6C3 12.0359 4.16406 13.2 5.6 13.2C6.6345 13.2 7.54305 12.678 8.08261 11.8584L15.0227 15.8294C15.0077 15.9508 15 16.0745 15 16.2C15 17.8569 16.3431 19.2 18 19.2C19.6569 19.2 21 17.8569 21 16.2C21 14.5431 19.6569 13.2 18 13.2C16.9655 13.2 16.057 13.722 15.5174 14.5416L8.57735 10.5706C8.59232 10.4492 8.6 10.3255 8.6 10.2C8.6 10.0745 8.59232 9.95083 8.57735 9.82939L15.5174 5.85836C16.057 6.67805 16.9655 7.2 18 7.2"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span *ngIf="isSharingSession(view)" nz-icon nzType="loading" nzTheme="outline"
+              class="workflow-round-actions__loading"></span>
+            <span class="workflow-round-actions__label">分享</span>
+          </button>
+          <div class="workflow-round-actions__metrics-wrap">
+            <button
+              *ngIf="view.runMetrics"
+              type="button"
+              class="workflow-round-actions__btn"
+              [class.workflow-round-actions__btn--active]="expandedMetricsKey === view.key"
+              title="运行指标"
+              aria-label="查看运行指标"
+              (click)="toggleRunMetrics(view.key)">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true">
+                <path d="M13 17V9"></path>
+                <path d="M18 17V5"></path>
+                <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+                <path d="M8 17v-3"></path>
+              </svg>
+              <span class="workflow-round-actions__label">运行指标</span>
+            </button>
+            <div
+              *ngIf="expandedMetricsKey === view.key && view.runMetrics as metrics"
+              class="workflow-run-metrics-panel">
+              <div class="workflow-run-metrics-panel__title">Run Metrics</div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Input Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.inputTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Output Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.outputTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Total Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.totalTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Cache Read Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.cacheReadTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Reasoning Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.reasoningTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Cache Write Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.cacheWriteTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row workflow-run-metrics-panel__row--cost" *ngIf="metrics.cost !== undefined">
+                <span class="workflow-run-metrics-panel__label">Cost(预估值)</span>
+                <span class="workflow-run-metrics-panel__value workflow-run-metrics-panel__value--cost">¥{{ formatCost(metrics.cost) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- 知识库审核卡片 -->
+    <ng-container *ngIf="view.isKnowledgeReview && view.message.knowledgeReview as review">
+      <div class="workflow-agent-block workflow-agent-block--knowledge-review">
+        <div class="workflow-agent-header">
+          <div class="workflow-agent-identity">
+            <img class="workflow-agent-identity__logo" src="assets/logo.png" alt="QA Agent logo" aria-hidden="true" />
+            <img class="workflow-agent-identity__title-img" src="assets/title.png" alt="QA Agent" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div class="workflow-knowledge-review-intro" *ngIf="view.message.content">
+          {{ view.message.content }}
+        </div>
+
+        <app-knowledge-review-card [reviewData]="review"></app-knowledge-review-card>
+
+        <div class="workflow-round-actions">
+          <span class="workflow-round-actions__time" [attr.title]="view.formattedRoundEndTimeFull">{{
+            view.formattedRoundEndTime }}</span>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container
+      *ngIf="view.message.role !== 'user' && view.message.role !== 'system' && !view.isWorkflowMessage && !view.message.parentRunId && !view.isKnowledgeReview">
+      <div class="workflow-agent-block workflow-agent-block--text-only"
+        [attr.data-workflow-running]="isStreaming && !view.isRoundCompleted ? '1' : null">
+        <div class="workflow-agent-header">
+          <div class="workflow-agent-identity">
+            <img class="workflow-agent-identity__logo" src="assets/logo.png" alt="QA Agent logo" aria-hidden="true" />
+            <img class="workflow-agent-identity__title-img" src="assets/title.png" alt="QA Agent" aria-hidden="true" />
+            <!-- <span class="workflow-agent-identity__title">QA Agent</span> -->
+            <button *ngIf="view.message.sessionId && view.message.runId" type="button"
+              class="workflow-agent-identity__demo" (click)="openHistoryEventDemo(view.message)" title="查看事件树 Demo">
+              事件树
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="view.message.streamingError" class="workflow-system-message workflow-system-message--error">
+          Something went wrong while streaming. Please try again.
+        </div>
+        <div *ngIf="view.message.streamingCompleted && !view.message.content"
+          class="workflow-system-message workflow-system-message--error">
+          No message.
+        </div>
+
+        <app-agno-agent-workflow-message-file-strip *ngIf="view.files.length > 0" [files]="view.files"
+          [alignEnd]="false"></app-agno-agent-workflow-message-file-strip>
+
+        <markdown *ngIf="view.message.content && !view.message.streamingError" mermaid class="workflow-fallback"
+          [mermaidOptions]="chatMermaidOptions" [data]="mdForStream(view.message.content)"></markdown>
+
+        <div *ngIf="view.shouldShowFallbackLoading" class="workflow-loading">
+          <span class="workflow-loading__dots" aria-hidden="true">
+            <span class="workflow-loading__dot"></span>
+            <span class="workflow-loading__dot"></span>
+            <span class="workflow-loading__dot"></span>
+          </span>
+        </div>
+
+        <!-- 非 workflow agent 消息的轮次结束快捷操作 -->
+        <div *ngIf="view.isRoundCompleted" class="workflow-round-actions">
+          <span class="workflow-round-actions__time" [attr.title]="view.formattedRoundEndTimeFull">{{
+            view.formattedRoundEndTime }}</span>
+          <button type="button" class="workflow-round-actions__btn" title="复制回复" aria-label="复制回复内容"
+            (click)="copyAgentReply(view)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path
+                d="M9 9.75C9 8.50736 10.0074 7.5 11.25 7.5H18C19.2426 7.5 20.25 8.50736 20.25 9.75V18C20.25 19.2426 19.2426 20.25 18 20.25H11.25C10.0074 20.25 9 19.2426 9 18V9.75Z"
+                stroke="currentColor" stroke-width="1.5" />
+              <path
+                d="M15 7.5V6C15 4.75736 13.9926 3.75 12.75 3.75H6C4.75736 3.75 3.75 4.75736 3.75 6V14.25C3.75 15.4926 4.75736 16.5 6 16.5H9"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span class="workflow-round-actions__label">复制</span>
+          </button>
+          <button *ngIf="!isSharedSession" type="button" class="workflow-round-actions__btn" title="分享会话"
+            aria-label="分享会话链接" [disabled]="isSharingSession(view)" (click)="shareSession(view)">
+            <svg *ngIf="!isSharingSession(view)" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path
+                d="M18 8C19.6569 8 21 6.65685 21 5C21 3.34315 19.6569 2 18 2C16.3431 2 15 3.34315 15 5C15 5.12548 15.0077 5.24917 15.0227 5.37061L8.08261 9.34164C7.54305 8.52195 6.6345 8 5.6 8C4.16406 8 3 9.16406 3 10.6C3 12.0359 4.16406 13.2 5.6 13.2C6.6345 13.2 7.54305 12.678 8.08261 11.8584L15.0227 15.8294C15.0077 15.9508 15 16.0745 15 16.2C15 17.8569 16.3431 19.2 18 19.2C19.6569 19.2 21 17.8569 21 16.2C21 14.5431 19.6569 13.2 18 13.2C16.9655 13.2 16.057 13.722 15.5174 14.5416L8.57735 10.5706C8.59232 10.4492 8.6 10.3255 8.6 10.2C8.6 10.0745 8.59232 9.95083 8.57735 9.82939L15.5174 5.85836C16.057 6.67805 16.9655 7.2 18 7.2"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span *ngIf="isSharingSession(view)" nz-icon nzType="loading" nzTheme="outline"
+              class="workflow-round-actions__loading"></span>
+            <span class="workflow-round-actions__label">分享</span>
+          </button>
+          <div class="workflow-round-actions__metrics-wrap">
+            <button
+              *ngIf="view.runMetrics"
+              type="button"
+              class="workflow-round-actions__btn"
+              [class.workflow-round-actions__btn--active]="expandedMetricsKey === view.key"
+              title="运行指标"
+              aria-label="查看运行指标"
+              (click)="toggleRunMetrics(view.key)">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true">
+                <path d="M13 17V9"></path>
+                <path d="M18 17V5"></path>
+                <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+                <path d="M8 17v-3"></path>
+              </svg>
+              <span class="workflow-round-actions__label">运行指标</span>
+            </button>
+            <div
+              *ngIf="expandedMetricsKey === view.key && view.runMetrics as metrics"
+              class="workflow-run-metrics-panel">
+              <div class="workflow-run-metrics-panel__title">Run Metrics</div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Input Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.inputTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Output Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.outputTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Total Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.totalTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Cache Read Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.cacheReadTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Reasoning Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.reasoningTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row">
+                <span class="workflow-run-metrics-panel__label">Cache Write Tokens</span>
+                <span class="workflow-run-metrics-panel__value">{{ metrics.cacheWriteTokens }}</span>
+              </div>
+              <div class="workflow-run-metrics-panel__row workflow-run-metrics-panel__row--cost" *ngIf="metrics.cost !== undefined">
+                <span class="workflow-run-metrics-panel__label">Cost</span>
+                <span class="workflow-run-metrics-panel__value workflow-run-metrics-panel__value--cost">¥{{ formatCost(metrics.cost) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- 工作区跨组切换确认弹窗 -->
+<ng-template #planCallDetailTpl>
+  <div class="workflow-plan-call-detail">
+    <div class="workflow-tool-call-card-list workflow-plan-call-detail__list">
+      <app-workflow-tool-call-card
+        *ngFor="let tc of planCardPopoverCalls; trackBy: trackByToolCallId"
+        [item]="tc">
+      </app-workflow-tool-call-card>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #switchGroupConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+    <div class="agno-confirm-modal__title">切换项目组</div>
+    <div class="agno-confirm-modal__text">
+      该文件属于项目组「<strong>{{ pendingSwitchGroupName }}</strong>」，是否切换到该组查看？
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="cancelSwitchGroup()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm" (click)="confirmSwitchGroup()">切换</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 终止流程确认弹窗 -->
+<ng-template #terminateConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="stop" nzTheme="outline"></span>
+      </span>
+      确认终止流程
+    </h3>
+    <p class="agno-confirm-modal__text">终止后该轮流程将不再继续执行，且不能撤销。</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger" (click)="ref.close('confirm')">
+        终止
+      </button>
+    </div>
+  </div>
+</ng-template>
+

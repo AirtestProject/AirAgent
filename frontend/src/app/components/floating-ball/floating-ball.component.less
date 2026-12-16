@@ -1,0 +1,420 @@
+/* ========================================
+   浮动球 (Floating Ball)
+   全局悬浮，所有页面可见
+   ======================================== */
+
+@ball-size: 64px;
+@panel-width: 300px;
+@panel-height: 400px;
+@ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+@ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+@bubble-gap: 10px;
+
+/* ---------- 锚点 ---------- */
+
+.floating-ball__anchor {
+  position: fixed;
+  z-index: 9999;
+  width: @ball-size;
+  height: @ball-size;
+  transition: box-shadow 0.3s @ease-out-expo;
+
+  &--dragging {
+    z-index: 10000;
+  }
+
+  &--expanded {
+    width: @panel-width;
+    height: @panel-height;
+  }
+}
+
+/* ====== 收起态：球 ====== */
+
+.floating-ball {
+  width: @ball-size;
+  height: @ball-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition:
+    transform 0.3s @ease-out-expo,
+    filter 0.3s @ease-out-expo;
+  animation: floating-ball--breathe 3s ease-in-out infinite;
+
+  &:hover {
+    transform: scale(1.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #629bfd;
+    outline-offset: 4px;
+  }
+}
+
+.floating-ball__anchor--dragging .floating-ball {
+  cursor: grabbing;
+  animation: none;
+  transform: scale(1.15);
+  transition: transform 0.15s @ease-out-expo;
+}
+
+.floating-ball__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.18));
+  transition: filter 0.3s @ease-out-expo;
+}
+
+.floating-ball:hover .floating-ball__img {
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.25));
+}
+
+@keyframes floating-ball--breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.08); }
+}
+
+/* ====== 展开态：面板 ====== */
+
+.floating-ball__panel {
+  position: absolute;
+  width: @panel-width;
+  height: @panel-height;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 40px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: panel-enter 0.3s @ease-out-back;
+  transform-origin: top left;
+}
+
+.floating-ball__panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.floating-ball__panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.floating-ball__panel-toggle-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s @ease-out-expo,
+    border-color 0.15s @ease-out-expo,
+    color 0.15s @ease-out-expo;
+
+  &:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  &--active {
+    background: rgba(98, 155, 253, 0.08);
+    border-color: #629bfd;
+    color: #629bfd;
+  }
+}
+
+.floating-ball__anchor--dragging .floating-ball__panel-header {
+  cursor: grabbing;
+}
+
+.floating-ball__panel-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: 0.01em;
+}
+
+.floating-ball__panel-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition:
+    background 0.15s @ease-out-expo,
+    color 0.15s @ease-out-expo;
+
+  &:hover {
+    background: #f1f5f9;
+    color: #475569;
+  }
+
+  &:active {
+    background: #e2e8f0;
+    transform: scale(0.94);
+  }
+}
+
+.floating-ball__panel-body {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.floating-ball__panel-placeholder {
+  margin: 0;
+  font-size: 13px;
+  color: #94a3b8;
+  text-align: center;
+  padding-top: 60px;
+}
+
+.floating-ball__stream-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.floating-ball__stream-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  font-size: 13px;
+  line-height: 1.4;
+  transition: background 0.15s @ease-out-expo;
+  overflow: hidden;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+/* LIVE / VOD 状态徽章 */
+.floating-ball__stream-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  &--live {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+    /* 直播中闪烁 */
+    animation: badge-pulse 2s ease-in-out infinite;
+  }
+
+  &--video {
+    background: rgba(100, 116, 139, 0.1);
+    color: #64748b;
+  }
+}
+
+@keyframes badge-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+.floating-ball__stream-index {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.floating-ball__stream-id {
+  flex: 1;
+  color: #64748b;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes panel-enter {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ========================================
+   气泡容器
+   ======================================== */
+
+.floating-ball__bubbles {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  max-width: 220px;
+
+  right: calc(100% + @bubble-gap);
+  bottom: 0;
+  flex-direction: column-reverse;
+
+  &--up {
+    bottom: 0;
+    top: auto;
+    flex-direction: column-reverse;
+  }
+
+  &--down {
+    bottom: auto;
+    top: 0;
+    flex-direction: column;
+  }
+
+  &--flip {
+    right: auto;
+    left: calc(100% + @bubble-gap);
+  }
+}
+
+/* ========================================
+   单条气泡
+   ======================================== */
+
+.floating-ball__bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 10px 16px;
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.12),
+    0 1px 3px rgba(0, 0, 0, 0.06);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #1e293b;
+  white-space: nowrap;
+  user-select: none;
+
+  animation: bubble-enter 0.3s @ease-out-back forwards;
+
+  &:hover {
+    background: #f8fafc;
+    box-shadow:
+      0 6px 24px rgba(0, 0, 0, 0.16),
+      0 2px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  &--exit {
+    animation: bubble-exit 0.25s @ease-out-expo forwards;
+    pointer-events: none;
+  }
+}
+
+/* 三角箭头 */
+.floating-ball__bubble-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+}
+
+.floating-ball__bubbles:not(.floating-ball__bubbles--flip) .floating-ball__bubble-arrow {
+  left: 100%;
+  border-left: 6px solid #ffffff;
+  filter: drop-shadow(1px 0 2px rgba(0, 0, 0, 0.08));
+}
+
+.floating-ball__bubbles--flip .floating-ball__bubble-arrow {
+  left: auto;
+  right: 100%;
+  border: 6px solid transparent;
+  border-right: 6px solid #ffffff;
+  filter: drop-shadow(-1px 0 2px rgba(0, 0, 0, 0.08));
+}
+
+/* ========================================
+   气泡动画
+   ======================================== */
+
+.floating-ball__bubbles--down .floating-ball__bubble {
+  transform-origin: top center;
+  animation-name: bubble-enter-down;
+}
+
+.floating-ball__bubbles--down .floating-ball__bubble--exit {
+  animation-name: bubble-exit-down;
+}
+
+.floating-ball__bubbles--up .floating-ball__bubble {
+  transform-origin: bottom center;
+  animation-name: bubble-enter-up;
+}
+
+.floating-ball__bubbles--up .floating-ball__bubble--exit {
+  animation-name: bubble-exit-up;
+}
+
+@keyframes bubble-enter-down {
+  from { opacity: 0; transform: translateY(-10px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes bubble-exit-down {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-14px) scale(0.85); }
+}
+
+@keyframes bubble-enter-up {
+  from { opacity: 0; transform: translateY(10px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes bubble-exit-up {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(14px) scale(0.85); }
+}

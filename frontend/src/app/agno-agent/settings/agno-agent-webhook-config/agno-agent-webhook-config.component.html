@@ -1,0 +1,522 @@
+<div class="agno-webhook-config">
+  <!-- ─── 列表页 ─── -->
+  <ng-container *ngIf="currentView === 'list'">
+    <div class="agno-webhook-config__header-wrap">
+      <div class="agno-webhook-config__header">
+        <p>接收外部系统事件，按字段条件自动路由触发数字员工</p>
+      </div>
+      <div class="agno-webhook-config__header-actions">
+        <button *ngIf="callbackUrls.length" type="button" class="agno-webhook-config__ghost-btn" (click)="openCallbackModal()">
+          <i class="ph ph-link" aria-hidden="true"></i>
+          Webhook 地址
+        </button>
+        <button type="button" class="agno-webhook-config__add-btn" (click)="openCreate()">
+          <i class="ph ph-plus" aria-hidden="true"></i>
+          新建规则
+        </button>
+      </div>
+    </div>
+
+    <div class="agno-webhook-config__content">
+      <div *ngIf="loading" class="agno-webhook-config__loading">
+        <nz-spin nzSimple></nz-spin>
+        <span>加载中...</span>
+      </div>
+      <div *ngIf="!loading && errorText" class="agno-webhook-config__error">{{ errorText }}</div>
+
+      <!-- 空状态 -->
+      <app-agno-empty-state *ngIf="!loading && !errorText && rules.length === 0" text="暂无 Webhook 规则，点击「新建规则」开始配置"
+        size="medium" plain>
+      </app-agno-empty-state>
+
+      <!-- 规则表格 -->
+      <ng-container *ngIf="!loading && rules.length > 0">
+        <div class="agno-webhook-config__table-wrap">
+          <table class="agno-webhook-config__table">
+            <thead>
+              <tr>
+                <th class="agno-webhook-config__col--name">规则名称</th>
+                <th class="agno-webhook-config__col--source">Webhook 来源</th>
+                <th class="agno-webhook-config__col--target">触发目标</th>
+                <th class="agno-webhook-config__col--enabled">启用状态</th>
+                <th class="agno-webhook-config__col--time">更新时间</th>
+                <th class="agno-webhook-config__col--actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let rule of rules; trackBy: trackByRuleId">
+                <td>
+                  <div class="agno-webhook-config__cell-name">{{ rule.name }}</div>
+                  <div class="agno-webhook-config__cell-creator">{{ rule.createdBy }}</div>
+                </td>
+                <td>
+                  <span class="agno-webhook-config__source-tag"
+                    [class.agno-webhook-config__source-tag--custom]="isSourceCustom(rule)"
+                    [class.agno-webhook-config__source-tag--nature]="isSourceNature(rule)">
+                    {{ resolveSourceLabel(rule) }}
+                  </span>
+                </td>
+                <td>
+                  <div class="agno-webhook-config__target-summary">
+                    <ng-container *ngIf="rule.targets?.length; else noTargets">
+                      <ng-container *ngIf="!isTargetExpanded(rule.id)">
+                        <span class="agno-webhook-config__target-chip" *ngFor="let t of rule.targets.slice(0, 2)">
+                          <span class="agno-webhook-config__target-dot agno-webhook-config__target-dot--agent"></span>
+                          {{ t.name }}
+                        </span>
+                        <span *ngIf="rule.targets.length > 2" class="agno-webhook-config__target-more"
+                          (click)="toggleTargetExpand(rule.id); $event.stopPropagation()">+{{ rule.targets.length - 2 }}
+                          个</span>
+                      </ng-container>
+                      <ng-container *ngIf="isTargetExpanded(rule.id)">
+                        <span class="agno-webhook-config__target-chip" *ngFor="let t of rule.targets">
+                          <span class="agno-webhook-config__target-dot agno-webhook-config__target-dot--agent"></span>
+                          {{ t.name }}
+                        </span>
+                        <span class="agno-webhook-config__target-more"
+                          (click)="toggleTargetExpand(rule.id); $event.stopPropagation()">收起</span>
+                      </ng-container>
+                    </ng-container>
+                    <ng-template #noTargets>
+                      <span class="agno-webhook-config__cell-time">—</span>
+                    </ng-template>
+                  </div>
+                </td>
+                <td>
+                  <div class="agno-webhook-config__enabled-cell"
+                    [class.agno-webhook-config__enabled-cell--on]="rule.enabled">
+                    <nz-switch [ngModel]="rule.enabled" (ngModelChange)="toggleEnabled(rule, $event)"
+                      nzSize="small"></nz-switch>
+                    <span class="agno-webhook-config__enabled-label">{{ rule.enabled ? '已启用' : '已禁用' }}</span>
+                  </div>
+                </td>
+                <td class="agno-webhook-config__cell-time">{{ rule.updated_at | date:'yyyy-MM-dd HH:mm' }}</td>
+                <td>
+                  <div class="agno-webhook-config__row-actions">
+                    <button type="button" class="agno-webhook-config__action" aria-label="编辑"
+                      (click)="openEdit(rule); $event.stopPropagation()">
+                      <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                    </button>
+                    <button type="button"
+                      class="agno-webhook-config__action agno-webhook-config__action--danger" aria-label="删除"
+                      (click)="deleteRule(rule); $event.stopPropagation()">
+                      <i class="ph ph-trash" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="agno-webhook-config__pagination" *ngIf="total > pageSize">
+          <nz-pagination [nzPageIndex]="pageIndex" [nzTotal]="total" [nzPageSize]="pageSize" [nzShowSizeChanger]="false"
+            (nzPageIndexChange)="pageIndex = $event"></nz-pagination>
+        </div>
+      </ng-container>
+    </div>
+  </ng-container>
+
+  <!-- ─── 编辑页 ─── -->
+  <ng-container *ngIf="currentView === 'edit'">
+    <div class="agno-webhook-config__edit-topbar">
+      <button type="button" class="agno-webhook-config__back-btn" (click)="goToList()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true">
+          <path
+            d="M8.00075 3.48828H3.16091L4.78102 1.86816C5.00524 1.64395 5.00524 1.28164 4.78102 1.05879C4.55681 0.83457 4.1945 0.83457 3.97165 1.05879L1.43141 3.59766C1.30837 3.7207 1.25641 3.88477 1.26735 4.04473C1.25505 4.20469 1.30837 4.36875 1.43141 4.4918L3.97028 7.03066C4.08239 7.14277 4.22868 7.19883 4.37497 7.19883C4.52126 7.19883 4.66755 7.14277 4.77966 7.03066C5.00388 6.80645 5.00388 6.44414 4.77966 6.22129L3.19235 4.63398H7.92829C9.92848 4.63398 11.6142 6.20899 11.6593 8.20918C11.7058 10.2641 10.0474 11.9512 8.00212 11.9512H7.26931C7.2611 11.9512 7.25153 11.9498 7.24333 11.9498H2.32829C2.31872 11.9498 2.31052 11.9512 2.30231 11.9512C2.02888 11.9635 1.80739 12.1658 1.76364 12.4297V12.6184C1.80739 12.8809 2.02888 13.0832 2.29958 13.0969H7.91599C10.5492 13.0969 12.7558 11.0133 12.8037 8.38145C12.8529 5.69219 10.6791 3.48828 8.00075 3.48828Z"
+            fill="currentColor" />
+        </svg>
+        返回列表
+      </button>
+      <h1 class="agno-webhook-config__edit-title">
+        <svg width="5" height="15" viewBox="0 0 5 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="5" height="15" rx="2.5" fill="url(#wh-title-grad)" />
+          <defs>
+            <linearGradient id="wh-title-grad" x1="5" y1="8" x2="0.284436" y2="8.17449" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#46B8FF" />
+              <stop offset="1" stop-color="#A96CFF" />
+            </linearGradient>
+          </defs>
+        </svg>
+        {{ draft.id ? '编辑 Webhook 规则' : '新建 Webhook 规则' }}
+      </h1>
+    </div>
+
+    <div class="agno-webhook-config__edit-body">
+      <!-- 规则名称 -->
+      <div class="agno-webhook-config__section">
+        <div class="agno-webhook-config__field">
+          <label class="agno-webhook-config__field-label">
+            规则名称<span class="agno-webhook-config__required">*</span>
+            <span class="agno-webhook-config__field-hint">必填，trim 后 ≤50 字符，同可见范围内不重复</span>
+          </label>
+          <div class="agno-webhook-config__name-wrap">
+            <input type="text" class="agno-webhook-config__text-input"
+              [class.agno-webhook-config__text-input--error]="nameErrorText" [(ngModel)]="draft.name" maxlength="60"
+              placeholder="{{ webhookNamePlaceholder }}" />
+            <span class="agno-webhook-config__char-badge">{{ draft.name.length }} / 50</span>
+          </div>
+          <div class="agno-webhook-config__err-msg" *ngIf="nameErrorText">{{ nameErrorText }}</div>
+        </div>
+      </div>
+
+      <!-- 字段来源 -->
+      <div class="agno-webhook-config__section">
+        <div class="agno-webhook-config__section-title">
+          <span class="agno-webhook-config__step">1</span> 字段来源
+          <span class="agno-webhook-config__section-desc">定义事件的字段结构，供条件构建器引用。二选一。</span>
+        </div>
+
+        <div class="agno-webhook-config__radio-row">
+          <button type="button" class="agno-webhook-config__radio-card"
+            [class.agno-webhook-config__radio-card--sel]="draft.sourceType === 'template'"
+            (click)="switchSourceType('template')">
+            <span class="agno-webhook-config__radio-dot"
+              [class.agno-webhook-config__radio-dot--sel]="draft.sourceType === 'template'"></span>
+            <div>
+              <div class="agno-webhook-config__radio-t">使用预置模板</div>
+              <div class="agno-webhook-config__radio-s">{{ presetTemplateDesc }}</div>
+            </div>
+          </button>
+          <button type="button" class="agno-webhook-config__radio-card"
+            [class.agno-webhook-config__radio-card--sel]="draft.sourceType === 'custom'"
+            (click)="switchSourceType('custom')">
+            <span class="agno-webhook-config__radio-dot"
+              [class.agno-webhook-config__radio-dot--sel]="draft.sourceType === 'custom'"></span>
+            <div>
+              <div class="agno-webhook-config__radio-t">手动粘贴示例 JSON</div>
+              <div class="agno-webhook-config__radio-s">粘贴 webhook 示例，自动解析字段路径</div>
+            </div>
+          </button>
+          <button type="button" class="agno-webhook-config__radio-card"
+            [class.agno-webhook-config__radio-card--sel]="draft.sourceType === 'nature'"
+            (click)="switchSourceType('nature')">
+            <span class="agno-webhook-config__radio-dot"
+              [class.agno-webhook-config__radio-dot--sel]="draft.sourceType === 'nature'"></span>
+            <div>
+              <div class="agno-webhook-config__radio-t">自然语言规则</div>
+              <div class="agno-webhook-config__radio-s">用自然语言描述触发条件，无需配置字段匹配</div>
+            </div>
+          </button>
+        </div>
+
+        <ng-container *ngIf="draft.sourceType === 'template'">
+          <nz-select class="agno-webhook-config__nz-select" [(ngModel)]="draft.sourceTemplate"
+            (ngModelChange)="onTemplateChange($event)" nzPlaceHolder="选择事件模板..." nzAllowClear>
+            <nz-option *ngFor="let tpl of sourceTemplates" [nzValue]="tpl.value" [nzLabel]="tpl.label"></nz-option>
+          </nz-select>
+        </ng-container>
+
+        <ng-container *ngIf="draft.sourceType === 'custom'">
+          <textarea class="agno-webhook-config__json-area" [(ngModel)]="draft.customJson"
+            placeholder='粘贴示例 JSON，点击"解析"生成字段路径' rows="5"></textarea>
+          <div class="agno-webhook-config__parse-row">
+            <button type="button" class="agno-webhook-config__ghost-btn-sm" (click)="parseCustomJson()">解析字段</button>
+            <span class="agno-webhook-config__err-msg" *ngIf="jsonErrorText">{{ jsonErrorText }}</span>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="draft.sourceType === 'nature'">
+          <textarea class="agno-webhook-config__json-area" [(ngModel)]="draft.natureRule"
+            [class.agno-webhook-config__json-area--error]="natureRuleErrorText"
+            placeholder="用自然语言描述触发条件，如：当Redmine需求状态变更为已上线且优先级为紧急时触发..." rows="5"></textarea>
+          <div class="agno-webhook-config__err-msg" *ngIf="natureRuleErrorText">{{ natureRuleErrorText }}</div>
+        </ng-container>
+
+        <!-- 字段路径列表（自然语言规则不依赖字段路径，隐藏） -->
+        <ng-container *ngIf="draft.sourceType !== 'nature'">
+          <div class="agno-webhook-config__field-paths" *ngIf="draft.fieldPaths.length > 0">
+            <div class="agno-webhook-config__fp-title">
+              可用字段 <span class="agno-webhook-config__fp-cnt">{{ draft.fieldPaths.length }} 个</span>
+            </div>
+            <div class="agno-webhook-config__fp-list">
+              <span class="agno-webhook-config__fp-item" *ngFor="let fp of draft.fieldPaths; let i = index">
+                {{ formatFieldPath(fp) }}
+                <span class="agno-webhook-config__fp-item-x" (click)="removeFieldPath(i)">&times;</span>
+              </span>
+            </div>
+          </div>
+          <div class="agno-webhook-config__fp-empty" *ngIf="draft.fieldPaths.length === 0">
+            未解析到字段 — 请选择模板或粘贴 JSON 示例
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- 条件构建器（自然语言规则下隐藏，用自然语言描述代替字段匹配） -->
+      <div class="agno-webhook-config__section" *ngIf="draft.sourceType !== 'nature'">
+        <div class="agno-webhook-config__section-title">
+          <span class="agno-webhook-config__step">2</span> 触发条件
+          <span class="agno-webhook-config__section-desc">设置事件字段的匹配条件，只有满足条件的 webhook 才会触发动作。</span>
+        </div>
+
+        <!-- 根逻辑 -->
+        <div class="agno-webhook-config__root-logic-bar" *ngIf="draft.conditions.length > 1">
+          <span class="agno-webhook-config__lg-label">多组逻辑关系：</span>
+          <div class="agno-webhook-config__logic-toggle">
+            <button type="button" [class.agno-webhook-config__logic-btn--active]="draft.rootLogic === 'and'"
+              (click)="toggleRootLogic('and')">AND</button>
+            <button type="button" [class.agno-webhook-config__logic-btn--active]="draft.rootLogic === 'or'"
+              (click)="toggleRootLogic('or')">OR</button>
+          </div>
+        </div>
+
+        <!-- 条件组 -->
+        <div *ngFor="let group of draft.conditions; let gi = index" class="agno-webhook-config__cond-group">
+          <div class="agno-webhook-config__cg-head">
+            <span class="agno-webhook-config__lg-label">组内逻辑：</span>
+            <div class="agno-webhook-config__logic-toggle">
+              <button type="button" [class.agno-webhook-config__logic-btn--active]="group.logic === 'and'"
+                (click)="toggleGroupLogic(gi, 'and')">AND</button>
+              <button type="button" [class.agno-webhook-config__logic-btn--active]="group.logic === 'or'"
+                (click)="toggleGroupLogic(gi, 'or')">OR</button>
+            </div>
+            <span class="agno-webhook-config__spacer"></span>
+            <button type="button" class="agno-webhook-config__cg-del" *ngIf="draft.conditions.length > 1"
+              (click)="removeConditionGroup(gi)">
+              <i class="ph ph-trash" aria-hidden="true"></i> 删除组
+            </button>
+          </div>
+
+          <!-- 条件行 -->
+          <div *ngFor="let row of group.rows; let ri = index" class="agno-webhook-config__cond-row">
+            <div class="agno-webhook-config__cond-col agno-webhook-config__cond-col--field">
+              <nz-select [(ngModel)]="row.field" nzPlaceHolder="选择字段..." nzAllowClear>
+                <nz-option *ngFor="let fp of draft.fieldPaths" [nzValue]="fp"
+                  [nzLabel]="formatFieldPath(fp)"></nz-option>
+              </nz-select>
+            </div>
+            <div class="agno-webhook-config__cond-col agno-webhook-config__cond-col--op">
+              <nz-select [(ngModel)]="row.operator" nzPlaceHolder="运算符...">
+                <nz-option *ngFor="let op of operators" [nzValue]="op.value" [nzLabel]="op.label"></nz-option>
+              </nz-select>
+            </div>
+            <div class="agno-webhook-config__cond-col agno-webhook-config__cond-col--val"
+              *ngIf="!operatorHidesValue(row.operator); else hiddenVal">
+              <input type="text" [(ngModel)]="row.value" placeholder="输入值..." />
+            </div>
+            <ng-template #hiddenVal>
+              <div class="agno-webhook-config__cond-val-hidden">—</div>
+            </ng-template>
+            <button type="button" class="agno-webhook-config__cond-del" (click)="removeConditionRow(gi, ri)"
+              *ngIf="group.rows.length > 1">
+              <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="agno-webhook-config__cg-actions">
+            <button type="button" class="agno-webhook-config__add-btn-ghost" (click)="addConditionRow(gi)">
+              <i class="ph ph-plus" aria-hidden="true"></i> 添加条件
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="agno-webhook-config__add-btn-ghost" (click)="addConditionGroup()">
+          <i class="ph ph-plus" aria-hidden="true"></i> 添加条件组（{{ draft.rootLogic === 'and' ? 'AND' : 'OR' }}）
+        </button>
+
+        <!-- 逻辑表达式预览 -->
+        <div class="agno-webhook-config__expr-preview" *ngIf="logicExpressionTokens.length">
+          <div class="agno-webhook-config__expr-header">
+            <i class="ph ph-code" aria-hidden="true"></i>
+            <span>逻辑表达式预览</span>
+          </div>
+          <div class="agno-webhook-config__expr-body">
+            <ng-container *ngFor="let token of logicExpressionTokens">
+              <span *ngIf="token.type === 'space'" style="width:3px;display:inline-block"></span>
+              <span *ngIf="token.type === 'paren'" class="agno-webhook-config__expr-paren">{{ token.text }}</span>
+              <span *ngIf="token.type === 'logic'" class="agno-webhook-config__expr-logic">{{ token.text }}</span>
+              <span *ngIf="token.type === 'key'" class="agno-webhook-config__expr-key">{{ token.text }}</span>
+              <span *ngIf="token.type === 'op'" class="agno-webhook-config__expr-op">{{ token.text }}</span>
+              <span *ngIf="token.type === 'val'" class="agno-webhook-config__expr-val">{{ token.text }}</span>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <!-- 触发目标（自然语言规则无需选择数字员工，隐藏） -->
+      <div class="agno-webhook-config__section" *ngIf="draft.sourceType !== 'nature'">
+        <div class="agno-webhook-config__section-title">
+          <span class="agno-webhook-config__step">3</span> 触发目标
+          <span class="agno-webhook-config__section-desc">条件命中后自动触发的数字员工或数字员工组。可多选。</span>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="agno-webhook-config__worker-search">
+          <i class="ph ph-magnifying-glass agno-webhook-config__ws-icon" aria-hidden="true"></i>
+          <input type="text" placeholder="搜索数字员工..." [(ngModel)]="workerSearchText"
+            (ngModelChange)="onWorkerSearch()" />
+        </div>
+
+        <!-- 数字员工列表 -->
+        <div class="agno-webhook-config__worker-list" #workerListEl (scroll)="onWorkerListScroll($event)">
+          <div *ngIf="workerListLoading && workerList.length === 0" class="agno-webhook-config__worker-loading">
+            <nz-spin nzSimple nzSize="small"></nz-spin> 加载中...
+          </div>
+          <div *ngIf="!workerListLoading && workerList.length === 0" class="agno-webhook-config__worker-empty">
+            暂无数字员工
+          </div>
+
+          <div *ngFor="let worker of workerList" class="agno-webhook-config__worker-item"
+            [class.agno-webhook-config__worker-item--sel]="isAgentSelected(worker.id)">
+            <label class="agno-webhook-config__worker-label">
+              <input type="checkbox" [checked]="isAgentSelected(worker.id)" (change)="toggleAgent(worker.id)" />
+              <span class="agno-webhook-config__worker-line"
+                [title]="(worker.displayName || worker.name) + (worker.description ? '  ' + worker.description : '')">
+                <span class="agno-webhook-config__worker-name">{{ worker.displayName || worker.name }}</span>
+                <span class="agno-webhook-config__worker-desc" *ngIf="worker.description">{{ worker.description
+                  }}</span>
+              </span>
+            </label>
+            <!-- 提示词输入框（选中时展示） -->
+            <ng-container *ngIf="isAgentSelected(worker.id)">
+              <div class="agno-webhook-config__worker-prompt">
+                <span class="agno-webhook-config__wp-label">提示词<span
+                    class="agno-webhook-config__required">*</span></span>
+                <input type="text" class="agno-webhook-config__wp-input"
+                  [class.agno-webhook-config__wp-input--error]="isPromptError(worker.id)"
+                  [(ngModel)]="agentPrompts[worker.id]" placeholder="webhook触发，字段如{这个json}，请触发agent后续逻辑。" />
+                <div class="agno-webhook-config__err-msg" *ngIf="isPromptError(worker.id)">提示词不能为空</div>
+              </div>
+            </ng-container>
+          </div>
+
+          <div *ngIf="workerListLoading && workerList.length > 0" class="agno-webhook-config__worker-load-more">
+            <nz-spin nzSimple nzSize="small"></nz-spin>
+          </div>
+        </div>
+
+        <!-- 数字员工组（整组触发：保存时展开为成员 target） -->
+        <div class="agno-webhook-config__team-block">
+          <div class="agno-webhook-config__team-title">
+            <i class="ph ph-users-three" aria-hidden="true"></i>
+            数字员工组
+            <span class="agno-webhook-config__team-hint">选中整组后，组内每个成员各触发一次</span>
+          </div>
+
+          <div class="agno-webhook-config__worker-search">
+            <i class="ph ph-magnifying-glass agno-webhook-config__ws-icon" aria-hidden="true"></i>
+            <input type="text" placeholder="搜索数字员工组..." [(ngModel)]="teamSearchText" />
+          </div>
+
+          <div class="agno-webhook-config__worker-list">
+            <div *ngIf="teamListLoading" class="agno-webhook-config__worker-loading">
+              <nz-spin nzSimple nzSize="small"></nz-spin> 加载中...
+            </div>
+            <div *ngIf="!teamListLoading && !filteredTeamList.length" class="agno-webhook-config__worker-empty">
+              暂无数字员工组
+            </div>
+
+            <div *ngFor="let team of filteredTeamList; trackBy: trackByTeamId" class="agno-webhook-config__worker-item"
+              [class.agno-webhook-config__worker-item--sel]="isTeamSelected(team.teamId)">
+              <label class="agno-webhook-config__worker-label">
+                <input type="checkbox" [checked]="isTeamSelected(team.teamId)" (change)="toggleTeam(team)" />
+                <span class="agno-webhook-config__worker-line" [title]="team.title + (team.description ? '  ' + team.description : '')">
+                  <span class="agno-webhook-config__worker-name">{{ team.title }}</span>
+                  <span class="agno-webhook-config__worker-desc">{{ (team.members?.length || 0) }} 名成员<span
+                      *ngIf="team.description"> · {{ team.description }}</span></span>
+                </span>
+              </label>
+              <ng-container *ngIf="isTeamSelected(team.teamId)">
+                <div class="agno-webhook-config__worker-prompt">
+                  <span class="agno-webhook-config__wp-label">提示词<span
+                      class="agno-webhook-config__required">*</span></span>
+                  <input type="text" class="agno-webhook-config__wp-input"
+                    [class.agno-webhook-config__wp-input--error]="isTeamPromptError(team.teamId)"
+                    [(ngModel)]="teamPrompts[team.teamId]"
+                    placeholder="该组每个成员都会收到这条提示词，可用{字段名}或{json}占位。" />
+                  <div class="agno-webhook-config__err-msg" *ngIf="isTeamPromptError(team.teamId)">提示词不能为空</div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 任务超时提醒 -->
+      <div class="agno-webhook-config__section">
+        <div class="agno-webhook-config__section-title">
+          <span class="agno-webhook-config__step">4</span> 任务超时提醒
+          <span class="agno-webhook-config__section-desc">任务执行完成或异常时的通知配置。</span>
+        </div>
+        <app-task-notify-config
+          [groupName]="groupName"
+          [showModeSelector]="true"
+          [(value)]="draft.notifyConfig">
+        </app-task-notify-config>
+      </div>
+
+      <!-- Footer -->
+      <div class="agno-webhook-config__form-footer">
+        <button type="button" class="agno-webhook-config__btn-cancel" (click)="goToList()">取消</button>
+        <button type="button" class="agno-webhook-config__btn-save" (click)="saveRule()">保存</button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ─── Callback URL Modal ─── -->
+  <div class="agno-webhook-config__overlay" *ngIf="showCallbackModal" (click)="closeCallbackModal()">
+    <div class="agno-webhook-config__modal" (click)="$event.stopPropagation()">
+      <div class="agno-webhook-config__modal-header">
+        <h3>Webhook 接收地址</h3>
+        <button type="button" class="agno-webhook-config__modal-close" (click)="closeCallbackModal()">
+          <span nz-icon nzType="close" nzTheme="outline"></span>
+        </button>
+      </div>
+      <div class="agno-webhook-config__modal-body">
+        <!-- 来源 tab -->
+        <div class="agno-webhook-config__cb-tabs">
+          <button *ngFor="let cb of callbackUrls" type="button" class="agno-webhook-config__cb-tab"
+            [class.agno-webhook-config__cb-tab--active]="activeCallbackTab === cb.key"
+            (click)="switchCallbackTab(cb.key)">
+            {{ cb.label }}
+          </button>
+        </div>
+
+        <label class="agno-webhook-config__field-label">回调 URL</label>
+        <div class="agno-webhook-config__url-row">
+          <div class="agno-webhook-config__url-box">{{ activeCallbackUrl }}</div>
+          <button type="button" class="agno-webhook-config__btn-copy" (click)="copyCallbackUrl()">
+            <i class="ph ph-copy" aria-hidden="true"></i>
+            复制
+          </button>
+        </div>
+        <div class="agno-webhook-config__modal-tip">{{ activeCallbackDesc }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 条件重置确认弹窗 -->
+<ng-template #conditionResetConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon">⚠️</div>
+    <div class="agno-confirm-modal__title">触发条件将被清空</div>
+    <div class="agno-confirm-modal__text">切换字段来源后，当前已配置的触发条件将全部清空，是否继续？</div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="cancelConditionReset()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="confirmConditionReset()">继续</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 删除确认弹窗（走全局 agno-confirm-modal 样式） -->
+<ng-template #deleteRuleConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon">⚠️</div>
+    <div class="agno-confirm-modal__title">确认删除</div>
+    <div class="agno-confirm-modal__text">
+      确定要删除该 Webhook 规则
+      <strong>{{ deleteRuleConfirmTarget }}</strong> 吗？删除后不可恢复。
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">取消</button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="ref.close('confirm')">删除</button>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,17 @@
+<div class="chat-composer-editor" (click)="onContainerClick($event)">
+  <div
+    #editor
+    class="chat-composer-editor__field"
+    role="textbox"
+    aria-multiline="true"
+    [attr.aria-label]="placeholder"
+    [attr.contenteditable]="disabled ? 'false' : 'true'"
+    [attr.data-placeholder]="placeholder"
+    (input)="onEditorInput()"
+    (keydown)="onKeyDown($event)"
+    (compositionstart)="onCompositionStart()"
+    (compositionend)="onCompositionEnd()"
+    (blur)="onEditorBlur()"
+    (paste)="onPaste($event)"
+  ></div>
+</div>

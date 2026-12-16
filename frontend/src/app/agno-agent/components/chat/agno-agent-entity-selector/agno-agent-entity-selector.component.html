@@ -1,0 +1,12 @@
+<div class="flex flex-col gap-2">
+  <div class="text-xs font-medium uppercase text-primary">{{ (state$ | async)?.mode === 'team' ? 'Team' : 'Agent' }}</div>
+  <nz-select
+    [ngModel]="currentValue"
+    (ngModelChange)="onSelect($event)"
+    class="w-full"
+    [nzPlaceHolder]="(state$ | async)?.mode === 'team' ? 'Select Team' : 'Select Agent'"
+    nzAllowClear
+  >
+    <nz-option *ngFor="let e of entities" [nzValue]="e.id" [nzLabel]="e.name"></nz-option>
+  </nz-select>
+</div>

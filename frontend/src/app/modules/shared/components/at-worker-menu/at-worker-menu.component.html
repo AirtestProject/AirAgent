@@ -1,0 +1,31 @@
+<div #menuRef class="at-worker-menu" [ngStyle]="{ 'top.px': top, 'left.px': left }">
+  <ng-container *ngFor="let row of rows(); let i = index">
+    <div *ngIf="row.showDivider" class="at-worker-menu__divider"></div>
+    <div
+      class="at-worker-menu__item"
+      [class.at-worker-menu__item--active]="i === activeIndex()"
+      [class.at-worker-menu__item--prioritized]="row.item.section === 'prioritized'"
+      (mousedown)="onItemMousedown($event, row.item)"
+      (mouseenter)="onItemHover(i)"
+    >
+      <div class="at-worker-menu__item-avatar">
+        <img
+          *ngIf="row.item.avatar"
+          [src]="row.item.avatar"
+          [alt]="row.item.displayName"
+          class="at-worker-menu__item-avatar-img"
+        />
+        <span *ngIf="!row.item.avatar" class="at-worker-menu__item-avatar-placeholder">
+          {{ row.item.displayName?.charAt(0) || '@' }}
+        </span>
+      </div>
+      <div class="at-worker-menu__item-content">
+        <span class="at-worker-menu__item-name">{{ row.item.displayName }}</span>
+        <span class="at-worker-menu__item-desc">{{ row.item.description }}</span>
+      </div>
+    </div>
+  </ng-container>
+  <div class="at-worker-menu__empty" *ngIf="rows().length === 0">
+    <app-agno-empty-state text="暂无可用专家" inline></app-agno-empty-state>
+  </div>
+</div>

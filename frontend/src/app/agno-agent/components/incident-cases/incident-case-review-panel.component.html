@@ -1,0 +1,184 @@
+<section class="incident-review" role="dialog" aria-modal="true" aria-label="草稿审核">
+  <header class="incident-review__bar">
+    <button type="button" class="incident-review__back" (click)="close()">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      返回列表
+    </button>
+    <h2 class="incident-review__heading">{{ readonly ? '草稿详情' : '审核草稿' }}</h2>
+    <span class="incident-review__status" *ngIf="statusLabel">{{ statusLabel }}</span>
+  </header>
+
+  <div class="incident-review__loading" *ngIf="loading">正在加载草稿…</div>
+  <app-agno-empty-state *ngIf="!loading && loadError" [text]="loadError" size="medium"></app-agno-empty-state>
+
+  <div class="incident-review__body" *ngIf="!loading && draft as item">
+    <div class="incident-review__form">
+      <label class="incident-field">
+        <span>标题</span>
+        <input [disabled]="readonly" maxlength="200" [(ngModel)]="title" />
+      </label>
+      <label class="incident-field">
+        <span><i class="incident-required" aria-hidden="true">*</i>症状</span>
+        <textarea [disabled]="readonly" rows="5" maxlength="4000" required [(ngModel)]="symptom"></textarea>
+      </label>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span><i class="incident-required" aria-hidden="true">*</i>类型</span>
+          <select [disabled]="readonly" required [(ngModel)]="caseType">
+            <option value="bug">缺陷</option>
+            <option value="non_bug">非缺陷</option>
+            <option value="consult">咨询类型</option>
+          </select>
+        </label>
+        <label class="incident-field">
+          <span>责任</span>
+          <input [disabled]="readonly" [(ngModel)]="responsibility" />
+        </label>
+      </div>
+      <label class="incident-field">
+        <span>根因</span>
+        <textarea [disabled]="readonly" rows="3" [(ngModel)]="rootCause"></textarea>
+      </label>
+      <label class="incident-field">
+        <span>处理说明</span>
+        <textarea [disabled]="readonly" rows="3" [(ngModel)]="resolution"></textarea>
+      </label>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span>页面</span>
+          <input [disabled]="readonly" [(ngModel)]="signalPage" />
+        </label>
+        <label class="incident-field">
+          <span>接口</span>
+          <input [disabled]="readonly" [(ngModel)]="apiPath" />
+        </label>
+      </div>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span>界面文案</span>
+          <input [disabled]="readonly" [(ngModel)]="uiText" />
+        </label>
+        <label class="incident-field">
+          <span>错误码</span>
+          <input [disabled]="readonly" [(ngModel)]="errorCode" />
+        </label>
+      </div>
+      <label class="incident-field">
+        <span>标签</span>
+        <input [disabled]="readonly" [(ngModel)]="tagsText" placeholder="多个标签用逗号分隔" />
+      </label>
+      <label class="incident-field">
+        <span>剧本</span>
+        <input [disabled]="true" [ngModel]="playbookId" />
+      </label>
+      <label class="incident-field" *ngIf="!readonly">
+        <span>备注</span>
+        <textarea rows="2" [(ngModel)]="note" placeholder="建案或合并时写入本次出现记录"></textarea>
+      </label>
+
+      <div class="incident-meta">
+        <p>来源用户 {{ item.sourceUser || '—' }}</p>
+        <p>环境 {{ item.env || '—' }}</p>
+        <p>文件 {{ item.filename || '—' }}</p>
+        <button type="button" class="incident-link" *ngIf="item.sourceSessionId" (click)="openSession()">打开来源会话</button>
+        <button type="button" class="incident-link" *ngIf="item.caseId" (click)="viewCase.emit(item.caseId)">查看正式案</button>
+      </div>
+
+      <div class="incident-actions" *ngIf="!readonly">
+        <button type="button" class="incident-btn incident-btn--primary" [disabled]="submitting" (click)="createCase('bug_need_edit')">确认为缺陷并建案</button>
+        <button type="button" class="incident-btn" [disabled]="submitting" (click)="createCase('non_bug')">确认为非缺陷并建案</button>
+        <button type="button" class="incident-btn incident-btn--ghost" [disabled]="submitting" (click)="askSkip()">暂不处理</button>
+      </div>
+    </div>
+
+    <aside class="incident-review__side">
+      <section *ngIf="item.evidenceRefs.length">
+        <h3>证据指针</h3>
+        <ul>
+          <li *ngFor="let ref of item.evidenceRefs">{{ ref.type || 'ref' }} {{ ref.path }} {{ ref.note }}</li>
+        </ul>
+      </section>
+      <section *ngIf="!readonly">
+        <div class="incident-side-head">
+          <h3>相似案例</h3>
+          <button type="button" class="incident-link" [disabled]="similarLoading" (click)="refreshSimilar()">按当前症状刷新</button>
+        </div>
+        <p class="incident-muted" *ngIf="similarLoading">正在检索…</p>
+        <app-agno-empty-state *ngIf="!similarLoading && !similar.length" text="暂无相似案，可直接建新案" size="small" plain></app-agno-empty-state>
+        <article class="incident-similar" *ngFor="let item of similar">
+          <h4>{{ item.title || '（无标题）' }}</h4>
+          <p>{{ item.symptom || '—' }}</p>
+          <div class="incident-similar__meta">
+            <p class="incident-muted">出现 {{ item.occurrenceCount }} 次<span *ngIf="item.lastSeenAt !== '—'"> · {{ item.lastSeenAt }}</span></p>
+            <span class="incident-similar__score" *ngIf="item.score">相似度 {{ item.score }}</span>
+          </div>
+          <div class="incident-similar__actions">
+            <button type="button" class="incident-link" (click)="viewCase.emit(item.id)">查看</button>
+            <button type="button" class="incident-btn" [disabled]="submitting" (click)="askMerge(item)">合并到此</button>
+          </div>
+        </article>
+      </section>
+      <section class="incident-ai-draft">
+        <div class="incident-side-head">
+          <h3>AI 草稿</h3>
+          <button type="button" class="incident-link" (click)="aiDraftOpen = !aiDraftOpen">
+            {{ aiDraftOpen ? '收起' : '展开' }}
+          </button>
+        </div>
+        <ng-container *ngIf="aiDraftOpen">
+          <p class="incident-warn" *ngIf="aiTruncated">AI 草稿曾截断</p>
+          <pre *ngIf="aiDraftText; else noDraft">{{ aiDraftText }}</pre>
+          <ng-template #noDraft><p class="incident-muted">没有 AI 草稿</p></ng-template>
+        </ng-container>
+      </section>
+      <section class="incident-conclusion" *ngIf="item.aiConclusion">
+        <div class="incident-side-head">
+          <h3>结论</h3>
+          <button type="button" class="incident-link" (click)="conclusionOpen = !conclusionOpen">
+            {{ conclusionOpen ? '收起' : '展开' }}
+          </button>
+        </div>
+        <p class="incident-conclusion__body" *ngIf="conclusionOpen">{{ item.aiConclusion }}</p>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<ng-template #mergeConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+      </span>
+      合并到已有案例
+    </h3>
+    <p class="agno-confirm-modal__text" *ngIf="mergeTarget as target">
+      将当前草稿合并到「{{ target.title || '（无标题）' }}」，该案目前出现 {{ target.occurrenceCount }} 次。
+    </p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm" (click)="ref.close('confirm')">确认合并</button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #skipConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+      </span>
+      暂不处理
+    </h3>
+    <label class="incident-field incident-skip-field">
+      <span>跳过原因</span>
+      <textarea rows="3" [(ngModel)]="skipReason" placeholder="选填，例如信息不足，待复现"></textarea>
+    </label>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="ref.close('cancel')">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm" [disabled]="submitting" (click)="ref.close('confirm')">确认跳过</button>
+    </div>
+  </div>
+</ng-template>

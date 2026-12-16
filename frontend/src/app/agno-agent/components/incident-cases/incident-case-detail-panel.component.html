@@ -1,0 +1,131 @@
+<section class="incident-detail" role="dialog" aria-modal="true" aria-label="正式案例">
+  <header class="incident-detail__bar">
+    <button type="button" class="incident-detail__back" (click)="close()">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      返回列表
+    </button>
+    <h2>{{ editing ? '编辑案例' : '正式案例' }}</h2>
+    <button type="button" class="incident-detail__delete" *ngIf="detail && !editing" (click)="requestDelete()">
+      <i class="ph ph-trash" aria-hidden="true"></i> 删除
+    </button>
+  </header>
+
+  <div class="incident-detail__loading" *ngIf="loading">正在加载案例…</div>
+  <app-agno-empty-state *ngIf="!loading && loadError" [text]="loadError" size="medium"></app-agno-empty-state>
+
+  <div class="incident-detail__body" *ngIf="!loading && detail as item">
+    <div class="incident-detail__form">
+      <label class="incident-field">
+        <span>标题</span>
+        <input [disabled]="!editing" maxlength="200" [(ngModel)]="title" />
+      </label>
+      <label class="incident-field">
+        <span><i class="incident-required" *ngIf="editing" aria-hidden="true">*</i>症状</span>
+        <textarea [disabled]="!editing" rows="5" maxlength="4000" [(ngModel)]="symptom"></textarea>
+      </label>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span><i class="incident-required" *ngIf="editing" aria-hidden="true">*</i>类型</span>
+          <select *ngIf="editing; else caseTypeReadonly" [(ngModel)]="caseType">
+            <option value="bug">缺陷</option>
+            <option value="non_bug">非缺陷</option>
+            <option value="consult">咨询类型</option>
+          </select>
+          <ng-template #caseTypeReadonly>
+            <input disabled [value]="caseTypeText" />
+          </ng-template>
+        </label>
+        <label class="incident-field">
+          <span>责任</span>
+          <input [disabled]="!editing" [(ngModel)]="responsibility" />
+        </label>
+      </div>
+      <label class="incident-field">
+        <span>根因</span>
+        <textarea [disabled]="!editing" rows="3" [(ngModel)]="rootCause"></textarea>
+      </label>
+      <label class="incident-field">
+        <span>处理说明</span>
+        <textarea [disabled]="!editing" rows="3" [(ngModel)]="resolution"></textarea>
+      </label>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span>页面</span>
+          <input [disabled]="!editing" [(ngModel)]="signalPage" />
+        </label>
+        <label class="incident-field">
+          <span>接口</span>
+          <input [disabled]="!editing" [(ngModel)]="apiPath" />
+        </label>
+      </div>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span>界面文案</span>
+          <input [disabled]="!editing" [(ngModel)]="uiText" />
+        </label>
+        <label class="incident-field">
+          <span>错误码</span>
+          <input [disabled]="!editing" [(ngModel)]="errorCode" />
+        </label>
+      </div>
+      <label class="incident-field">
+        <span>标签</span>
+        <input [disabled]="!editing" [(ngModel)]="tagsText" placeholder="多个标签用逗号分隔" />
+      </label>
+      <div class="incident-field-row">
+        <label class="incident-field">
+          <span>剧本</span>
+          <input [disabled]="!editing" [(ngModel)]="playbookId" />
+        </label>
+        <label class="incident-field">
+          <span>项目组</span>
+          <input [disabled]="!editing" [(ngModel)]="groupName" />
+        </label>
+      </div>
+
+      <div class="incident-meta">
+        <p>出现次数 {{ item.occurrenceCount }}</p>
+        <p>最近出现 {{ item.lastSeenAt }}</p>
+        <p>环境 {{ item.env || '—' }}</p>
+      </div>
+
+      <div class="incident-detail__actions" *ngIf="!editing">
+        <button type="button" class="incident-btn incident-btn--primary" (click)="beginEdit()">
+          <i class="ph ph-pencil-simple" aria-hidden="true"></i> 编辑
+        </button>
+      </div>
+      <div class="incident-detail__actions" *ngIf="editing">
+        <button type="button" class="incident-btn incident-btn--primary" [disabled]="submitting" (click)="saveEdit()">保存</button>
+        <button type="button" class="incident-btn" [disabled]="submitting" (click)="cancelEdit()">取消</button>
+      </div>
+    </div>
+
+    <aside class="incident-detail__side">
+      <section>
+        <h3>出现记录</h3>
+        <app-agno-empty-state *ngIf="!item.occurrences.length" text="暂无出现记录" size="small" plain></app-agno-empty-state>
+        <article *ngFor="let occ of item.occurrences">
+          <p>{{ occ.createdAt }} · {{ occ.env || '—' }}</p>
+          <p *ngIf="occ.aiConclusion">{{ occ.aiConclusion }}</p>
+          <p *ngIf="occ.note">{{ occ.note }}</p>
+          <button type="button" class="incident-link" *ngIf="occ.sessionId" (click)="openSession(occ.sessionId)">打开会话</button>
+        </article>
+      </section>
+      <section class="incident-ai-draft">
+        <div class="incident-side-head">
+          <h3>AI 草稿</h3>
+          <button type="button" class="incident-link" (click)="aiDraftOpen = !aiDraftOpen">
+            {{ aiDraftOpen ? '收起' : '展开' }}
+          </button>
+        </div>
+        <ng-container *ngIf="aiDraftOpen">
+          <p class="incident-detail__warn" *ngIf="aiTruncated">AI 草稿曾截断</p>
+          <pre *ngIf="aiDraftText; else noDraft">{{ aiDraftText }}</pre>
+          <ng-template #noDraft><p class="incident-muted">没有 AI 草稿</p></ng-template>
+        </ng-container>
+      </section>
+    </aside>
+  </div>
+</section>

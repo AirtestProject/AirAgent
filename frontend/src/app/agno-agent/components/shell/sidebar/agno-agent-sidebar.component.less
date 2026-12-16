@@ -1,0 +1,341 @@
+:host {
+  display: block;
+}
+
+/* ============ 侧栏容器 ============ */
+.agno-sidebar {
+  width: 301px;
+  background-color: #fff;
+  background-image:
+    radial-gradient(210px 230px at 55% -4%, rgba(154, 220, 251, 0.27), transparent 70%),
+    radial-gradient(190px 215px at 42% 2%, rgba(212, 185, 250, 0.196), transparent 55%),
+    radial-gradient(330px 285px at 102% 2%, rgba(151, 225, 255, 0.15), transparent 72%);
+  background-repeat: no-repeat;
+  border-right: 1px solid var(--agent-border);
+  transition: width 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agno-sidebar--collapsed {
+  width: 68px;
+}
+
+/* ============ 顶部品牌区 ============ */
+.agno-sidebar__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 16px 12px 8px;
+}
+
+.agno-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background-color: var(--agent-hover);
+  }
+}
+
+.agno-sidebar__logo-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.agno-sidebar__brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agno-sidebar__brand-name {
+  font-size: 24px;
+  font-weight: 900;
+  font-family: Roboto, var(--agent-font-body);
+  line-height: 1.15;
+  color: var(--agent-primary);
+  white-space: nowrap;
+}
+
+.agno-sidebar__brand-sub {
+  font-size: 10px;
+  font-weight: 400;
+  font-family: Roboto, var(--agent-font-body);
+  letter-spacing: 0.3em;
+  line-height: 1.4;
+  color: var(--agent-muted);
+  white-space: nowrap;
+}
+
+.agno-sidebar__version-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--agent-accent-soft);
+  color: var(--agent-accent);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.agno-sidebar__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--agent-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background-color: #fff;
+    color: var(--agent-primary);
+  }
+}
+
+/* ============ 可滚动主体 ============ */
+.agno-sidebar__scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ============ 主导航 ============ */
+.agno-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+}
+
+.agno-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-default-primary);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover:not(:disabled) {
+    background-color: var(--agent-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.agno-nav__item--active {
+  background-color: var(--agent-hover);
+  color: var(--agent-primary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--agent-hover);
+  }
+
+  .agno-nav__icon {
+    /* Sidebar 选中态不改变图标颜色 */
+    color: #434343;
+  }
+}
+
+.agno-nav__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  font-size: 18px;
+  line-height: 1;
+  color: #434343;
+}
+
+.agno-nav__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============ 会话区 ============ */
+.agno-sidebar__sessions {
+  flex: 1 0 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.agno-sidebar__sessions--hidden {
+  display: none;
+}
+
+/* ============ 底部区 ============ */
+.agno-sidebar__bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--agent-border-light);
+}
+
+.agno-sidebar__bottom-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-default-primary);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background-color: var(--agent-hover);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &--active {
+    background-color: var(--agent-hover);
+
+    .agno-nav__icon {
+      color: var(--agent-accent);
+    }
+  }
+
+  .agno-nav__label {
+    flex: 0 1 auto;
+  }
+}
+
+/* 更新日志红点 */
+.agno-nav__icon--badge-wrap {
+  position: relative;
+}
+
+.agno-sidebar__update-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--agent-success);
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 6px 2px rgba(34, 197, 94, 0.5);
+  pointer-events: none;
+}
+
+/* ============ 收起态：窄图标条 ============ */
+.agno-sidebar--collapsed {
+  .agno-sidebar__header {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0 8px;
+  }
+
+  .agno-sidebar__brand {
+    flex: 0 0 auto;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .agno-sidebar__brand-text {
+    display: none;
+  }
+
+  .agno-sidebar__nav {
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .agno-sidebar__bottom {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .agno-sidebar__bottom-item {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .agno-nav__item {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .agno-nav__label {
+    display: none;
+  }
+}
+
+/* ============ a11y 焦点环 ============ */
+.agno-nav__item:focus-visible,
+.agno-sidebar__toggle:focus-visible,
+.agno-sidebar__brand:focus-visible {
+  outline: none;
+  box-shadow: var(--agent-focus-ring);
+}

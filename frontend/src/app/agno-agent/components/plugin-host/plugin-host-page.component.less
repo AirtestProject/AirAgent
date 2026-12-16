@@ -1,0 +1,155 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+
+.plugin-host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 18px 6px 0 18px;
+  overflow: hidden;
+  font-family: var(--agent-font-body);
+
+  // ── 页头 ──────────────────────────────────────────────────────
+  &__header {
+    flex-shrink: 0;
+  }
+
+  &__title-area {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  &__header-icon {
+    flex-shrink: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--agent-primary);
+    flex-shrink: 0;
+  }
+
+  // ── 卡片式标签页（浏览器 / IDE 风格） ──────────────────────────
+  &__tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    // 底线：active tab 用 margin-bottom: -1px 覆盖其底部那一段
+    border-bottom: 1px solid var(--agent-border);
+  }
+
+  &__tab {
+    position: relative;
+    padding: 7px 18px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 400;
+    font-family: var(--agent-font-body);
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--agent-muted);
+    background: transparent;
+    // 上、左、右有边框；底部透明（由 --active 覆盖）
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    // 向下延伸 1px，覆盖容器 border-bottom，让 active tab 与内容区无缝连接
+    margin-bottom: -1px;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    &:hover:not(&--active) {
+      color: var(--agent-text-secondary);
+      background: var(--agent-surface-subtle);
+      border-color: var(--agent-border-light);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &--active {
+      color: var(--agent-primary);
+      font-weight: 500;
+      background: var(--agent-bg);
+      // 三边实线边框 + 底边与背景同色（"断开"容器底线，与内容区融为一体）
+      border-color: var(--agent-border);
+      border-bottom: 1px solid var(--agent-bg);
+    }
+  }
+
+  &__tab-icon {
+    font-size: 13px;
+    line-height: 1;
+    margin-right: 4px;
+    /* 图标颜色不随 tab active 变化 */
+    color: var(--agent-muted);
+  }
+
+  &__tab--active &__tab-icon {
+    color: var(--agent-muted);
+  }
+
+  // ── iframe 容器：flex 撑满剩余高度 ──────────────────────────────
+  &__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin-left: -18px;
+    margin-right: -6px;
+  }
+
+  &__iframe {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border: none;
+    outline: none;
+    display: block;
+    background: var(--agent-bg);
+  }
+
+  &__sdk {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: var(--agent-bg);
+  }
+
+  &__sdk-host {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: auto;
+  }
+
+  &__empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__loading {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--agent-muted);
+    font-size: 13px;
+  }
+}

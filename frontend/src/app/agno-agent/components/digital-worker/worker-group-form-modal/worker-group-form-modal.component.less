@@ -1,0 +1,137 @@
+/* ── 数字员工组 新建/编辑 弹窗 ── */
+.wg-form {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.wg-form__field {
+  margin-bottom: 0.75rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.wg-form__label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.wg-form__required {
+  margin-left: 2px;
+  font-weight: 500;
+  color: #e5404f;
+}
+
+.wg-form__optional {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.wg-form__members {
+  width: 100%;
+}
+
+/* 校验失败：输入框红色边框（数字员工 surface 保留 focus 边框，仅换色） */
+.wg-form__control--error {
+  &,
+  &:hover {
+    border-color: #e5404f;
+  }
+
+  &:focus {
+    border-color: #e5404f;
+    box-shadow: 0 0 0 2px rgba(229, 64, 79, 0.12);
+  }
+}
+
+.wg-form__error {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #e5404f;
+}
+
+.wg-form__hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.wg-form__retry {
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font-size: inherit;
+  color: #759ff7;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:hover {
+    color: #5d8ef5;
+  }
+}
+
+/* 成员选项：头像 + 展示名 + 分类 */
+.wg-member-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.wg-member-option__avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(117, 159, 247, 0.1);
+}
+
+.wg-member-option__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.wg-member-option__category {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  /* iOS：输入框字号 < 16px 聚焦会放大页面（nz-modal 底部按钮挂在 overlay 下，热区见 styles.less 的 .wg-form-modal） */
+  .wg-form__control {
+    font-size: 1rem;
+  }
+
+  .wg-form__retry {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .wg-member-option {
+    min-height: 40px;
+  }
+}

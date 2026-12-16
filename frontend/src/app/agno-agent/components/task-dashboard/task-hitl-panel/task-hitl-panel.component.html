@@ -1,0 +1,225 @@
+<!--
+  HITL 交互面板：填空 / 选择二选一。
+
+  注：此处不在外层 stopPropagation mousedown/click。
+  父组件 task-dashboard-page 依赖冒泡到 task-card 根节点的 mousedown
+  来设置 cardPressState，并通过 .task-hitl 选择器判定"落在交互区内 → 不跳转"。
+  若在此处打断冒泡，反而会让 cardPressState 保持 null、click 时误判为可跳转。
+
+  结果：
+  - 点击 HITL 面板内部控件 → 不跳转，纯内联交互
+  - 点击卡片标题 / 元信息 / 空白处 → 仍可跳转到详情页处理
+
+  布局策略（配合 .task-card 严格定高）：
+  - 题干：1 行 ellipsis + tooltip 看完整
+  - 选项：全部直接渲染在 .task-hitl__options 容器内，超出时容器内部纵向滚动
+    （所有选项始终在同一上下文，不再折叠到 popover；视觉连续不割裂）
+  - 提交按钮：常规底部 footer + 错误 / waiting 状态文案
+-->
+<div class="task-hitl" [class.task-hitl--no-footer]="!showFooter" *ngIf="kind !== 'none'">
+  <!-- Im群 / 需求管理系统（右上角） -->
+  <div class="task-hitl__im-bar" *ngIf="kind !== 'external' && (canOpenIm || session?.redmineUrl)">
+    <button *ngIf="session?.redmineUrl" type="button" class="task-hitl__redmine-btn"
+      (click)="openRedmineIssue($event)" title="跳转Redmine" aria-label="跳转Redmine">
+      <img src="assets/icon/redmine.svg" alt="" aria-hidden="true" />
+    </button>
+    <ng-container *ngIf="canOpenIm">
+    <ng-container *ngIf="session?.imGroup; else createImHitl">
+      <button type="button" class="task-hitl__im-btn"
+        (click)="openExistingImGroup($event)" [title]="imName">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        <span>{{ imName }}</span>
+      </button>
+    </ng-container>
+    <ng-template #createImHitl>
+      <button type="button" class="task-hitl__im-btn"
+        (click)="openImGroup($event)" [title]="'创建' + imName + '群'">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>创建{{ imName }}群</span>
+      </button>
+    </ng-template>
+    </ng-container>
+  </div>
+
+  <!-- ============== 外部审核等待态 ============== -->
+  <div *ngIf="kind === 'external'" class="task-hitl__external">
+    <span class="task-hitl__external-dot"></span>
+    <span class="task-hitl__external-text">外部审核暂停中……</span>
+  </div>
+
+  <!-- ============== 填空题 ============== -->
+  <form *ngIf="kind === 'input'" class="task-hitl__form" (ngSubmit)="submit()">
+    <div class="task-hitl__field" *ngFor="let field of inputFields; trackBy: trackByFieldName">
+      <label class="task-hitl__label" [attr.for]="'hitl-' + session.sessionId + '-' + field.name">
+        <img class="task-hitl__q-icon" src="assets/robot.png" alt="Agent" />
+        <app-hitl-linkified-text [text]="field.description || '请输入详细内容'"></app-hitl-linkified-text>
+      </label>
+      <span class="task-hitl__source-tool" *ngIf="field.sourceToolName">由 {{ field.sourceToolName }} 发起</span>
+      <textarea nz-input class="task-hitl__textarea" [id]="'hitl-' + session.sessionId + '-' + field.name"
+        [(ngModel)]="field.value" [name]="'hitl-' + field.name" [disabled]="submitting"
+        [nzAutosize]="{ minRows: 3, maxRows: 5 }" placeholder="请输入...">
+      </textarea>
+    </div>
+  </form>
+
+  <!-- ============== 选择题 ============== -->
+  <div *ngIf="kind === 'feedback'" class="task-hitl__form">
+    <div class="task-hitl__group"
+      *ngFor="let schema of feedbackSchemas; let schemaIndex = index; trackBy: trackBySchemaIndex">
+      <!-- 题干：1 行 ellipsis，hover tooltip 看完整 -->
+      <div class="task-hitl__group-title">
+        <img class="task-hitl__q-icon" src="assets/robot.png" alt="Agent" />
+        <span class="task-hitl__group-question" [nz-tooltip]="schema.question"
+          nzTooltipPlacement="topLeft">
+          <app-hitl-linkified-text [text]="schema.question"></app-hitl-linkified-text>
+        </span>
+        <span class="task-hitl__group-hint" *ngIf="schema.multiSelect">（多选）</span>
+      </div>
+      <div class="task-hitl__source-tool" *ngIf="schema.sourceToolName">由 {{ schema.sourceToolName }} 发起</div>
+
+      <!-- 单选：全部选项直接渲染，容器超出滚动 -->
+      <nz-radio-group *ngIf="!schema.multiSelect" class="task-hitl__options" [(ngModel)]="singleSelections[schemaIndex]"
+        [nzDisabled]="submitting">
+        <label nz-radio class="task-hitl__option" *ngFor="let opt of schema.options; trackBy: trackByOptionLabel"
+          [nzValue]="opt.label">
+          <span class="task-hitl__option-label">{{ opt.label }}</span>
+          <span class="task-hitl__option-desc" *ngIf="opt.description" [title]="opt.description">{{ opt.description
+            }}</span>
+        </label>
+        <!-- 其他（自由输入） -->
+        <label nz-radio class="task-hitl__option task-hitl__option--other" *ngIf="schema.allowFreeText"
+          [nzValue]="OTHER_VALUE">
+          <span class="task-hitl__option-label">其他</span>
+        </label>
+      </nz-radio-group>
+
+      <!-- 多选：全部选项直接渲染，容器超出滚动 -->
+      <div *ngIf="schema.multiSelect" class="task-hitl__options">
+        <label nz-checkbox class="task-hitl__option" *ngFor="let opt of schema.options; trackBy: trackByOptionLabel"
+          [nzChecked]="isMultiChecked(schemaIndex, opt.label)" [nzDisabled]="submitting"
+          (nzCheckedChange)="toggleMulti(schemaIndex, opt.label, $event)">
+          <span class="task-hitl__option-label">{{ opt.label }}</span>
+          <span class="task-hitl__option-desc" *ngIf="opt.description" [title]="opt.description">{{ opt.description
+            }}</span>
+        </label>
+        <!-- 其他（自由输入） -->
+        <label nz-checkbox class="task-hitl__option task-hitl__option--other" *ngIf="schema.allowFreeText"
+          [nzChecked]="isMultiChecked(schemaIndex, OTHER_VALUE)" [nzDisabled]="submitting"
+          (nzCheckedChange)="toggleMulti(schemaIndex, OTHER_VALUE, $event)">
+          <span class="task-hitl__option-label">其他</span>
+        </label>
+      </div>
+
+      <!-- "其他"自由输入框 -->
+      <div class="task-hitl__other-input-area" *ngIf="schema.allowFreeText && isOtherSelected(schemaIndex)">
+        <textarea nz-input class="task-hitl__other-input" placeholder="请输入其他选项内容"
+          [ngModel]="otherFreeTexts[schemaIndex] ?? ''"
+          (ngModelChange)="otherFreeTexts[schemaIndex] = $event"
+          [disabled]="submitting"
+          [nzAutosize]="{ minRows: 1, maxRows: 4 }"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== 输出审核 ============== -->
+  <div *ngIf="kind === 'output_review'" class="task-hitl__form task-hitl__confirmations">
+    <div class="task-hitl__confirm-card"
+      *ngFor="let item of outputReviewRequests; let i = index; trackBy: trackByReviewId">
+      <div class="task-hitl__confirm-title">
+        <img class="task-hitl__q-icon" src="assets/robot.png" alt="Agent" />
+        <span class="task-hitl__confirm-question">
+          <app-hitl-linkified-text [text]="item.message"></app-hitl-linkified-text>
+        </span>
+      </div>
+      <div class="task-hitl__confirm-actions">
+        <button type="button" class="task-hitl__confirm-btn task-hitl__confirm-btn--confirm"
+          [class.is-active]="item.approved === true"
+          [class.is-dimmed]="item.approved === false"
+          [disabled]="submitting"
+          (click)="setOutputReviewApproved(item, true)">
+          批准
+        </button>
+        <button type="button" class="task-hitl__confirm-btn task-hitl__confirm-btn--reject"
+          [class.is-active]="item.approved === false"
+          [class.is-dimmed]="item.approved === true"
+          [disabled]="submitting"
+          (click)="setOutputReviewApproved(item, false)">
+          拒绝
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== 二次确认 ============== -->
+  <div *ngIf="kind === 'confirmation'" class="task-hitl__form task-hitl__confirmations">
+    <div class="task-hitl__confirm-card"
+      *ngFor="let item of confirmationRequests; let i = index; trackBy: trackByConfirmId">
+      <div class="task-hitl__confirm-title">
+        <img class="task-hitl__q-icon" src="assets/robot.png" alt="Agent" />
+        <span class="task-hitl__confirm-tool" *ngIf="item.toolName">{{ item.toolName }}</span>
+        <span class="task-hitl__confirm-question">{{ item.sourceToolName ? '确认执行工具么？' : '确认继续么？' }}</span>
+      </div>
+      <div class="task-hitl__confirm-message" *ngIf="item.message">
+        <app-hitl-linkified-text [text]="item.message"></app-hitl-linkified-text>
+      </div>
+      <div class="task-hitl__confirm-note" *ngIf="item.note">
+        <app-hitl-linkified-text [text]="item.note"></app-hitl-linkified-text>
+      </div>
+      <div class="task-hitl__source-tool" *ngIf="item.sourceToolName">由 {{ item.sourceToolName }} 发起</div>
+      <pre class="task-hitl__tool-args" *ngIf="formatToolArgs(item.toolArgs) as args">执行参数：
+{{ args }}</pre>
+      <div class="task-hitl__confirm-actions">
+        <button type="button" class="task-hitl__confirm-btn task-hitl__confirm-btn--confirm"
+          [class.is-active]="isConfirmed(i)"
+          [class.is-dimmed]="isRejected(i)"
+          [disabled]="submitting"
+          (click)="setConfirmed(i, true)">
+          确认
+        </button>
+        <button type="button" class="task-hitl__confirm-btn task-hitl__confirm-btn--reject"
+          [class.is-active]="isRejected(i)"
+          [class.is-dimmed]="isConfirmed(i)"
+          [disabled]="submitting"
+          (click)="setConfirmed(i, false)">
+          拒绝
+        </button>
+      </div>
+      <div class="task-hitl__confirm-reject-area" *ngIf="isRejected(i)">
+        <textarea nz-input class="task-hitl__confirm-reject-input"
+          [placeholder]="isSingleConfirmOnly ? '可填写拒绝理由（选填），再点一次「拒绝」提交' : '可填写拒绝理由（选填）'"
+          [(ngModel)]="item.rejectNote"
+          [disabled]="submitting"
+          [nzAutosize]="{ minRows: 2, maxRows: 4 }"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== 底部操作 / 错误提示 ==============
+       仅当用户已经做过任何输入/选择/决策（hasInteracted），或正处于提交中 / 报错中
+       时才显示。卡片初次渲染、用户尚未操作时整个 footer 隐藏，外层容器通过
+       `task-hitl--no-footer` 同步去除给 absolute footer 预留的底部 padding，
+       不占任何空间。 -->
+  <div class="task-hitl__footer" *ngIf="showFooter">
+    <span class="task-hitl__error" *ngIf="errorMessage">
+      <i nz-icon nzType="exclamation-circle" nzTheme="fill"></i>
+      {{ errorMessage }}
+    </span>
+    <span class="task-hitl__waiting" *ngIf="submitting && !errorMessage">
+      <i nz-icon nzType="loading" nzTheme="outline"></i>
+      已提交，等待 Agent 继续...
+    </span>
+    <button *ngIf="!isSingleConfirmOnly" nz-button nzType="primary" nzSize="small" class="task-hitl__submit"
+      [nzLoading]="submitting" [disabled]="!canSubmit()" (click)="submit()">
+      {{ submitting ? '处理中' : '提交' }}
+    </button>
+  </div>
+</div>

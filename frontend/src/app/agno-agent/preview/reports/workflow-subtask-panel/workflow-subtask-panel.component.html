@@ -1,0 +1,113 @@
+<ng-container *ngIf="activeTaskBlocks.length > 0 || activeTab?.intermediateContent; else tabEmptyBlock">
+
+  <div class="resource-preview-window__intermediate-content" *ngIf="activeTab?.intermediateContent as ic">
+    <div class="resource-preview-window__intermediate-content__header" (click)="toggleIntermediateContent()">
+      <span class="resource-preview-window__intermediate-content__header-icon" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="16" y2="17"/>
+        </svg>
+      </span>
+      <span class="resource-preview-window__intermediate-content__header-title">流程日志</span>
+      <svg class="resource-preview-window__intermediate-content__header-chevron"
+        [class.resource-preview-window__intermediate-content__header-chevron--collapsed]="intermediateContentCollapsed"
+        xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </div>
+    <div *ngIf="!intermediateContentCollapsed" class="resource-preview-window__intermediate-content__body">
+      <markdown mermaid class="resource-preview-window__intermediate-content__markdown"
+        [mermaidOptions]="previewMermaidOptions"
+        [data]="ic"></markdown>
+    </div>
+  </div>
+
+  <ng-container *ngFor="let block of displayTaskBlocks; trackBy: trackByTaskBlock">
+    <markdown
+      *ngIf="block.type === 'markdown'"
+      mermaid
+      class="resource-preview-window__tab-content"
+      [mermaidOptions]="previewMermaidOptions"
+      [data]="block.content || ''"
+      (ready)="onMarkdownReady()"
+    ></markdown>
+    <div *ngIf="block.type === 'reasoning' && block.content" class="resource-preview-window__reasoning-wrap">
+      <div class="resource-preview-window__reasoning-header">
+        <span class="resource-preview-window__reasoning-label">Thinking</span>
+        <button type="button"
+          class="resource-preview-window__reasoning-toggle"
+          [class.resource-preview-window__reasoning-toggle--disabled]="block.streaming"
+          [disabled]="!!block.streaming"
+          [attr.aria-expanded]="!!block.expanded"
+          [attr.aria-label]="block.expanded ? '收起 Thinking' : '展开 Thinking'"
+          (click)="toggleReasoningExpanded(block)">
+          <svg class="resource-preview-window__reasoning-toggle-icon"
+            [class.resource-preview-window__reasoning-toggle-icon--expanded]="block.expanded"
+            xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div *ngIf="block.expanded"
+        #reasoningScrollBody
+        class="resource-preview-window__reasoning"
+        [attr.data-autoscroll]="block.streaming ? '1' : '0'">
+        <markdown class="resource-preview-window__reasoning-md" [data]="block.content"></markdown>
+      </div>
+    </div>
+    <div *ngIf="block.type === 'steer' && block.steer" class="resource-preview-window__steer-context">
+      <div class="resource-preview-window__steer-context__label">补充内容</div>
+      <div class="resource-preview-window__steer-context__queue">
+        <div *ngFor="let steerMsg of block.steer.messages; let steerIdx = index"
+          class="resource-preview-window__steer-context__item">
+          <span class="resource-preview-window__steer-context__index">#{{ block.steer.startIndex + steerIdx }}</span>
+          <span class="resource-preview-window__steer-context__text">{{ steerMsg }}</span>
+        </div>
+      </div>
+    </div>
+    <app-workflow-tool-call-card
+      *ngIf="block.type === 'toolCall' && block.toolCall"
+      [item]="block.toolCall"
+      [resultDisplay]="block.toolCallStrippedResult"
+      [enableImages]="true">
+    </app-workflow-tool-call-card>
+    <div class="workspace-files-list resource-preview-window__workspace-files" *ngIf="block.type === 'workspaceFiles' && block.workspaceFiles?.length">
+      <div *ngFor="let file of block.workspaceFiles" class="workspace-file-item"
+        [class.workspace-file-item--static]="!knowledgeDirectoryEnabled"
+        [attr.role]="knowledgeDirectoryEnabled ? 'button' : null"
+        [attr.tabindex]="knowledgeDirectoryEnabled ? 0 : null"
+        (click)="openWorkspaceFile(file)" (keydown.enter)="openWorkspaceFile(file)">
+        <span class="workspace-file-icon workspace-file-icon--emoji" aria-hidden="true">{{ file.type === 'dir' ? '📁' : '📄' }}</span>
+        <span class="workspace-file-path" [title]="file.filepath">{{ file.filepath }}</span>
+        <span class="workspace-file-badge" [class.workspace-file-badge--personal]="file.source === 'workspace_personal'" [class.workspace-file-badge--group]="file.source !== 'workspace_personal'">
+          {{ file.source === 'workspace_personal' ? '个人' : '组' }}
+        </span>
+      </div>
+    </div>
+  </ng-container>
+
+</ng-container>
+<ng-template #tabEmptyBlock>
+  <div class="resource-preview-window__tab-empty">暂无可展示内容</div>
+</ng-template>
+
+<ng-template #switchGroupConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    </div>
+    <div class="agno-confirm-modal__title">切换项目组</div>
+    <div class="agno-confirm-modal__text">
+      该文件属于项目组「<strong>{{ pendingSwitchGroupName }}</strong>」，是否切换到该组查看？
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel" (click)="cancelSwitchGroup()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm" (click)="confirmSwitchGroup()">切换</button>
+    </div>
+  </div>
+</ng-template>

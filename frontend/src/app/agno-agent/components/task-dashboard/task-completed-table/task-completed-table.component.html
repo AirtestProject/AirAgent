@@ -1,0 +1,101 @@
+<div class="completed-table">
+  <nz-table
+    #completedTableRef
+    class="completed-table__nz"
+    [nzData]="rows"
+    [nzLoading]="loading"
+    [nzFrontPagination]="false"
+    [nzTotal]="pagination?.total || 0"
+    [nzPageIndex]="pagination?.pageIndex || 1"
+    [nzPageSize]="pagination?.pageSize || 20"
+    [nzShowPagination]="!!(pagination && pagination.total > 0)"
+    [nzShowSizeChanger]="true"
+    [nzShowQuickJumper]="true"
+    [nzPageSizeOptions]="[10, 20, 50, 100]"
+    [nzShowTotal]="totalTpl"
+    (nzPageIndexChange)="onPageIndexChange($event)"
+    (nzPageSizeChange)="onPageSizeChange($event)"
+    [nzNoResult]="emptyTpl"
+    [nzScroll]="{ x: '1100px' }"
+    nzSize="middle">
+
+    <thead>
+      <tr>
+        <th nzWidth="200px">任务名称</th>
+        <th nzWidth="140px">状态</th>
+        <th nzWidth="120px">管线</th>
+        <th nzWidth="148px">相关人</th>
+        <th nzWidth="148px">Agent</th>
+        <th nzWidth="96px">耗时</th>
+        <th nzWidth="168px">完成时间</th>
+        <th nzWidth="80px">操作</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr class="completed-table__row" *ngFor="let row of completedTableRef.data; trackBy: trackByRow"
+        (click)="onRowClick(row)" tabindex="0" (keydown.enter)="onRowClick(row)">
+
+        <!-- 任务名称 -->
+        <td class="completed-table__cell--name" [title]="row.title">{{ row.title }}</td>
+
+        <!-- 状态 -->
+        <td>
+          <span class="completed-table__status" [ngClass]="'completed-table__status--' + row.statusCls">
+            <span class="completed-table__status-dot" aria-hidden="true"></span>{{ row.statusLabel }}
+          </span>
+        </td>
+
+        <!-- 管线 -->
+        <td>{{ row.pipelineLabel }}</td>
+
+        <!-- 参与人 -->
+        <td>
+          <div class="completed-table__avatars" *ngIf="row.participants.length > 0; else dashTpl">
+            <span class="completed-table__avatar completed-table__avatar--person" *ngFor="let p of row.participants"
+              nz-tooltip [nzTooltipTitle]="p.name">{{ p.initial }}</span>
+            <span class="completed-table__avatar completed-table__avatar--more" *ngIf="row.participantsMore > 0"
+              nz-tooltip [nzTooltipTitle]="row.participantsMoreText">+{{ row.participantsMore }}</span>
+          </div>
+        </td>
+
+        <!-- Agent -->
+        <td>
+          <div class="completed-table__avatars" *ngIf="row.agents.length > 0; else dashTpl">
+            <span class="completed-table__avatar completed-table__avatar--agent" *ngFor="let a of row.agents"
+              nz-tooltip [nzTooltipTitle]="a.name">{{ a.initial }}</span>
+            <span class="completed-table__avatar completed-table__avatar--more" *ngIf="row.agentsMore > 0"
+              nz-tooltip [nzTooltipTitle]="row.agentsMoreText">+{{ row.agentsMore }}</span>
+          </div>
+        </td>
+
+        <!-- 耗时 -->
+        <td>{{ row.durationText }}</td>
+
+        <!-- 完成时间 -->
+        <td>{{ row.completedTimeText }}</td>
+
+        <!-- 操作 -->
+        <td>
+          <button *ngIf="canDelete" type="button" class="completed-table__delete" (click)="onDelete(row, $event)"
+            nz-tooltip nzTooltipTitle="删除会话" [attr.aria-label]="'删除 ' + row.title">
+            <i nz-icon nzType="delete" nzTheme="outline"></i>
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </nz-table>
+
+  <!-- 空态占位 -->
+  <ng-template #emptyTpl>
+    <app-agno-empty-state text="暂无已完成的任务" size="large"></app-agno-empty-state>
+  </ng-template>
+
+  <!-- 分页总数文案 -->
+  <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+
+  <!-- 通用 dash 占位 -->
+  <ng-template #dashTpl>
+    <span class="completed-table__dash">-</span>
+  </ng-template>
+</div>

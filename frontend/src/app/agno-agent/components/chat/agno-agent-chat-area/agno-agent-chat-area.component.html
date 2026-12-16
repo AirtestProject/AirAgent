@@ -1,0 +1,272 @@
+<div class="relative flex flex-col flex-1 min-h-0 overflow-hidden agno-chat-inner"
+  [style.--agno-empty-footer-height.px]="emptyFooterHeight" [style.--agno-empty-footer-top.px]="emptyFooterTop">
+  <!-- 会话顶栏：没有标题时只藏标题，操作按钮仍然显示 -->
+  <header *ngIf="showSessionHeader$ | async" class="agno-chat__session-header">
+    <ng-container *ngIf="currentSessionTitle$ | async as title">
+    <!-- 展示态 -->
+    <ng-container *ngIf="!isTitleEditing">
+      <button type="button" class="agno-chat__session-title-btn" [title]="'点击重命名：' + title"
+        (click)="startTitleEdit(title)">
+        <span class="agno-chat__session-title">{{ title }}</span>
+        <span class="agno-chat__session-title-edit-icon" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+        </span>
+      </button>
+    </ng-container>
+    <!-- 编辑态 -->
+    <ng-container *ngIf="isTitleEditing">
+      <input #titleInput class="agno-chat__session-title-input" type="text" [(ngModel)]="titleEditValue"
+        [disabled]="isTitleSaving" maxlength="100" placeholder="输入会话标题" (keydown)="onTitleInputKeydown($event)"
+        (blur)="saveTitleEdit()" />
+      <span *ngIf="isTitleSaving" class="agno-chat__session-title-saving">
+        <span nz-icon nzType="loading" nzTheme="outline"></span>
+      </span>
+    </ng-container>
+    </ng-container>
+    <!-- Im_chat 类型会话：显示群号按钮（在创建Im群左边） -->
+    <ng-container *ngIf="canOpenIm && (imChatGroupNumber$ | async) as groupNumber">
+      <button type="button" class="agno-chat__im-btn" [title]="imName + ' 群：' + groupNumber" (click)="openImChatGroup()">
+        <img class="agno-chat__im-btn-icon" src="assets/fileicon/im.svg" alt="" aria-hidden="true" />
+        <span>{{ groupNumber }}</span>
+      </button>
+    </ng-container>
+    <!-- Im群：已有群→进入，无群→创建 -->
+    <ng-container *ngIf="canOpenIm">
+    <ng-container *ngIf="imGroup$ | async as pg; else createImBtn">
+      <button type="button" class="agno-chat__im-btn" [title]="imName" (click)="openExistingImGroup()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        <span>{{ imName }}</span>
+      </button>
+    </ng-container>
+    <ng-template #createImBtn>
+      <button type="button" class="agno-chat__im-btn agno-chat__im-btn--icon-mobile" [attr.aria-label]="'创建' + imName + '群'"
+        [attr.title]="isMobileLayout ? '创建' + imName + '群' : null" nz-tooltip [nzTooltipTitle]="'创建' + imName + '群'"
+        [nzTooltipTrigger]="isMobileLayout ? null : 'hover'" nzTooltipPlacement="bottom" (click)="openImGroup()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span class="agno-chat__im-btn-label">创建{{ imName }}群</span>
+      </button>
+    </ng-template>
+    </ng-container>
+    <ng-container *ngIf="{ canFork: canForkSession$ | async } as forkUi">
+      <span class="agno-chat__icon-tip" nz-tooltip
+        [nzTooltipTitle]="forkUi.canFork ? '复制创建新会话' : '当前会话有任务运行中，请稍后再试'"
+        [nzTooltipTrigger]="isMobileLayout ? null : 'hover'" nzTooltipPlacement="bottom">
+      <button
+        type="button"
+        class="agno-chat__im-btn agno-chat__fork-session-btn agno-chat__im-btn--icon-mobile"
+        [disabled]="!forkUi.canFork"
+        [attr.aria-label]="forkUi.canFork ? '复制创建新会话' : '当前会话有任务运行中，请稍后再试'"
+        [attr.title]="isMobileLayout ? (forkUi.canFork ? '复制创建新会话' : '当前会话有任务运行中，请稍后再试') : null"
+        (click)="onForkSession()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span class="agno-chat__im-btn-label">复制创建新会话</span>
+      </button>
+      </span>
+    </ng-container>
+    <ng-container *ngIf="(redmineUrl$ | async) as redmineUrl">
+      <span class="agno-chat__icon-tip" nz-tooltip
+        [nzTooltipTitle]="(redmineTooltip$ | async) || '跳转Redmine'"
+        [nzTooltipTrigger]="isMobileLayout ? null : 'hover'" nzTooltipPlacement="bottom">
+        <button
+          type="button"
+          class="agno-chat__im-btn agno-chat__redmine-btn agno-chat__im-btn--icon-mobile"
+          [attr.aria-label]="(redmineTooltip$ | async) || '跳转Redmine'"
+          [attr.title]="isMobileLayout ? ((redmineTooltip$ | async) || '跳转Redmine') : null"
+          (click)="openRedmineIssue()">
+          <img class="agno-chat__im-btn-icon" src="assets/icon/redmine.svg" alt="" aria-hidden="true" />
+          <span class="agno-chat__im-btn-label">跳转Redmine</span>
+        </button>
+      </span>
+    </ng-container>
+    <!-- 会话关联的异步任务：悬停展开气泡，移开收起；没有任务则不显示。手机端无 hover，改为点击 -->
+    <ng-container *ngIf="sessionAsyncTasks$ | async as asyncPanel">
+      <button
+        *ngIf="asyncPanel.totalCount"
+        type="button"
+        class="agno-chat__im-btn agno-chat__async-task-btn agno-chat__im-btn--icon-mobile"
+        [attr.aria-label]="asyncPanel.ariaLabel"
+        aria-haspopup="dialog"
+        nz-popover
+        [nzPopoverContent]="asyncTaskPopoverTpl"
+        [nzPopoverTrigger]="isMobileLayout ? 'click' : 'hover'"
+        nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="agno-async-task-popover">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="13" r="8"></circle>
+          <path d="M12 9v4l2 2"></path>
+          <path d="M9 2h6"></path>
+          <path d="M12 2v2"></path>
+        </svg>
+        <span
+          class="agno-chat__async-task-badge"
+          [class.agno-chat__async-task-badge--open]="!asyncPanel.allCompleted"
+          aria-hidden="true">{{ asyncPanel.badgeLabel }}</span>
+        <span class="agno-chat__im-btn-label">异步任务</span>
+      </button>
+      <ng-template #asyncTaskPopoverTpl>
+        <div class="agno-async-task" role="dialog" aria-label="异步任务列表">
+          <div class="agno-async-task__head">
+            <span class="agno-async-task__title">异步任务</span>
+            <span class="agno-async-task__count">{{ asyncPanel.totalCount }} 项</span>
+          </div>
+          <ul class="agno-async-task__list">
+            <li *ngFor="let task of asyncPanel.tasks; trackBy: trackAsyncTask" class="agno-async-task__item" [attr.data-status]="task.status">
+              <div class="agno-async-task__row">
+                <span class="agno-async-task__name" [title]="task.name">{{ task.name }}</span>
+                <span class="agno-async-task__status" [attr.data-status]="task.status">{{ task.statusLabel }}</span>
+              </div>
+              <span *ngIf="task.createdAtLabel" class="agno-async-task__time">{{ task.createdAtLabel }}</span>
+              <div class="agno-async-task__meta">
+                <span class="agno-async-task__detail" [title]="task.metaText">{{ task.metaText }}</span>
+                <span class="agno-async-task__percent">{{ task.progressLabel }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </ng-template>
+    </ng-container>
+  </header>
+  <div #scrollBody class="relative flex-1 min-h-0 agno-chat__body"
+    [class.agno-chat__body--no-header]="!(showSessionHeader$ | async)" (scroll)="onScroll()">
+    <div class="px-5 mx-auto agno-chat__body-inner"
+      [class.agno-chat__body-content]="(state$ | async)?.messages?.length === 0">
+      <ng-container *ngIf="(state$ | async)?.messages?.length === 0 && !(state$ | async)?.isWsReconnecting">
+        <div class="flex flex-col items-center justify-center min-h-full agno-chat__blank-container">
+          <app-agno-agent-chat-blank-state></app-agno-agent-chat-blank-state>
+          <!-- <div class="agno-chat__quick-actions-wrap">
+            <app-agno-agent-quick-actions></app-agno-agent-quick-actions>
+          </div> -->
+        </div>
+      </ng-container>
+
+      <div *ngIf="(state$ | async)?.messages?.length" class="space-y-10">
+        <ng-container *ngIf="state$ | async as state">
+          <app-agno-agent-workflow-messages [messages]="state.messages ?? []" [isStreaming]="state.isStreaming ?? false"
+            (userRoundIndicesChange)="onUserRoundIndicesChange($event)">
+          </app-agno-agent-workflow-messages>
+        </ng-container>
+      </div>
+
+      <!-- WebSocket 重连中：追加在消息列表末尾（历史对话保留在上方） -->
+      <div *ngIf="(state$ | async)?.isWsReconnecting" class="pb-10 agno-ws-reconnecting-inline">
+        <div class="flex items-center gap-3 px-5 py-4 agno-ws-reconnecting-card rounded-2xl">
+          <span class="agno-ws-reconnecting-icon shrink-0">
+            <span nz-icon nzType="loading" nzTheme="outline"></span>
+          </span>
+          <div class="flex flex-col min-w-0 gap-1">
+            <span class="text-sm font-medium agno-ws-reconnecting-title">WebSocket 重连中</span>
+            <span class="text-xs agno-ws-reconnecting-sub">正在恢复连接，消息将自动重新加载...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div #chatFooter class="px-5 py-4 border-t agno-chat__footer shrink-0 border-border bg-background/95 backdrop-blur-sm"
+    [class.agno-chat__footer--empty]="(state$ | async)?.messages?.length === 0"
+    [class.agno-chat__footer--readonly-notice]="chatState.readonlySessionHint === '此会话无数据，仅供查看'">
+    <!-- 会话快速导航按钮（对话框外部） -->
+    <div class="agno-session-nav" *ngIf="userRoundIndices.length > 0 && (state$ | async)?.messages?.length">
+      <button type="button" class="agno-session-nav__btn" title="跳到顶部" aria-label="跳到顶部" (click)="scrollToTop()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="19" x2="12" y2="5"></line>
+          <polyline points="5 12 12 5 19 12"></polyline>
+          <line x1="5" y1="3" x2="19" y2="3"></line>
+        </svg>
+      </button>
+      <button type="button" class="agno-session-nav__btn" title="上一轮会话" aria-label="上一轮会话"
+        [disabled]="currentRoundIndex <= 0" (click)="scrollToRound(currentRoundIndex - 1)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+      <span class="agno-session-nav__indicator">{{ currentRoundIndex + 1 }}/{{ userRoundIndices.length }}</span>
+      <button type="button" class="agno-session-nav__btn" title="下一轮会话" aria-label="下一轮会话"
+        [disabled]="currentRoundIndex >= userRoundIndices.length - 1" (click)="scrollToRound(currentRoundIndex + 1)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <button type="button" class="agno-session-nav__btn" title="跳到底部" aria-label="跳到底部" (click)="scrollToEnd()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <polyline points="19 12 12 19 5 12"></polyline>
+          <line x1="5" y1="21" x2="19" y2="21"></line>
+        </svg>
+      </button>
+    </div>
+    <ng-container *ngIf="!chatState.isReadonlySession">
+      <!-- 中止按钮（完全在白框外部，仅流式中显示） -->
+      <div class="agno-chat__cancel-row" *ngIf="(state$ | async)?.isStreaming">
+        <button type="button" class="agno-chat__cancel-pill" (click)="cancelRun()" aria-label="中止当前会话生成">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="currentColor"/>
+          </svg>
+          <span>中止生成</span>
+        </button>
+      </div>
+      <!-- 上下文队列面板（完全在白框外部） -->
+      <div class="mx-auto box">
+        <app-context-queue-panel></app-context-queue-panel>
+      </div>
+      <!-- 白框编辑器容器 -->
+      <div class="mx-auto box">
+        <ng-container *ngIf="promptHint$ | async as hint">
+          <div *ngIf="hint.visible && !(schemaFormActive$ | async)" class="dw-prompt-hint"
+            role="listbox" [attr.aria-label]="hint.ariaLabel">
+            <div class="dw-prompt-hint__header">
+              <i class="ph ph-lightbulb dw-prompt-hint__bulb" aria-hidden="true"></i>
+              <span class="dw-prompt-hint__lead">你可以问「<span class="dw-prompt-hint__name">{{ hint.workerName }}</span>」:</span>
+            </div>
+            <div class="dw-prompt-hint__list">
+              <button type="button" *ngFor="let item of hint.items; trackBy: trackPromptHintItem"
+                class="dw-prompt-hint__item" role="option"
+                (mousedown)="$event.preventDefault(); onPromptHintClick(item.text)">
+                <span class="dw-prompt-hint__ord">{{ item.ord }}</span>
+                <span class="dw-prompt-hint__text">{{ item.text }}</span>
+              </button>
+            </div>
+          </div>
+        </ng-container>
+        <div
+          #chatEditor
+          class="mx-auto agno-chat-editor"
+          [class.agno-chat-editor--mobile-collapsed]="isMobileLayout && !mobileComposerExpanded"
+          (focusin)="onMobileComposerFocusIn()"
+          (focusout)="onMobileComposerFocusOut()"
+        >
+          <app-agno-agent-file-attachments></app-agno-agent-file-attachments>
+          <app-input-schema-form></app-input-schema-form>
+          <app-agno-agent-chat-input *ngIf="!(schemaFormActive$ | async)"></app-agno-agent-chat-input>
+          <!-- <app-agno-agent-chat-input-bar *ngIf="(state$ | async)?.agents?.length || (state$ | async)?.teams?.length"></app-agno-agent-chat-input-bar> -->
+          <app-agno-agent-chat-input-bar></app-agno-agent-chat-input-bar>
+        </div>
+      </div>
+    </ng-container>
+    <div *ngIf="chatState.isReadonlySession && chatState.readonlySessionHint !== '此会话无数据，仅供查看'"
+      class="py-2 text-xs text-center select-none agno-shared-session-hint text-muted">
+      {{ chatState.readonlySessionHint }}
+    </div>
+  </div>

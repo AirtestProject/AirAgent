@@ -1,0 +1,199 @@
+<div class="kr-panel">
+  <!-- 可滚动内容区 -->
+  <div class="kr-panel__content">
+    <ng-container *ngFor="let group of pagedGroups">
+      <div class="kr-panel__group">
+        <div class="kr-panel__group-header"
+          [class.kr-panel__group-header--added]="group.mode === 'added'"
+          [class.kr-panel__group-header--modified]="group.mode === 'modified'"
+          [class.kr-panel__group-header--deleted]="group.mode === 'deleted'"
+        >
+          <span class="kr-panel__group-bar"></span>
+          <span class="kr-panel__group-label">{{ group.label }}</span>
+        </div>
+
+        <div class="kr-panel__card" *ngFor="let vm of group.items">
+          <!-- 序号 + 文件名 -->
+          <div class="kr-panel__card-header">
+            <span class="kr-panel__card-index">{{ vm.globalIndex }}</span>
+            <span class="kr-panel__card-dot"
+              [class.kr-panel__card-dot--added]="group.mode === 'added'"
+              [class.kr-panel__card-dot--modified]="group.mode === 'modified'"
+              [class.kr-panel__card-dot--deleted]="group.mode === 'deleted'"
+            ></span>
+            <span class="kr-panel__card-filename">{{ vm.fileName }}</span>
+          </div>
+
+          <!-- 元信息 -->
+          <div class="kr-panel__card-meta">
+            <!-- <span class="kr-panel__card-admin" *ngIf="vm.operator">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              {{ vm.operator }}
+            </span> -->
+            <span class="kr-panel__card-time" *ngIf="vm.formattedUpdateAt">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              {{ vm.formattedUpdateAt }}
+            </span>
+          </div>
+
+          <!-- Diff 内容 -->
+          <div class="kr-panel__diff" *ngIf="vm.diffLines && vm.diffLines.length > 0">
+            <div class="kr-panel__diff-lines">
+              <div *ngFor="let line of vm.diffLines"
+                class="kr-panel__diff-line"
+                [class.kr-panel__diff-line--add]="line.type === 'add'"
+                [class.kr-panel__diff-line--del]="line.type === 'del'"
+                [class.kr-panel__diff-line--hunk]="line.type === 'hunk'"
+                [class.kr-panel__diff-line--meta]="line.type === 'meta'"
+              >{{ line.text }}</div>
+            </div>
+          </div>
+
+          <!-- 底部状态 + 操作 -->
+          <div class="kr-panel__card-footer">
+            <div class="kr-panel__card-status">
+              <span class="kr-panel__status-badge"
+                [class.kr-panel__status-badge--approved]="vm.item.status === 'approved'"
+                [class.kr-panel__status-badge--rejected]="vm.item.status === 'rejected'"
+                [class.kr-panel__status-badge--pending]="vm.item.status === 'pending'"
+              >{{ vm.statusLabel }}</span>
+              <span class="kr-panel__status-operator" *ngIf="vm.item.status !== 'pending' && vm.item.updateByUsername">
+                by {{ vm.item.updateByUsername }}
+              </span>
+            </div>
+
+            <!-- 未审核时显示操作按钮 -->
+            <div class="kr-panel__card-actions" *ngIf="vm.item.status === 'pending' && !isExpired">
+              <button type="button" class="kr-panel__btn kr-panel__btn--approve"
+                [disabled]="vm.loading"
+                (click)="approveItem(vm)">
+                通过
+              </button>
+              <button type="button" class="kr-panel__btn kr-panel__btn--reject"
+                *ngIf="!vm.showRejectInput"
+                [disabled]="vm.loading"
+                (click)="showReject(vm)">
+                拒绝
+              </button>
+              <button type="button" class="kr-panel__btn kr-panel__btn--reject-confirm"
+                *ngIf="vm.showRejectInput"
+                [disabled]="vm.loading"
+                (click)="confirmReject(vm)">
+                确认拒绝
+              </button>
+              <button type="button" class="kr-panel__btn kr-panel__btn--cancel"
+                *ngIf="vm.showRejectInput"
+                [disabled]="vm.loading"
+                (click)="cancelReject(vm)">
+                取消
+              </button>
+            </div>
+          </div>
+
+          <!-- 拒绝原因输入 -->
+          <div class="kr-panel__reject-input" *ngIf="vm.showRejectInput && vm.item.status === 'pending'">
+            <input
+              type="text"
+              class="kr-panel__reject-input-field"
+              placeholder="拒绝原因（可选）"
+              [(ngModel)]="vm.rejectReason"
+              (keydown.enter)="confirmReject(vm)"
+            />
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- 无数据 -->
+    <app-agno-empty-state *ngIf="groups.length === 0" text="暂无审核数据" size="medium"></app-agno-empty-state>
+
+    <!-- 分页控件 -->
+    <div class="kr-panel__pagination" *ngIf="totalPages > 1">
+      <button type="button" class="kr-panel__page-btn"
+        [disabled]="pageIndex <= 1"
+        (click)="goToPage(pageIndex - 1)">
+        ‹
+      </button>
+      <span class="kr-panel__page-info">{{ pageIndex }} / {{ totalPages }}</span>
+      <button type="button" class="kr-panel__page-btn"
+        [disabled]="pageIndex >= totalPages"
+        (click)="goToPage(pageIndex + 1)">
+        ›
+      </button>
+    </div>
+  </div>
+
+  <!-- 底部固定操作区 -->
+  <div class="kr-panel__footer">
+    <div class="kr-panel__footer-expired" *ngIf="isExpired">
+      此审核已过期，无法继续操作
+    </div>
+    <ng-container *ngIf="!isExpired">
+      <div class="kr-panel__footer-input">
+        <input
+          type="text"
+          class="kr-panel__batch-input"
+          placeholder="可选，输入审核意见..."
+          [(ngModel)]="batchComment"
+        />
+      </div>
+      <div class="kr-panel__footer-info">
+        已处理 {{ processedCount }}/{{ totalCount }}
+      </div>
+      <div class="kr-panel__footer-actions">
+        <button type="button" class="kr-panel__footer-btn kr-panel__footer-btn--reject"
+          [disabled]="batchLoading || pendingCount === 0"
+          (click)="batchRejectAll()">
+          全部拒绝
+        </button>
+        <button type="button" class="kr-panel__footer-btn kr-panel__footer-btn--approve"
+          [disabled]="batchLoading || pendingCount === 0"
+          (click)="batchApproveAll()">
+          全部通过
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- 批量通过确认弹窗 -->
+<ng-template #confirmApproveTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">⚠️</span>
+      确认批准并入库？
+    </h3>
+    <p class="agno-confirm-modal__text">将对剩余 {{ pendingCount }} 条未处理的审核项全部通过并入库，此操作不可撤销。</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="closeConfirmModal()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="confirmBatchApprove()">确认通过</button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 批量拒绝确认弹窗 -->
+<ng-template #confirmRejectTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">⚠️</span>
+      确认全部拒绝？
+    </h3>
+    <p class="agno-confirm-modal__text">将对剩余 {{ pendingCount }} 条未处理的审核项全部拒绝，此操作不可撤销。</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="closeConfirmModal()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="confirmBatchReject()">确认拒绝</button>
+    </div>
+  </div>
+</ng-template>

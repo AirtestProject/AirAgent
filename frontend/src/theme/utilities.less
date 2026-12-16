@@ -1,0 +1,80 @@
+/* 
+ * Utility Style Classes
+ * 工具类样式，扩展 Tailwind 的实用类
+ */
+
+@tailwind utilities;
+
+@layer utilities {
+  /* ============================================
+   * 间距工具类
+   * ============================================ */
+  
+  .gap-section {
+    @apply gap-4;
+  }
+  
+  .gap-item {
+    @apply gap-2;
+  }
+  
+  /* ============================================
+   * 尺寸工具类
+   * ============================================ */
+  
+  .h-button-primary {
+    height: 34px;
+  }
+  
+  .h-button-secondary {
+    height: 40px;
+  }
+  
+  .h-input {
+    height: 36px;
+  }
+  
+  .h-list-item {
+    height: 34px;
+  }
+  
+  /* ============================================
+   * 圆角工具类
+   * ============================================ */
+  
+  .rounded-button {
+    border-radius: 10px;
+  }
+  
+  .rounded-item {
+    border-radius: 10px;
+  }
+  
+  /* ============================================
+   * 过渡动画工具类
+   * ============================================ */
+  
+  .transition-theme {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  /* ============================================
+   * 交互状态工具类
+   * ============================================ */
+  
+  .hover-bg-subtle:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+  
+  .hover-bg-selected:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+  
+  .active-scale:hover:active {
+    transform: scale(0.98);
+  }
+  
+  .active-scale-sm:hover:active {
+    transform: scale(0.95);
+  }
+}

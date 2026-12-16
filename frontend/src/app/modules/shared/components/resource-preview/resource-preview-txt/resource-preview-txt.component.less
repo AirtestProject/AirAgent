@@ -1,0 +1,32 @@
+.resource-preview-txt {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+}
+
+.resource-preview-txt__loading,
+.resource-preview-txt__error {
+  padding: 16px;
+  color: var(--text-default-secondary, #6b7280);
+  font-size: 13px;
+}
+
+.resource-preview-txt__content {
+  flex: 1;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif, 'Segoe UI Emoji', 'Segoe UI Symbol';
+  font-size: 11pt;
+  line-height: 1.45;
+  color: #000000;
+  background-color: #ffffff;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  border: none;
+  outline: none;
+  text-align: left;
+}

@@ -1,0 +1,467 @@
+<div class="agno-test-task-list-page">
+  <header class="agno-test-task-list-page__header">
+    <svg class="agno-test-task-list-page__header-icon" width="18" height="19" viewBox="0 0 18 19" fill="none"
+      xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path
+        d="M7.50405 0.871529C7.93359 -0.289295 9.57544 -0.289297 10.005 0.871527L11.7004 5.4534C11.8311 5.80643 12.1048 6.08779 12.4542 6.22803L16.6724 7.92151C17.7879 8.36932 17.7879 9.94839 16.6724 10.3962L12.4542 12.0897C12.1048 12.2299 11.8311 12.5113 11.7004 12.8643L10.005 17.4462C9.57544 18.607 7.93359 18.607 7.50405 17.4462L5.8086 12.8643C5.67797 12.5113 5.4042 12.2299 5.05488 12.0897L0.836605 10.3962C-0.278843 9.94839 -0.278844 8.36932 0.836603 7.92151L5.05488 6.22803C5.4042 6.08779 5.67797 5.80643 5.8086 5.4534L7.50405 0.871529Z"
+        fill="url(#paint0_linear_tr_page)" />
+      <defs>
+        <linearGradient id="paint0_linear_tr_page" x1="13.4212" y1="4.49219" x2="2.42118" y2="16.1589"
+          gradientUnits="userSpaceOnUse">
+          <stop stop-color="#46B8FF" />
+          <stop offset="1" stop-color="#A96CFF" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <h1 class="agno-test-task-list-page__title">测试报告</h1>
+    <p class="agno-test-task-list-page__subtitle">查看 Log 检查与资源回归 BUG 检测报告</p>
+  </header>
+
+  <div class="agno-test-task-list-page__body">
+    <div class="agno-test-task-list-page__body-inner">
+      <nav class="agno-test-task-tabs" role="tablist" aria-label="报告类型切换">
+        <button type="button" class="agno-test-task-tabs__item" role="tab"
+          [class.agno-test-task-tabs__item--active]="activeTab === 'log'" [attr.aria-selected]="activeTab === 'log'"
+          (click)="setActiveTab('log')">
+          Log检查报告
+        </button>
+        <button *ngIf="aiTestReportEnabled" type="button" class="agno-test-task-tabs__item" role="tab"
+          [class.agno-test-task-tabs__item--active]="activeTab === 'ai'" [attr.aria-selected]="activeTab === 'ai'"
+          (click)="setActiveTab('ai')">
+          资源回归BUG检测报告
+        </button>
+      </nav>
+
+      <div class="agno-test-task-list-page__view-toggle-bar" *ngIf="activeTab === 'log'">
+        <div class="agno-test-task-list-page__view-toggle" role="group" aria-label="视图切换">
+          <button type="button" class="agno-test-task-list-page__view-btn"
+            [class.agno-test-task-list-page__view-btn--active]="logViewMode === 'report'"
+            [attr.aria-pressed]="logViewMode === 'report'" (click)="setLogViewMode('report')">
+            报告视图
+          </button>
+          <button type="button" class="agno-test-task-list-page__view-btn"
+            [class.agno-test-task-list-page__view-btn--active]="logViewMode === 'bug'"
+            [attr.aria-pressed]="logViewMode === 'bug'" (click)="setLogViewMode('bug')">
+            BUG视图
+          </button>
+        </div>
+      </div>
+
+      <div class="agno-test-task-list-page__toolbar-bar">
+        <div class="agno-test-task-list-page__toolbar">
+
+          <!-- 筛选行：日期、是否有BUG、关联人、范围切换 -->
+          <div class="agno-test-task-list-page__toolbar-filters">
+            <nz-range-picker class="agno-test-task-list-page__date-picker" [(ngModel)]="toolbarDateRange"
+              nzFormat="yyyy-MM-dd" [nzPlaceHolder]="['开始日期', '结束日期']" nzSeparator="至" nzAllowClear
+              [nzRanges]="dateRanges"></nz-range-picker>
+
+            <div class="agno-test-task-list-page__bug-filter" *ngIf="activeTab === 'ai'">
+              <label class="agno-test-task-list-page__bug-filter-label" for="aiHasBugFilter">是否有BUG</label>
+              <nz-select id="aiHasBugFilter" class="agno-test-task-list-page__filter-select" [ngModel]="aiHasBugFilter"
+                (ngModelChange)="onAiHasBugFilterChange($event)">
+                <nz-option nzLabel="全部" nzValue="all"></nz-option>
+                <nz-option nzLabel="有bug" nzValue="yes"></nz-option>
+                <nz-option nzLabel="无bug" nzValue="no"></nz-option>
+              </nz-select>
+            </div>
+
+            <div class="agno-test-task-list-page__bug-filter" *ngIf="activeTab === 'ai'">
+              <label class="agno-test-task-list-page__bug-filter-label" for="aiUsageFilter">数据来源</label>
+              <nz-select id="aiUsageFilter" class="agno-test-task-list-page__filter-select" [ngModel]="aiUsageFilter"
+                (ngModelChange)="onAiUsageFilterChange($event)">
+                <nz-option nzLabel="全部" nzValue="all"></nz-option>
+                <nz-option nzLabel="调试" nzValue="debug"></nz-option>
+                <nz-option nzLabel="正式" nzValue="formal"></nz-option>
+              </nz-select>
+            </div>
+
+            <div class="agno-test-task-list-page__bug-filter" *ngIf="activeTab === 'log'">
+              <label class="agno-test-task-list-page__bug-filter-label" for="logHasBugFilter">是否有BUG</label>
+              <nz-select id="logHasBugFilter" class="agno-test-task-list-page__filter-select"
+                [ngModel]="logHasBugFilter" (ngModelChange)="onLogHasBugFilterChange($event)">
+                <nz-option nzLabel="全部" nzValue="all"></nz-option>
+                <nz-option nzLabel="有bug" nzValue="yes"></nz-option>
+                <nz-option nzLabel="无bug" nzValue="no"></nz-option>
+              </nz-select>
+            </div>
+
+            <div class="agno-test-task-list-page__related-person-filter" *ngIf="activeTab === 'log'">
+              <label class="agno-test-task-list-page__bug-filter-label" for="logRelatedPerson">关联人</label>
+              <nz-select id="logRelatedPerson"
+                class="agno-test-task-list-page__filter-select agno-test-task-list-page__filter-select--person"
+                [ngModel]="logRelatedPerson || null" (ngModelChange)="onLogRelatedPersonChange($event)" nzAllowClear
+                nzShowSearch nzPlaceHolder="全部">
+                <nz-option *ngFor="let person of logRelatedPersonOptions" [nzLabel]="person"
+                  [nzValue]="person"></nz-option>
+              </nz-select>
+            </div>
+
+            <div class="agno-test-task-list-page__scope-toggle" *ngIf="activeTab === 'log'" role="group"
+              aria-label="报告范围切换">
+              <button type="button" class="agno-test-task-list-page__scope-btn"
+                [class.agno-test-task-list-page__scope-btn--active]="!relatedMe" [attr.aria-pressed]="!relatedMe"
+                (click)="setRelatedMe(false)">
+                全部报告
+              </button>
+              <button type="button" class="agno-test-task-list-page__scope-btn"
+                [class.agno-test-task-list-page__scope-btn--active]="relatedMe" [attr.aria-pressed]="relatedMe"
+                (click)="setRelatedMe(true)">
+                我的报告
+              </button>
+            </div>
+          </div>
+
+          <!-- 搜索行：搜索框、BUG置信度、全部导出 -->
+          <div class="agno-test-task-list-page__toolbar-search-row">
+            <div class="agno-test-task-list-page__search">
+              <i nz-icon nzType="search" nzTheme="outline" class="agno-test-task-list-page__search-icon"></i>
+              <input type="text" class="agno-test-task-list-page__search-input" placeholder="搜索报告标题"
+                [(ngModel)]="toolbarTitle" (keydown.enter)="onFilterSearchEnter()" aria-label="搜索报告标题" />
+              <button *ngIf="toolbarTitle" type="button" class="agno-test-task-list-page__search-clear"
+                (click)="toolbarTitle = ''" aria-label="清空搜索">
+                <i nz-icon nzType="close-circle" nzTheme="fill"></i>
+              </button>
+            </div>
+
+            <div class="agno-confidence-filter" *ngIf="activeTab === 'log'">
+              <span class="agno-confidence-filter__label">BUG 置信度</span>
+              <div class="agno-confidence-filter__slider-wrap">
+                <input type="range" class="agno-confidence-filter__slider" min="0" max="100" step="1"
+                  [(ngModel)]="logConfidenceThreshold" aria-label="BUG置信度阈值"
+                  [style.--fill-pct]="logConfidenceThreshold + '%'" (ngModelChange)="onConfidenceThresholdInput()"
+                  (change)="onLogFilterChange()" />
+                <div class="agno-confidence-filter__recommended-wrap" *ngIf="recommendedConfidence != null"
+                  [style.left]="recommendedLeftPct">
+                  <img src="assets/icon/official-recommended.png" class="agno-confidence-filter__recommended-img"
+                    alt="" />
+                  <button type="button" class="agno-confidence-filter__recommended-label"
+                    [attr.aria-label]="'跳转到官方推荐置信度 ' + recommendedDisplayPct + '%'"
+                    (click)="applyRecommendedConfidence()">官方推荐</button>
+                </div>
+              </div>
+              <span class="agno-confidence-filter__value"
+                [class.agno-confidence-filter__value--recommended]="isAtRecommendedConfidence">{{ logConfidenceMode }}
+                {{ logConfidenceThreshold }}%</span>
+              <input type="number" class="agno-confidence-filter__number-input" min="0" max="100" step="0.01"
+                [(ngModel)]="confidenceDisplayValue" (keydown.enter)="onConfidenceInputCommit()"
+                (blur)="onConfidenceInputCommit()" aria-label="BUG置信度精确输入" />
+              <div class="agno-confidence-filter__mode-toggle">
+                <button type="button" class="agno-confidence-filter__mode-btn"
+                  [class.agno-confidence-filter__mode-btn--active]="logConfidenceMode === '>='"
+                  (click)="logConfidenceMode = '>='; onLogFilterChange()">≥ {{confidenceDisplayValue}}%</button>
+                <button type="button" class="agno-confidence-filter__mode-btn"
+                  [class.agno-confidence-filter__mode-btn--active]="logConfidenceMode === '<='"
+                  (click)="logConfidenceMode = '<='; onLogFilterChange()">≤ {{confidenceDisplayValue}}%</button>
+              </div>
+            </div>
+
+            <button *ngIf="activeTab === 'log' && logViewMode === 'bug'" type="button"
+              class="agno-test-task-list-page__export-btn" [disabled]="bugResultExportLoading" (click)="onExportAll()">
+              <i nz-icon nzType="download" nzTheme="outline" aria-hidden="true"></i>
+              {{ bugResultExportLoading ? '导出中...' : '全部导出' }}
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="agno-test-task-list-page__content">
+        <section class="agno-test-task-list-section" *ngIf="activeTab === 'log'">
+          <div *ngIf="logViewMode === 'report'">
+            <div *ngIf="logLoading" class="agno-test-task-list-page__state">正在加载 Log检查报告...</div>
+            <div *ngIf="!logLoading && logErrorText"
+              class="agno-test-task-list-page__state agno-test-task-list-page__state--error">{{ logErrorText }}</div>
+            <app-agno-empty-state *ngIf="!logLoading && !logErrorText && logReports.length === 0" text="暂无 Log检查报告"
+              size="large" [minHeight]="200"></app-agno-empty-state>
+
+            <div class="agno-test-task-list-page__grid"
+              *ngIf="!logLoading && !logErrorText && logReportCardVms.length > 0">
+              <button type="button" class="report-card" *ngFor="let vm of logReportCardVms; trackBy: trackByLogCardVm"
+                (click)="openReportDetail(vm.item)"
+                [class.report-card--selected]="selectedLogSessionId === vm.item.sessionId"
+                [disabled]="detailLoadingSessionId === vm.item.sessionId">
+                <h3 class="report-card__title">{{ vm.card.title }}</h3>
+                <div class="report-card__meta">
+                  <span *ngIf="vm.item.testagentSessionId" class="report-card__source-tag">TestAgent</span>
+                  <span class="report-card__id" [class.report-card__id--link]="!!vm.item.testagentInfo?.dashboardUrl"
+                    (click)="openDashboardUrl($event, vm.item)"
+                    [title]="vm.item.testagentInfo?.dashboardUrl ? '点击在新窗口打开 Dashboard' : vm.card.fullId">{{
+                    vm.card.displayId }}</span>
+                  <i class="report-card__copy ph ph-copy" title="复制 ID"
+                    (click)="copyCardId($event, vm.card.fullId)"></i>
+                  <span class="report-card__meta-sep">|</span>
+                  <span class="report-card__meta-time">
+                    {{ vm.card.metaTime }}<ng-container *ngIf="vm.card.durationText !== '—'"> · {{ vm.card.durationText
+                      }}</ng-container>
+                  </span>
+                </div>
+
+                <div class="report-card__stats-panel">
+                  <div class="report-card__stats-grid">
+                    <div class="report-card__stat" *ngFor="let stat of vm.card.stats">
+                      <div class="report-card__stat-value"
+                        [class.report-card__stat-value--success]="stat.tone === 'success'"
+                        [class.report-card__stat-value--danger]="stat.tone === 'danger'">{{ stat.value }}</div>
+                      <div class="report-card__stat-label"
+                        [class.report-card__stat-label--success]="stat.tone === 'success'"
+                        [class.report-card__stat-label--danger]="stat.tone === 'danger'">{{ stat.label }}</div>
+                    </div>
+                  </div>
+                  <div class="report-card__tokens report-card__tokens--log">
+                    <span class="report-card__tokens-leading">
+                      <span class="report-card__tokens-icon" aria-hidden="true">★</span>
+                      <span class="report-card__tokens-label">Tokens</span>
+                    </span>
+                    <span class="report-card__tokens-value">{{ vm.card.tokensText }}</span>
+                  </div>
+                </div>
+
+                <div class="report-card__tags">
+                  <span class="report-card__tag" *ngFor="let tag of vm.card.tags">{{ tag.label }}</span>
+                  <ng-container *ngIf="!vm.card.tags.length">
+                    <span class="report-card__tag">P0 x—</span>
+                    <span class="report-card__tag">P1 x—</span>
+                    <span class="report-card__tag">P2 x—</span>
+                  </ng-container>
+                </div>
+
+                <div class="report-card__loading" *ngIf="detailLoadingSessionId === vm.item.sessionId">加载详情中...</div>
+              </button>
+            </div>
+
+            <div class="agno-test-task-list-page__pagination" *ngIf="!logLoading && !logErrorText && logTotalPages > 1">
+              <button type="button" [disabled]="logCurrentPage === 1"
+                (click)="goToLogPage(logCurrentPage - 1)">上一页</button>
+              <ng-container *ngFor="let p of logPaginationButtons">
+                <button *ngIf="p !== '...'" type="button" [class.active]="p === logCurrentPage"
+                  (click)="onLogPaginationClick(p)">
+                  {{ p }}
+                </button>
+                <span *ngIf="p === '...'" class="agno-test-task-list-page__pagination-ellipsis">...</span>
+              </ng-container>
+              <button type="button" [disabled]="logCurrentPage === logTotalPages"
+                (click)="goToLogPage(logCurrentPage + 1)">下一页</button>
+            </div>
+
+            <div *ngIf="!logLoading && logDetailErrorText"
+              class="agno-test-task-list-page__state agno-test-task-list-page__state--error">{{ logDetailErrorText }}
+            </div>
+
+          </div>
+          <div *ngIf="logViewMode === 'bug'" class="bug-result-container">
+            <nz-spin [nzSpinning]="bugResultLoading">
+              <!-- 批量操作栏 -->
+              <div class="bug-bulk-bar" *ngIf="bugResultSelectedIds.size > 0">
+                <span class="bug-bulk-bar__count">已选 {{ bugResultSelectedIds.size }} 条</span>
+                <button type="button" class="bug-bulk-bar__btn" (click)="onMergeBugResultFileIssue()">批量提单</button>
+                <button type="button" class="bug-bulk-bar__btn" (click)="batchMarkBugResult(true)">批量标记为 Bug</button>
+                <button type="button" class="bug-bulk-bar__btn" (click)="batchMarkBugResult(false)">批量标记为非 Bug</button>
+              </div>
+              <!-- 表格 -->
+              <div class="bug-table-wrap">
+                <div class="bug-table-scroll">
+                  <table class="bug-table">
+                    <thead>
+                      <tr>
+                        <th style="width:32px"></th>
+                        <th style="width:32px">
+                          <label nz-checkbox
+                            [nzIndeterminate]="bugResultSelectedIds.size > 0 && bugResultSelectedIds.size < bugResultRows.length"
+                            [ngModel]="bugResultRows.length > 0 && bugResultSelectedIds.size === bugResultRows.length"
+                            (ngModelChange)="onSelectAllBugResults($event)"></label>
+                        </th>
+                        <th>BUG 描述</th>
+                        <th>Level</th>
+                        <th>置信度</th>
+                        <th>所属报告</th>
+                        <th>提单情况</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <ng-container *ngFor="let row of bugResultPagedRows; trackBy: trackByBugResult">
+                        <tr (click)="toggleBugResultExpand(row.id)">
+                          <td>
+                            <button type="button" class="bug-expand-btn"
+                              [attr.aria-expanded]="isBugResultExpanded(row.id)">
+                              <img src="assets/icon/arrow.svg" alt=""
+                                [class.is-expanded]="isBugResultExpanded(row.id)" />
+                            </button>
+                          </td>
+                          <td (click)="$event.stopPropagation()">
+                            <label nz-checkbox [ngModel]="isBugResultChecked(row.id)"
+                              (ngModelChange)="toggleBugResultSelection(row.id)"></label>
+                          </td>
+                          <td class="bug-nz-table__cell--desc">
+                            <app-agno-tooltip [tooltipTitle]="row.bug" placement="topLeft">
+                              <span class="bug-cell-ellipsis">{{ row.bug || '-' }}</span>
+                            </app-agno-tooltip>
+                          </td>
+                          <td>
+                            <span class="bug-level-badge" [ngClass]="'bug-level-badge--' + (row.level | lowercase)">
+                              {{ row.level || '-' }}
+                            </span>
+                          </td>
+                          <td>{{ row.confidence != null ? (row.confidence * 100 | number:'1.0-0') + '%' : '-' }}</td>
+                          <td (click)="$event.stopPropagation()">
+                            <app-agno-tooltip [tooltipTitle]="row.sessionTitle" placement="topLeft">
+                              <button type="button" class="bug-result-session-link"
+                                *ngIf="row.sessionId; else noSessionLink"
+                                [disabled]="!!detailLoadingSessionId"
+                                [class.is-loading]="detailLoadingSessionId === row.sessionId"
+                                (click)="openBugResultReport(row)">
+                                {{ row.sessionTitle || row.sessionId }}
+                              </button>
+                            </app-agno-tooltip>
+                            <ng-template #noSessionLink><span class="bug-ticket-empty">—</span></ng-template>
+                          </td>
+                          <td>
+                            <div class="bug-ticket-tags" *ngIf="row.tickets && row.tickets.length > 0; else noTicket">
+                              <a *ngFor="let t of row.tickets" class="bug-ticket-tag" [href]="t.url" target="_blank"
+                                rel="noopener noreferrer">#{{ t.issueId }}</a>
+                            </div>
+                            <ng-template #noTicket><span class="bug-ticket-empty">—</span></ng-template>
+                          </td>
+                          <td>{{ row.createdAt | date:'MM-dd HH:mm' }}</td>
+                          <td (click)="$event.stopPropagation()">
+                            <div class="bug-action-cell">
+                              <button type="button" class="bug-action-btn bug-action-btn--file"
+                                [class.bug-action-btn--file-dim]="row.tickets && row.tickets.length > 0"
+                                [disabled]="bugResultFilingLoading" (click)="fileSingleBugResult(row)">提单</button>
+                              <button type="button" class="bug-action-btn bug-action-btn--mark"
+                                [class.bug-action-btn--mark-checked]="row.isBug" (click)="toggleSingleBugResult(row)">
+                                <span class="bug-action-btn__checkbox"
+                                  [class.bug-action-btn__checkbox--checked]="row.isBug">
+                                  <i *ngIf="row.isBug" nz-icon nzType="check" nzTheme="outline"></i>
+                                </span>
+                                <span>确认是Bug</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        <!-- 展开行：BUG 详情 -->
+                        <tr *ngIf="isBugResultExpanded(row.id)" class="bug-nz-table__expand-row">
+                          <td [attr.colspan]="9" class="bug-nz-table__expand-cell">
+                            <div class="bug-detail-panel">
+                              <div class="bug-detail-panel__card">
+                                <div class="bug-detail-panel__section">
+                                  <div class="bug-detail-panel__bar"></div>
+                                  <div class="bug-detail-panel__body">
+                                    <div class="bug-detail-panel__label">原始用例描述</div>
+                                    <div class="bug-detail-panel__text">{{ row.detail.case || '暂无原始用例描述' }}</div>
+                                  </div>
+                                </div>
+                                <div class="bug-detail-panel__divider"></div>
+                                <div class="bug-detail-panel__section">
+                                  <div class="bug-detail-panel__bar"></div>
+                                  <div class="bug-detail-panel__body">
+                                    <div class="bug-detail-panel__label">Bug 描述</div>
+                                    <div class="bug-detail-panel__text">{{ row.reason || '暂无AI 分析结果' }}</div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="bug-detail-panel__images-row" *ngIf="$any(row.detail.images)?.length > 0">
+                                <span class="bug-detail-panel__images-label">
+                                  附图（{{ $any(row.detail.images).length }}张）
+                                </span>
+                                <div class="bug-detail-panel__images-scroll">
+                                  <div class="bug-detail-panel__image-item" *ngFor="let img of $any(row.detail.images)">
+                                    <img [src]="img" alt="附图" class="bug-detail-panel__image"
+                                      (click)="openLightbox(img)" />
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      </ng-container>
+                      <tr *ngIf="!bugResultLoading && bugResultRows.length === 0">
+                        <td [attr.colspan]="9" style="text-align:center; color: rgba(0,0,0,0.35); padding: 32px 0;">
+                          暂无数据
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <!-- 分页器 -->
+                <div class="bug-table-footer" *ngIf="bugResultTotal > bugResultPageSize">
+                  <span class="bug-table-footer__total">共 {{ bugResultTotal }} 条</span>
+                  <nz-pagination [(nzPageIndex)]="bugResultPage" [nzTotal]="bugResultTotal"
+                    [nzPageSize]="bugResultPageSize" nzSize="small"
+                    (nzPageIndexChange)="onBugResultPageChange()"></nz-pagination>
+                </div>
+              </div>
+            </nz-spin>
+          </div>
+        </section>
+
+        <section class="agno-test-task-list-section" *ngIf="activeTab === 'ai'">
+          <div *ngIf="aiLoading" class="agno-test-task-list-page__state">正在加载 资源回归BUG检测报告...</div>
+          <div *ngIf="!aiLoading && aiErrorText"
+            class="agno-test-task-list-page__state agno-test-task-list-page__state--error">{{ aiErrorText }}</div>
+          <app-agno-empty-state *ngIf="!aiLoading && !aiErrorText && aiReports.length === 0" text="暂无资源回归BUG检测报告"
+            size="large" [minHeight]="200"></app-agno-empty-state>
+
+          <div class="agno-test-task-list-page__grid" *ngIf="!aiLoading && !aiErrorText && aiReportCardVms.length > 0">
+            <div class="report-card report-card--clickable" *ngFor="let vm of aiReportCardVms; trackBy: trackByAiCardVm"
+              [class.report-card--selected]="selectedAiId === vm.item.id" (click)="openAiReportPreview(vm.item)">
+              <h3 class="report-card__title">{{ vm.card.title }}</h3>
+              <div class="report-card__meta">
+                <span class="report-card__id">{{ vm.card.displayId }}</span>
+                <span class="report-card__meta-sep">|</span>
+                <span class="report-card__meta-time">
+                  {{ vm.card.metaTime }}<ng-container *ngIf="vm.card.durationText !== '—'"> · {{ vm.card.durationText
+                    }}</ng-container>
+                </span>
+              </div>
+
+              <div class="report-card__stats-panel">
+                <div class="report-card__stats-grid">
+                  <div class="report-card__stat" *ngFor="let stat of vm.card.stats">
+                    <div class="report-card__stat-value"
+                      [class.report-card__stat-value--success]="stat.tone === 'success'"
+                      [class.report-card__stat-value--danger]="stat.tone === 'danger'">{{ stat.value }}</div>
+                    <div class="report-card__stat-label"
+                      [class.report-card__stat-label--success]="stat.tone === 'success'"
+                      [class.report-card__stat-label--danger]="stat.tone === 'danger'">{{ stat.label }}</div>
+                  </div>
+                </div>
+                <div class="report-card__tokens report-card__tokens--ai">
+                  <span class="report-card__tokens-leading">
+                    <span class="report-card__tokens-icon" aria-hidden="true">★</span>
+                    <span class="report-card__tokens-label">Tokens</span>
+                  </span>
+                  <span class="report-card__tokens-value">{{ vm.card.tokensText }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="agno-test-task-list-page__pagination" *ngIf="!aiLoading && !aiErrorText && aiTotalPages > 1">
+            <button type="button" [disabled]="aiCurrentPage === 1" (click)="goToAiPage(aiCurrentPage - 1)">上一页</button>
+            <ng-container *ngFor="let p of aiPaginationButtons">
+              <button *ngIf="p !== '...'" type="button" [class.active]="p === aiCurrentPage"
+                (click)="onAiPaginationClick(p)">
+                {{ p }}
+              </button>
+              <span *ngIf="p === '...'" class="agno-test-task-list-page__pagination-ellipsis">...</span>
+            </ng-container>
+            <button type="button" [disabled]="aiCurrentPage === aiTotalPages"
+              (click)="goToAiPage(aiCurrentPage + 1)">下一页</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox 浮层 -->
+  <div *ngIf="lightboxUrl" class="bug-lightbox" role="dialog" aria-modal="true" aria-label="图片预览"
+    (click)="closeLightbox()">
+    <button type="button" class="bug-lightbox__close" aria-label="关闭" (click)="closeLightbox()">
+      <i nz-icon nzType="close" nzTheme="outline"></i>
+    </button>
+    <img class="bug-lightbox__img" [src]="lightboxUrl" alt="附图预览" (click)="$event.stopPropagation()" />
+  </div>
+</div>

@@ -1,0 +1,15 @@
+<div #menuRef class="slash-skill-menu" [ngStyle]="{ 'top.px': top, 'left.px': left }">
+  <div
+    *ngFor="let skill of filtered(); let i = index"
+    class="slash-skill-menu__item"
+    [class.slash-skill-menu__item--active]="i === activeIndex()"
+    (mousedown)="onItemMousedown($event, skill)"
+    (mouseenter)="onItemHover(i)"
+  >
+    <span class="slash-skill-menu__item-name">/{{ skill.skillName }}</span>
+    <span class="slash-skill-menu__item-display">{{ skill.displayName }}</span>
+  </div>
+  <div class="slash-skill-menu__empty" *ngIf="filtered().length === 0">
+    <app-agno-empty-state text="无匹配技能" inline></app-agno-empty-state>
+  </div>
+</div>

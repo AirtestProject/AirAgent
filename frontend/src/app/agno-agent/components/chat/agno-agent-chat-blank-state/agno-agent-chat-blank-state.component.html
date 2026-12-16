@@ -1,0 +1,49 @@
+<section class="flex flex-col items-center text-center agno-blank gap-y-10" aria-label="Welcome message">
+  <div class="flex flex-col items-center">
+    <img class="mb-4 agno-blank__logo-big" src="assets/logo-big.svg" alt="Logo" aria-hidden="true" />
+    <h1
+      class="flex items-center justify-center mb-3 font-medium text-center agno-blank__title split-parent greeting text-text_default_primary min-h-fit">
+      <span><span class="agno-blank__title-brand">QA Agent</span> <span class="action_hidden">数字员工协同平台</span></span>
+    </h1>
+
+    <!-- 会话类型切换 -->
+    <div class="agno-blank__type-switch" role="tablist" aria-label="会话类型">
+      <div class="agno-blank__type-switch-row">
+        <span class="agno-blank__type-label">开始</span>
+        <div class="agno-blank__type-pills">
+          <button type="button" role="tab" class="agno-blank__type-btn"
+            [class.agno-blank__type-btn--active]="activeTab === 'recent'" [attr.aria-selected]="activeTab === 'recent'"
+            (click)="switchSessionType('recent')">
+            <svg class="agno-blank__type-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path
+                d="M561.975362 570.009567c118.779087-25.056318 207.964552-130.953221 207.408227-256.993438C768.740563 168.848374 650.929627 52.070613 506.761871 52.720864c-144.174981 0.643025-260.938291 118.453962-260.295265 262.614492 0.56355 126.047442 90.681041 231.142369 209.684103 255.143837-179.563057 26.559119-317.445058 182.048458-316.606957 368.73537a38.104678 38.104678 0 0 0 38.270853 37.931278l666.102138-2.962252a38.111903 38.111903 0 0 0 37.931278-38.270854c-0.830876-186.694137-140.092853-340.940775-319.872659-365.903168z"
+                fill="currentColor"></path>
+            </svg>
+            <span>个人会话</span>
+          </button>
+          <button type="button" role="tab" class="agno-blank__type-btn"
+            [class.agno-blank__type-btn--active]="activeTab === 'task'" [attr.aria-selected]="activeTab === 'task'"
+            (click)="switchSessionType('task')">
+            <svg class="agno-blank__type-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path
+                d="M720.530286 575.780571h42.422857a210.432 210.432 0 0 1-46.153143-4.388571 62.902857 62.902857 0 0 0 3.730286 4.388571z m48.274285 0h2.048-7.972571c2.048 0 3.876571 0.438857 5.924571 0.292572z m108.909715 0H720.530286a217.965714 217.965714 0 0 1 61.513143 151.259429V877.714286a216.795429 216.795429 0 0 1-11.556572 66.998857H877.714286a146.285714 146.285714 0 0 0 146.285714-146.285714V722.066286a146.285714 146.285714 0 0 0-146.285714-146.285715z m92.745143-221.769142a212.114286 212.114286 0 0 0-222.061715-201.654858 204.8 204.8 0 0 0-105.472 32.768 321.828571 321.828571 0 0 1-25.088 329.508572 218.843429 218.843429 0 0 1 98.962286 56.758857 210.432 210.432 0 0 0 46.445714 4.388571h7.972572a212.114286 212.114286 0 0 0 199.241143-221.769142z m-403.090286 102.4A253.293714 253.293714 0 0 0 354.450286 73.142857h-2.56a253.878857 253.878857 0 0 0-9.362286 507.611429h14.628571a252.928 252.928 0 0 0 210.212572-124.635429zM577.828571 582.290286a144.603429 144.603429 0 0 0-15.36-1.536H146.285714a146.285714 146.285714 0 0 0-146.285714 146.285714V877.714286a146.285714 146.285714 0 0 0 146.285714 146.285714h416.329143a148.114286 148.114286 0 0 0 146.285714-146.285714V727.04A145.773714 145.773714 0 0 0 577.828571 582.290286z m-232.594285-1.462857z"
+                fill="currentColor"></path>
+            </svg>
+            <span>协同会话</span>
+          </button>
+        </div>
+        <span class="agno-blank__type-label">任务</span>
+      </div>
+      <p class="agno-blank__type-tip">{{ activeTab === 'recent' ? '私人会话，仅个人可编辑' : '全组范围可见、可编辑' }}</p>
+    </div>
+
+    <div class="agno-blank__quick-commands" *ngIf="isDemoGroup">
+      <button type="button" class="agno-blank__quick-command" *ngFor="let item of demoQuickActions"
+        (click)="runDemoQuickAction(item.type)">
+        <span class="agno-blank__quick-command-text">{{ item.label }}</span>
+      </button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,145 @@
+<div class="bind-info">
+  <header class="bind-info__header">
+    <div class="bind-info__title-row">
+      <h2 class="bind-info__title">{{ imName }} 机器人绑定信息</h2>
+      <span class="bind-info__badge" [attr.data-variant]="variant">{{ badgeLabel }}</span>
+    </div>
+    <button type="button" class="bind-info__close" aria-label="关闭" (click)="close()">
+      <i class="ph ph-x"></i>
+    </button>
+  </header>
+
+  <!-- 已绑定 -->
+  <div class="bind-info__body" *ngIf="variant === 'bound'">
+    <div class="bind-info__hero">
+      <span class="bind-info__hero-icon" aria-hidden="true">
+        <i class="ph ph-check"></i>
+      </span>
+      <div class="bind-info__hero-text">
+        <div class="bind-info__hero-title">机器人已绑定</div>
+        <div class="bind-info__hero-sub">{{ statusLabel }}</div>
+      </div>
+    </div>
+    <dl class="bind-info__rows">
+      <div class="bind-info__row">
+        <dt>机器人名称</dt>
+        <dd>{{ nickname }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>App ID</dt>
+        <dd>{{ appId }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>状态</dt>
+        <dd class="bind-info__row-accent">{{ statusLabel }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>绑定时间</dt>
+        <dd>{{ bindTimeLabel }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>绑定人</dt>
+        <dd>{{ binderName }}</dd>
+      </div>
+      <div class="bind-info__row bind-info__row--top">
+        <dt class="bind-info__dt-with-action">
+          机器人可见范围
+          <a *ngIf="editScopeUrl" class="bind-info__edit-link" [href]="editScopeUrl" target="_blank"
+            rel="noopener noreferrer">
+            <i class="ph ph-pencil-simple" aria-hidden="true"></i>去修改
+          </a>
+        </dt>
+        <dd>
+          <ul class="bind-info__chips" *ngIf="viewScopeChips.length; else noScope">
+            <li *ngFor="let chip of viewScopeChips" class="bind-info__chip"
+              [class.bind-info__chip--robot]="chip.isRobot" [attr.title]="chip.full">
+              <i *ngIf="chip.isRobot" class="ph ph-robot" aria-hidden="true"></i>
+              <span>{{ chip.label }}</span>
+            </li>
+          </ul>
+          <ng-template #noScope>—</ng-template>
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <!-- 审核中 / 绑定失败 -->
+  <div class="bind-info__body" *ngIf="variant === 'reviewing' || variant === 'failed'">
+    <ol class="bind-info__stepper">
+      <li *ngFor="let step of steps" class="bind-info__step" [attr.data-state]="step.state">
+        <span class="bind-info__step-icon" aria-hidden="true">
+          <i class="ph" [ngClass]="step.icon"></i>
+        </span>
+        <span class="bind-info__step-label">{{ step.label }}</span>
+      </li>
+    </ol>
+    <dl class="bind-info__rows">
+      <div class="bind-info__row">
+        <dt>机器人名称</dt>
+        <dd>{{ nickname }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>App ID</dt>
+        <dd>{{ appId }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>提交时间</dt>
+        <dd>{{ submitTimeLabel }}</dd>
+      </div>
+      <div class="bind-info__row">
+        <dt>当前审核人</dt>
+        <dd [class.bind-info__row-warn]="!!reviewerName">{{ reviewerLine }}</dd>
+      </div>
+      <div class="bind-info__row" *ngIf="variant === 'failed'">
+        <dt>失败原因</dt>
+        <dd class="bind-info__row-danger">{{ failReasonLabel }}</dd>
+      </div>
+    </dl>
+    <div class="bind-info__alert" *ngIf="variant === 'reviewing'">
+      <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+      <span *ngIf="reviewerName">
+        {{ imName }} 已提交机器人申请，等待主管 <strong>{{ reviewerName }}</strong> 审核。审核通过后绑定自动完成，无需其他操作。
+      </span>
+      <span *ngIf="!reviewerName">
+        {{ imName }} 已提交机器人申请，等待主管审核。审核通过后绑定自动完成，无需其他操作。
+      </span>
+    </div>
+    <div class="bind-info__alert bind-info__alert--danger" *ngIf="variant === 'failed'">
+      <i class="ph ph-warning" aria-hidden="true"></i>
+      <span>绑定未通过，可重新扫码发起绑定。</span>
+    </div>
+  </div>
+
+  <footer class="bind-info__footer" [class.bind-info__footer--end]="variant === 'bound'">
+    <span class="bind-info__footer-text" *ngIf="variant === 'reviewing'">审核通过后将自动完成绑定</span>
+    <span class="bind-info__footer-text" *ngIf="variant === 'failed'">可重新扫码发起绑定</span>
+    <div class="bind-info__footer-actions">
+      <button *ngIf="variant === 'bound'" type="button" class="bind-info__btn bind-info__btn--ghost"
+        [disabled]="!robotUid" (click)="openChat()">
+        <img class="bind-info__btn-icon" src="assets/fileicon/im.svg" alt="" aria-hidden="true" />
+        去聊天
+      </button>
+      <button *ngIf="variant !== 'failed'" type="button" class="bind-info__btn bind-info__btn--ghost" (click)="close()">关闭</button>
+      <button *ngIf="variant === 'failed'" type="button" class="bind-info__btn bind-info__btn--primary"
+        (click)="requestRescan()">重新扫码绑定</button>
+      <button *ngIf="variant === 'bound'" type="button" class="bind-info__btn bind-info__btn--danger"
+        [disabled]="unbinding" (click)="openUnbindConfirm()">解绑</button>
+    </div>
+  </footer>
+</div>
+
+<ng-template #unbindTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <i class="ph ph-warning agno-confirm-modal__icon"></i>
+      确认解绑
+    </h3>
+    <p class="agno-confirm-modal__text">解绑后将断开与 {{ imName }} 机器人「{{ nickname }}」的关联，确定继续？</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        [disabled]="unbinding" (click)="closeUnbindConfirm()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--danger"
+        [disabled]="unbinding" (click)="confirmUnbind()">{{ unbinding ? '解绑中…' : '解绑' }}</button>
+    </div>
+  </div>
+</ng-template>

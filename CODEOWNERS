@@ -1,0 +1,11 @@
+# Replace the placeholder teams with the real GitHub teams before the repository
+# becomes public.
+*                                   @qa-agent/maintainers
+/frontend/                          @qa-agent/frontend-maintainers
+/backend/                           @qa-agent/backend-maintainers
+/orchestration_service/             @qa-agent/orchestration-maintainers
+/deploy/                            @qa-agent/maintainers
+/docs/                              @qa-agent/maintainers
+/.github/                           @qa-agent/maintainers
+/CODEOWNERS                         @qa-agent/maintainers
+/SECURITY.md                        @qa-agent/maintainers

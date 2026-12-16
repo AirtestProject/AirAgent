@@ -1,0 +1,11 @@
+<span
+  class="agno-tooltip-trigger"
+  nz-tooltip
+  [nzTooltipTitle]="tooltipTitle"
+  [nzTooltipPlacement]="placement"
+  [nzTooltipTrigger]="isMobile ? null : 'hover'"
+  [nzTooltipVisible]="isMobile ? isOpen : undefined"
+  (click)="handleClick($event)"
+>
+  <ng-content></ng-content>
+</span>

@@ -1,0 +1,35 @@
+<div class="resource-preview-html">
+  <!-- 安全提示标识 -->
+  <div
+    class="resource-preview-html__security-badge"
+    *ngIf="securityBadgeVisible && !loading && !error && iframeSrcdoc"
+  >
+    <span class="resource-preview-html__security-icon">&#x1f512;</span>
+    <span class="resource-preview-html__security-text">
+      安全沙箱预览 — 表单已禁止，导航已阻断
+    </span>
+  </div>
+
+  <!-- 加载状态 -->
+  <div *ngIf="loading" class="resource-preview-html__loading">
+    <span class="resource-preview-html__loading-text">正在加载 HTML 预览…</span>
+  </div>
+
+  <!-- 错误状态 -->
+  <div *ngIf="!loading && error" class="resource-preview-html__error">
+    <span class="resource-preview-html__error-icon">&#x26a0;&#xfe0f;</span>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- 安全沙箱 iframe：使用 srcdoc 渲染，sandbox 仅开放 allow-scripts -->
+  <iframe
+    *ngIf="!loading && !error && iframeSrcdoc"
+    class="resource-preview-html__iframe"
+    [attr.srcdoc]="iframeSrcdoc"
+    sandbox="allow-scripts"
+    referrerpolicy="no-referrer"
+    frameborder="0"
+    title="HTML 文件安全预览"
+    aria-label="HTML 内容预览区域，运行在安全沙箱中"
+  ></iframe>
+</div>

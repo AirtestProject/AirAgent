@@ -1,0 +1,227 @@
+:host {
+  display: block;
+}
+
+.user-feedback-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  background: var(--agent-bg);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.user-feedback-modal__header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--agent-border-light);
+}
+
+.user-feedback-modal__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--agent-primary);
+}
+
+.user-feedback-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: rgba(0, 0, 0, 0.88);
+  }
+}
+
+.user-feedback-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px 20px;
+}
+
+.user-feedback-modal__content-cell {
+  max-width: 260px;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.user-feedback-modal__link-btn {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--agent-accent);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  cursor: pointer;
+  transition: text-decoration-color 0.16s ease;
+
+  &:hover {
+    text-decoration-color: var(--agent-accent);
+  }
+}
+
+.user-feedback-modal__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-feedback-modal__retry-btn {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--agent-border);
+  background: var(--agent-bg);
+  color: var(--agent-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    border-color: var(--agent-accent);
+    color: var(--agent-accent);
+  }
+}
+
+// ==================== nz-table 样式覆盖（对齐 task-completed-table 通用表格样式） ====================
+::ng-deep .user-feedback-modal__table {
+  // 去掉外边框；横向滚动由 nzScroll.x 接管
+  .ant-table,
+  .ant-table-container {
+    border-radius: 12px;
+    overflow: hidden;
+    border: none !important;
+  }
+
+  .ant-table-container::before,
+  .ant-table-container::after {
+    display: none;
+  }
+
+  .ant-table-content,
+  .ant-table-body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  // 表头
+  .ant-table-thead > tr > th {
+    background: rgba(117, 159, 247, 0.08);
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.85);
+    border-bottom: none;
+    padding: 10px 16px;
+
+    &::before {
+      display: none; // 去掉列分隔线
+    }
+  }
+
+  // 单元格基础样式
+  .ant-table-tbody > tr > td {
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.85);
+    border-bottom: none;
+    padding: 8px 16px;
+    box-sizing: border-box;
+  }
+
+  // 奇数行白底（默认透明）
+  .ant-table-tbody > tr:nth-child(odd) > td {
+    background: var(--agent-bg);
+  }
+
+  // 偶数行浅蓝底
+  .ant-table-tbody > tr:nth-child(even) > td {
+    background: rgba(117, 159, 247, 0.03);
+  }
+
+  // 行 hover（覆盖默认 hover 背景，防止被 ant 覆盖）
+  .ant-table-tbody > tr:hover > td,
+  .ant-table-tbody > tr.ant-table-row:hover > td {
+    background: rgba(117, 159, 247, 0.08) !important;
+  }
+
+  // 行圆角：首/尾 td 加半径
+  .ant-table-tbody > tr > td:first-child {
+    border-radius: 10px 0 0 10px;
+  }
+
+  .ant-table-tbody > tr > td:last-child {
+    border-radius: 0 10px 10px 0;
+  }
+
+  // 需要 border-collapse: separate 才能让 td border-radius 生效
+  .ant-table-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  // 分页
+  .ant-pagination {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 8px 4px;
+  }
+
+  // 空态容器
+  .ant-table-placeholder {
+    background: transparent;
+    border-bottom: none;
+  }
+
+  // 滚动条
+  .ant-table-body,
+  .ant-table-content {
+    &::-webkit-scrollbar {
+      width: var(--scrollbar-width, 6px);
+      height: var(--scrollbar-width, 6px);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background: var(--scrollbar-thumb, rgba(0, 0, 0, 0.15));
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+}
+
+@import (reference) 'src/theme/breakpoints.less';
+
+@media (max-width: @bp-mobile) {
+  .user-feedback-modal {
+    max-height: 100vh;
+    max-height: 100dvh;
+  }
+
+  .user-feedback-modal__content-cell {
+    max-width: 160px;
+  }
+}

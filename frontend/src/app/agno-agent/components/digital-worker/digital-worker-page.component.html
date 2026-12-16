@@ -1,0 +1,1143 @@
+﻿<div class="dw-page" (click)="onFilterPanelOutsideClick($event)">
+  <!-- 头部区域（标题 + 副标题同行） -->
+  <div class="dw-page__header">
+    <svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M7.50405 0.871529C7.93359 -0.289295 9.57544 -0.289297 10.005 0.871527L11.7004 5.4534C11.8311 5.80643 12.1048 6.08779 12.4542 6.22803L16.6724 7.92151C17.7879 8.36932 17.7879 9.94839 16.6724 10.3962L12.4542 12.0897C12.1048 12.2299 11.8311 12.5113 11.7004 12.8643L10.005 17.4462C9.57544 18.607 7.93359 18.607 7.50405 17.4462L5.8086 12.8643C5.67797 12.5113 5.4042 12.2299 5.05488 12.0897L0.836605 10.3962C-0.278843 9.94839 -0.278844 8.36932 0.836603 7.92151L5.05488 6.22803C5.4042 6.08779 5.67797 5.80643 5.8086 5.4534L7.50405 0.871529Z"
+        fill="url(#paint0_linear_915_350)" />
+      <defs>
+        <linearGradient id="paint0_linear_915_350" x1="13.4212" y1="4.49219" x2="2.42118" y2="16.1589"
+          gradientUnits="userSpaceOnUse">
+          <stop stop-color="#46B8FF" />
+          <stop offset="1" stop-color="#A96CFF" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <h1 class="dw-page__title">数字员工</h1>
+    <p class="dw-page__subtitle">按行业分类浏览专家，召唤他们为您服务</p>
+  </div>
+  <!-- 数字员工和数字员工组两个tab -->
+  <nav class="dw-page__view-tabs" role="tablist" aria-label="数字员工类型切换">
+    <button type="button" class="dw-page__view-tab" role="tab"
+      [class.dw-page__view-tab--active]="workerTab === 'worker'" [attr.aria-selected]="workerTab === 'worker'"
+      (click)="workerTab = 'worker'">
+      数字员工
+    </button>
+    <button type="button" class="dw-page__view-tab" role="tab"
+      [class.dw-page__view-tab--active]="workerTab === 'group'" [attr.aria-selected]="workerTab === 'group'"
+      (click)="workerTab = 'group'">
+      数字员工组
+    </button>
+  </nav>
+
+  <!-- 卡片网格 -->
+  <div class="dw-page__content" *ngIf="workerTab === 'worker'">
+
+    <!-- 最近使用 -->
+    <div class="dw-recent" *ngIf="recentWorkers.length">
+      <div class="dw-recent__header">
+        <svg width="5" height="15" viewBox="0 0 5 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="5" height="15" rx="2.5" fill="url(#paint0_recent)" />
+          <defs>
+            <linearGradient id="paint0_recent" x1="5" y1="8" x2="0.284436" y2="8.17449" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#46B8FF" />
+              <stop offset="1" stop-color="#A96CFF" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <h2 class="dw-recent__title">最近使用</h2>
+        <button type="button" class="dw-recent__collapse-btn" [nz-tooltip]="recentCollapsed ? '展开' : '收起'"
+          nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'"
+          (click)="recentCollapsed = !recentCollapsed">
+          <i class="ph" [class.ph-caret-up]="!recentCollapsed" [class.ph-caret-down]="recentCollapsed"></i>
+        </button>
+      </div>
+      <div class="dw-recent__scroll-wrap" *ngIf="!recentCollapsed">
+        <div class="dw-recent__grid" [class.dw-recent__grid--dragging]="recentDragging" #recentScrollEl
+          (mousedown)="onRecentDragStart($event)">
+          <div class="dw-recent-card" *ngFor="let worker of recentWorkers; trackBy: trackByWorkerId">
+            <div class="dw-recent-card__avatar-wrap">
+              <img *ngIf="worker.avatar" class="dw-recent-card__avatar" [src]="getAvatarSrc(worker.avatar)"
+                [alt]="worker.displayName" />
+              <img *ngIf="!worker.avatar" class="dw-recent-card__avatar" [src]="getDefaultAvatar(worker.id)"
+                [alt]="worker.displayName" />
+            </div>
+            <div class="dw-recent-card__info">
+              <div class="dw-recent-card__name" [title]="worker.displayName">{{ worker.displayName }}</div>
+              <div class="dw-recent-card__type">{{ worker.categoryName || '数字员工' }}</div>
+            </div>
+            <!-- 按钮包裹层：hover 时展开 -->
+            <div class="dw-recent-card__btn-wrap">
+              <ng-container *ngIf="!isWorkerSummoned(worker)">
+                <button *ngIf="worker.isAvailable !== false && worker.isOnline !== false" type="button"
+                  class="dw-recent-card__btn" (click)="onSummon(worker)">
+                  召唤
+                </button>
+                <app-agno-tooltip tooltipTitle="当前agent不在线" placement="top">
+                  <button *ngIf="worker.isAvailable !== false && worker.isOnline === false" type="button"
+                    class="dw-recent-card__btn dw-recent-card__btn--disabled" disabled>
+                    离线
+                  </button>
+                </app-agno-tooltip>
+                <app-agno-tooltip tooltipTitle="当前agent无权限使用，请联系agent作者咨询" placement="top">
+                  <button *ngIf="worker.isAvailable === false" type="button"
+                    class="dw-recent-card__btn dw-recent-card__btn--disabled" disabled>
+                    无权限
+                  </button>
+                </app-agno-tooltip>
+              </ng-container>
+              <button *ngIf="isWorkerSummoned(worker)" type="button"
+                class="dw-recent-card__btn dw-recent-card__btn--continue" (click)="onContinueChat(worker)">
+                继续对话
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══ 全部数字员工 包围框 ═══ -->
+    <div class="dw-all-workers">
+      <!-- 标题栏 -->
+      <div class="dw-all-workers__header">
+        <svg width="5" height="15" viewBox="0 0 5 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="5" height="15" rx="2.5" fill="url(#paint0_linear_915_477)" />
+          <defs>
+            <linearGradient id="paint0_linear_915_477" x1="5" y1="8" x2="0.284436" y2="8.17449"
+              gradientUnits="userSpaceOnUse">
+              <stop stop-color="#46B8FF" />
+              <stop offset="1" stop-color="#A96CFF" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="dw-all-workers__header-title">全部数字员工</span>
+        <div class="dw-all-workers__view-toggle">
+          <button type="button" class="dw-view-toggle-btn" [class.dw-view-toggle-btn--active]="cardViewMode === 'small'"
+            (click)="cardViewMode = 'small'; saveCardViewMode('small')" nz-tooltip nzTooltipTitle="小卡片"
+            nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'">
+            <i class="ph ph-rows"></i>
+          </button>
+          <button type="button" class="dw-view-toggle-btn" [class.dw-view-toggle-btn--active]="cardViewMode === 'large'"
+            (click)="cardViewMode = 'large'; saveCardViewMode('large')" nz-tooltip nzTooltipTitle="大卡片"
+            nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'">
+            <i class="ph ph-squares-four"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 分类 Tab 行 -->
+      <div class="dw-page__tabs-row">
+        <div class="dw-page__tabs-left">
+          <div class="dw-page__tabs-wrap">
+            <!-- 可见分类 -->
+            <div class="dw-page__tabs" #tabsContainerEl>
+              <button type="button" class="dw-page__tab" [class.dw-page__tab--active]="activeCategoryName === null"
+                (click)="onCategoryChange(null)">
+                全部<ng-container *ngIf="totalWorkerCount > 0">（{{ totalWorkerCount }}）</ng-container>
+              </button>
+              <button *ngFor="let cat of visibleCategories; trackBy: trackByCategoryId" type="button"
+                class="dw-page__tab" [class.dw-page__tab--active]="activeCategoryName === cat.name"
+                (click)="onCategoryChange(cat.name)">
+                {{ cat.name }}<ng-container *ngIf="cat.workerCount != null && cat.workerCount > 0">（{{ cat.workerCount
+                  }}）</ng-container>
+              </button>
+            </div>
+            <!-- 溢出更多按钮 — 始终显示 -->
+            <div class="dw-page__tabs-overflow" nz-dropdown [nzDropdownMenu]="overflowMenuTpl" nzTrigger="click"
+              nzPlacement="bottomLeft">
+              <button type="button" class="dw-page__tabs-more-btn" aria-label="更多分类">
+                <i class="ph ph-dots-three-vertical"></i>
+              </button>
+            </div>
+          </div>
+          <!-- 管理按钮（仅管理员） -->
+          <button *ngIf="isAdmin" type="button" class="dw-page__manage-cat-btn" (click)="openCategoryModal()">
+            <i class="ph ph-gear-six"></i>
+            管理分类
+          </button>
+        </div>
+      </div>
+
+      <nz-dropdown-menu #overflowMenuTpl="nzDropdownMenu">
+        <ul nz-menu class="dw-page__overflow-menu">
+          <li nz-menu-item (click)="onCategoryFromMenu(null)"
+            [class.dw-page__overflow-menu-item--active]="activeCategoryName === null">
+            全部<ng-container *ngIf="totalWorkerCount > 0">（{{ totalWorkerCount }}）</ng-container>
+          </li>
+          <li *ngFor="let cat of categories; trackBy: trackByCategoryId" nz-menu-item
+            (click)="onCategoryFromMenu(cat.name)"
+            [class.dw-page__overflow-menu-item--active]="activeCategoryName === cat.name">
+            {{ cat.name }}<ng-container *ngIf="cat.workerCount != null && cat.workerCount > 0">（{{ cat.workerCount
+              }}）</ng-container>
+          </li>
+        </ul>
+      </nz-dropdown-menu>
+
+      <!-- 筛选/排序行：左侧 pills + 右侧 搜索+新增 -->
+      <div class="dw-page__filter-row">
+        <!-- 左侧：排序 + 过滤 pills -->
+        <div class="dw-page__filter-left">
+          <!-- 手机端横向可滚动区域（不含高级筛选浮层，避免被 overflow 截断） -->
+          <div class="dw-page__pills-scroll">
+            <div class="dw-page__sort-group">
+              <button type="button" class="dw-page__sort-btn" [class.dw-page__sort-btn--active]="ordering === 'default'"
+                (click)="setOrdering('default')">默认</button>
+              <button type="button" class="dw-page__sort-btn" [class.dw-page__sort-btn--active]="ordering === 'hottest'"
+                (click)="setOrdering('hottest')">最热</button>
+              <button type="button" class="dw-page__sort-btn" [class.dw-page__sort-btn--active]="ordering === 'newest'"
+                (click)="setOrdering('newest')">最新</button>
+            </div>
+
+            <div class="dw-page__filter-group">
+              <button type="button" class="dw-page__filter-btn" [class.dw-page__filter-btn--active]="showCallableOnly"
+                (click)="toggleCallableOnly()">可用</button>
+              <button type="button" class="dw-page__filter-btn" [class.dw-page__filter-btn--active]="showInGroupOnly"
+                (click)="toggleInGroupOnly()">本组</button>
+              <button type="button" class="dw-page__filter-btn" [class.dw-page__filter-btn--active]="showFavoritesOnly"
+                (click)="toggleFavoritesOnly()">收藏</button>
+              <button type="button" class="dw-page__filter-btn" [class.dw-page__filter-btn--active]="showMineOnly"
+                (click)="toggleMineOnly()">我创建的</button>
+              <button type="button" class="dw-page__filter-btn" [class.dw-page__filter-btn--active]="showOfficialOnly"
+                (click)="toggleOfficialOnly()">官方</button>
+            </div>
+          </div><!-- /dw-page__pills-scroll -->
+
+          <!-- 多维筛选按钮 + 面板（在 pills-scroll 外，不被 overflow 截断） -->
+          <div class="dw-page__filter-group">
+            <div class="dw-page__adv-filter-wrap" (click)="$event.stopPropagation()">
+              <button type="button" class="dw-page__adv-filter-btn dw-page__filter-btn"
+                [class.dw-page__filter-btn--active]="filterPanelVisible || filterGroups.length > 0 || filterPublishers.length > 0 || filterOnlineStatus !== null || filterCallableStatus !== null"
+                (click)="toggleFilterPanel()">
+                <i class="ph ph-sliders"></i>
+                筛选
+                <span class="dw-page__adv-filter-badge"
+                  *ngIf="filterGroups.length > 0 || filterPublishers.length > 0 || filterOnlineStatus !== null || filterCallableStatus !== null">
+                  {{ filterGroups.length + filterPublishers.length + (filterOnlineStatus !== null ? 1 : 0) +
+                  (filterCallableStatus !== null ? 1 : 0) }}
+                </span>
+              </button>
+
+              <!-- 移动端遮罩：点空白关闭（桌面 CSS 隐藏） -->
+              <div class="dw-filter-panel-mask" *ngIf="filterPanelVisible" (click)="closeFilterPanel()"
+                aria-hidden="true"></div>
+
+              <!-- 筛选浮层 -->
+              <div class="dw-filter-panel" *ngIf="filterPanelVisible">
+                <div class="dw-filter-panel__header">
+                  <span class="dw-filter-panel__title">多维筛选</span>
+                  <button type="button" class="dw-filter-panel__clear" (click)="clearAllFilters()"
+                    *ngIf="filterGroups.length > 0 || filterPublishers.length > 0 || filterOnlineStatus !== null || filterCallableStatus !== null">清除全部</button>
+                </div>
+
+                <div class="dw-filter-panel__section">
+                  <div class="dw-filter-panel__label">项目组 <span class="dw-filter-panel__label-hint">（多选）</span></div>
+                  <div class="dw-fp-select" [class.dw-fp-select--focus]="showFilterGroupDropdown">
+                    <span class="dw-fp-tag" *ngFor="let g of filterGroups">
+                      <i class="ph ph-folder-simple dw-fp-tag__icon"></i>
+                      <span class="dw-fp-tag__text">{{ g }}</span>
+                      <i class="ph ph-x dw-fp-tag__del" (click)="removeFilterGroup(g)"></i>
+                    </span>
+                    <input class="dw-fp-select__input" type="text" placeholder="搜索项目组..." [ngModel]="filterGroupSearch"
+                      (ngModelChange)="onFilterGroupInput($event)" (focus)="onFilterGroupFocus()"
+                      (blur)="onFilterGroupBlur()" (keydown)="onFilterGroupKeydown($event)" />
+                  </div>
+                  <div class="dw-fp-dropdown" *ngIf="showFilterGroupDropdown">
+                    <div class="dw-fp-dropdown__loading" *ngIf="filterGroupSearchLoading">
+                      <i class="ph ph-spinner-gap dw-fp-dropdown__spin"></i> 搜索中...
+                    </div>
+                    <ng-container *ngIf="!filterGroupSearchLoading">
+                      <div class="dw-fp-dropdown__item"
+                        [class.dw-fp-dropdown__item--active]="i === filterGroupActiveIndex"
+                        *ngFor="let g of filterGroupOptions; let i = index"
+                        (mousedown)="$event.preventDefault(); selectFilterGroup(g)">
+                        <i class="ph ph-folder-simple"></i>
+                        <span>{{ g.name }}</span>
+                        <span class="dw-fp-dropdown__sub" *ngIf="g.appName">{{ g.appName }}</span>
+                      </div>
+                      <app-agno-empty-state *ngIf="!filterGroupOptions.length" text="未找到匹配项目组"
+                        inline></app-agno-empty-state>
+                    </ng-container>
+                  </div>
+                </div>
+
+                <div class="dw-filter-panel__section">
+                  <div class="dw-filter-panel__label">发布者 <span class="dw-filter-panel__label-hint">（支持模糊搜索）</span>
+                  </div>
+                  <div class="dw-fp-select" [class.dw-fp-select--focus]="showFilterPublisherDropdown">
+                    <span class="dw-fp-tag" *ngFor="let u of filterPublishers">
+                      <i class="ph ph-user dw-fp-tag__icon"></i>
+                      <span class="dw-fp-tag__text">{{ filterPublisherDisplayMap[u] || u }}</span>
+                      <i class="ph ph-x dw-fp-tag__del" (click)="removeFilterPublisher(u)"></i>
+                    </span>
+                    <input class="dw-fp-select__input" type="text" placeholder="输入发布者名称搜索，如：张三、李四"
+                      [ngModel]="filterPublisherSearch" (ngModelChange)="onFilterPublisherInput($event)"
+                      (focus)="onFilterPublisherFocus()" (blur)="onFilterPublisherBlur()"
+                      (keydown)="onFilterPublisherKeydown($event)" />
+                  </div>
+                  <div class="dw-fp-dropdown" *ngIf="showFilterPublisherDropdown">
+                    <div class="dw-fp-dropdown__loading" *ngIf="filterPublisherSearchLoading">
+                      <i class="ph ph-spinner-gap dw-fp-dropdown__spin"></i> 搜索中...
+                    </div>
+                    <ng-container *ngIf="!filterPublisherSearchLoading">
+                      <div class="dw-fp-dropdown__item"
+                        [class.dw-fp-dropdown__item--active]="i === filterPublisherActiveIndex"
+                        *ngFor="let u of filterPublisherOptions; let i = index"
+                        (mousedown)="$event.preventDefault(); selectFilterPublisher(u)">
+                        <i class="ph ph-user"></i>
+                        <span>{{ u.lastName || u.firstName || u.username }}</span>
+                        <span class="dw-fp-dropdown__sub">{{ u.username }}</span>
+                      </div>
+                      <app-agno-empty-state *ngIf="!filterPublisherOptions.length" text="未找到匹配用户"
+                        inline></app-agno-empty-state>
+                    </ng-container>
+                  </div>
+                </div>
+
+                <!-- 在线状态单选 -->
+                <div class="dw-filter-panel__section">
+                  <div class="dw-filter-panel__label">在线状态</div>
+                  <div class="dw-fp-radio-group">
+                    <button type="button" class="dw-fp-radio-btn"
+                      [class.dw-fp-radio-btn--active]="filterOnlineStatus === null"
+                      (click)="filterOnlineStatus = null">全部</button>
+                    <button type="button" class="dw-fp-radio-btn"
+                      [class.dw-fp-radio-btn--active]="filterOnlineStatus === true"
+                      (click)="filterOnlineStatus = true">在线</button>
+                    <button type="button" class="dw-fp-radio-btn"
+                      [class.dw-fp-radio-btn--active]="filterOnlineStatus === false"
+                      (click)="filterOnlineStatus = false">离线</button>
+                  </div>
+                </div>
+
+                <!-- 权限状态单选 -->
+                <div class="dw-filter-panel__section">
+                  <div class="dw-filter-panel__label">权限状态</div>
+                  <div class="dw-fp-radio-group">
+                    <button type="button" class="dw-fp-radio-btn"
+                      [class.dw-fp-radio-btn--active]="filterCallableStatus === null"
+                      (click)="filterCallableStatus = null">全部</button>
+                    <button type="button" class="dw-fp-radio-btn"
+                      [class.dw-fp-radio-btn--active]="filterCallableStatus === true"
+                      (click)="filterCallableStatus = true">有权限</button>
+                    <button type="button" class="dw-fp-radio-btn"
+                      [class.dw-fp-radio-btn--active]="filterCallableStatus === false"
+                      (click)="filterCallableStatus = false">无权限</button>
+                  </div>
+                </div>
+
+                <div class="dw-filter-panel__footer">
+                  <button type="button" class="dw-filter-panel__apply-btn" (click)="applyFilter()">
+                    应用筛选
+                  </button>
+                </div>
+              </div><!-- /dw-filter-panel -->
+            </div><!-- /dw-page__adv-filter-wrap -->
+          </div><!-- /dw-page__filter-group（高级筛选） -->
+        </div><!-- /dw-page__filter-left -->
+
+        <!-- 右侧：搜索框 + 新增员工 -->
+        <div class="dw-page__filter-right">
+          <div class="dw-page__search-wrap">
+            <div class="dw-page__search-input-wrap">
+              <i class="dw-page__search-icon ph ph-magnifying-glass"></i>
+              <input class="dw-page__search-input" type="text" placeholder="请输入专家名称或关键词" [ngModel]="searchText"
+                (ngModelChange)="onSearchInput($event)" (focus)="onSearchFocus()" (blur)="onSearchBlur()"
+                (keydown.enter)="onSearchEnter()" />
+              <i *ngIf="searchText" class="dw-page__search-clear ph ph-x-circle" (mousedown)="$event.preventDefault()"
+                (click)="onSearchClear()"></i>
+            </div>
+            <div class="dw-page__search-dropdown" *ngIf="showSearchDropdown" (mousedown)="$event.preventDefault()">
+              <div class="dw-page__search-state" *ngIf="searchLoading">
+                <i class="ph ph-spinner-gap dw-page__search-state-icon dw-page__search-state-icon--spinning"></i>
+                <span>搜索中...</span>
+              </div>
+              <ng-container *ngIf="!searchLoading">
+                <button *ngFor="let worker of searchResults; trackBy: trackByWorkerId" type="button"
+                  class="dw-page__search-item" (click)="onSearchResultSelect(worker)">
+                  <div class="dw-page__search-item-avatar-wrap">
+                    <img *ngIf="worker.avatar" class="dw-page__search-item-avatar" [src]="getAvatarSrc(worker.avatar)"
+                      [alt]="worker.displayName" />
+                    <img *ngIf="!worker.avatar" class="dw-page__search-item-avatar" [src]="getDefaultAvatar(worker.id)"
+                      [alt]="worker.displayName" />
+                  </div>
+                  <div class="dw-page__search-item-content">
+                    <div class="dw-page__search-item-name">{{ worker.displayName || worker.name }}</div>
+                    <div class="dw-page__search-item-meta">{{ worker.categoryName || '数字员工' }}</div>
+                  </div>
+                </button>
+                <div class="dw-page__search-state" *ngIf="searchText.trim() && !searchResults.length">
+                  <i class="ph ph-magnifying-glass dw-page__search-state-icon"></i>
+                  <span>未找到匹配的数字员工</span>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+
+          <button type="button" class="dw-page__add-worker-btn" (click)="openCreateWorkerModal()">
+            <i class="ph ph-plus"></i> 新增员工
+          </button>
+        </div><!-- /dw-page__filter-right -->
+      </div>
+
+      <!-- 可滚动内容区 -->
+      <div class="dw-all-workers__body" #workersBodyEl>
+        <!-- Loading 占位已移除：接口返回后直接刷新，失败时 message 报错 -->
+
+        <div class="dw-page__grid" [class.dw-page__grid--small]="cardViewMode === 'small'"
+          [class.dw-page__grid--large]="cardViewMode === 'large'" *ngIf="workers.length; else emptyTpl">
+          <div class="dw-card" *ngFor="let worker of workers; trackBy: trackByWorkerId"
+            [class.dw-card--summoned]="isWorkerSummoned(worker)" [class.dw-card--large]="cardViewMode === 'large'"
+            (click)="openDetail(worker)">
+
+            <!-- ══ 大卡片模式（竖向） ══ -->
+            <ng-container *ngIf="cardViewMode === 'large'">
+              <!-- 管理操作（左上角） -->
+              <div class="dw-card__admin">
+                <button type="button" class="dw-card__admin-btn"
+                  [class.dw-card__admin-btn--disabled]="!worker.isEditable" aria-label="编辑"
+                  [attr.title]="worker.isEditable ? '编辑' : '无编辑权限'" [disabled]="!worker.isEditable"
+                  (click)="openEditWorkerModal(worker); $event.stopPropagation()">
+                  <i class="ph ph-pencil-simple"></i>
+                </button>
+                <button type="button" class="dw-card__admin-btn dw-card__admin-btn--danger"
+                  [class.dw-card__admin-btn--disabled]="!worker.isEditable" aria-label="删除"
+                  [attr.title]="worker.isEditable ? '删除' : '无编辑权限'" [disabled]="!worker.isEditable"
+                  (click)="deleteWorker(worker, $event)">
+                  <i class="ph ph-trash-simple"></i>
+                </button>
+                <app-agno-tooltip *ngIf="canBindImBot" [tooltipTitle]="worker._bindImTooltip" placement="top">
+                  <button type="button" class="dw-card__bind-im"
+                    [class.dw-card__bind-im--reviewing]="worker._bindImState === 'reviewing'"
+                    [class.dw-card__bind-im--bound]="worker._bindImState === 'bound'"
+                    [class.dw-card__bind-im--failed]="worker._bindImState === 'failed'"
+                    [class.dw-card__bind-im--loading]="bindImLoadingIds[worker.id]"
+                    (click)="openBindImBot(worker, $event)">
+                    <span class="dw-card__bind-im-text">{{ worker._bindImLabel }}</span>
+                    <img class="dw-card__bind-im-icon" src="assets/icon/imrobot.png" alt="" draggable="false" />
+                  </button>
+                </app-agno-tooltip>
+              </div>
+              <!-- 右上：分享 / 在线点 / 收藏 -->
+              <div class="dw-card__top-actions">
+                <button *ngIf="worker.isAvailable && worker.isOnline" type="button" class="dw-card__top-share"
+                  nz-tooltip nzTooltipTitle="复制分享链接" nzTooltipPlacement="top"
+                  [nzTooltipTrigger]="isMobile ? null : 'hover'" aria-label="分享"
+                  (click)="copyWorkerShareLink(worker, $event)">
+                  <i class="ph ph-share-network"></i>
+                </button>
+                <span class="dw-card__online-dot" [class.dw-card__online-dot--on]="worker.isOnline"
+                  [class.dw-card__online-dot--off]="!worker.isOnline" [title]="worker.isOnline ? '在线' : '离线'">
+                </span>
+                <button type="button" class="dw-card__fav" [class.dw-card__fav--active]="worker.isFavorited"
+                  (click)="toggleFavorite(worker, $event)" [title]="worker.isFavorited ? '取消收藏' : '收藏'">
+                  <svg *ngIf="worker.isFavorited" class="dw-card__fav-icon" viewBox="0 0 24 24" fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  </svg>
+                  <svg *ngIf="!worker.isFavorited" class="dw-card__fav-icon" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                  <span class="dw-card__fav-count">{{ worker.favoriteCount }}</span>
+                </button>
+                <button type="button" class="dw-card__top-share dw-card__top-refresh" nz-tooltip nzTooltipTitle="刷新详情"
+                  nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'" aria-label="刷新"
+                  [disabled]="refreshDetailLoadingIds[worker.id]" (click)="refreshWorkerDetail(worker, $event)">
+                  <i class="ph ph-arrow-clockwise"
+                    [class.dw-card__refresh-icon--spinning]="refreshDetailLoadingIds[worker.id]"></i>
+                </button>
+              </div>
+              <!-- 头像 -->
+              <div class="dw-card__avatar-col">
+                <div class="dw-card__avatar-wrap">
+                  <img *ngIf="worker.avatar" class="dw-card__avatar" [src]="getAvatarSrc(worker.avatar)"
+                    [alt]="worker.displayName" />
+                  <img *ngIf="!worker.avatar" class="dw-card__avatar" [src]="getDefaultAvatar(worker.id)"
+                    [alt]="worker.displayName" />
+                </div>
+                <!-- 本周评测分 -->
+                <div *ngIf="evalModuleEnabled && worker.isAvailable" class="dw-card__weekly-score" nz-popover
+                  [nzPopoverContent]="weeklyScorePopoverTpl" nzPopoverPlacement="top"
+                  [nzPopoverTrigger]="isMobile ? null : 'hover'"
+                  nzPopoverOverlayClassName="dw-weekly-score-popover" agnoMobilePopoverToggle
+                  (nzPopoverVisibleChange)="onWeeklyScorePopoverVisible($event, worker)">
+                  <span class="dw-card__weekly-score__label">本周评测</span>
+                  <span class="dw-card__weekly-score__value"
+                    [class.dw-card__weekly-score__value--muted]="worker.evalCurrentScore == null">
+                    {{ worker.evalCurrentScore ?? '--' }}
+                  </span>
+                  <span *ngIf="worker.evalCurrentScore == null" class="dw-card__weekly-score__hint">
+                    <span nz-icon nzType="warning" nzTheme="outline"></span>样本较少
+                  </span>
+                </div>
+              </div>
+              <!-- 信息 -->
+              <div class="dw-card__info">
+                <div class="dw-card__name">{{ worker.displayName }}</div>
+                <div class="dw-card__category-row">
+                  <span class="dw-card__category">{{ worker.categoryName || '专家' }}</span>
+                  <span *ngIf="!worker._workerType" class="dw-card__type-badge dw-card__type-badge--agent" nz-tooltip
+                    nzTooltipTitle="Agent" nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'">
+                    <img src="assets/fileicon/agent.svg" alt="agent" />
+                  </span>
+                  <span *ngIf="worker._workerType === 'workflow'"
+                    class="dw-card__type-badge dw-card__type-badge--workflow" nz-tooltip nzTooltipTitle="Workflow"
+                    nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'">
+                    <img src="assets/fileicon/workflow.svg" alt="workflow" />
+                  </span>
+                  <span *ngIf="worker._workerType === 'team'" class="dw-card__type-badge dw-card__type-badge--team"
+                    nz-tooltip nzTooltipTitle="Team" nzTooltipPlacement="top"
+                    [nzTooltipTrigger]="isMobile ? null : 'hover'">
+                    <img src="assets/fileicon/team.svg" alt="team" />
+                  </span>
+                  <img *ngIf="worker.isOfficial" class="dw-card__official-badge" src="assets/icon/offical.png" alt="官方"
+                    nz-tooltip nzTooltipTitle="官方数字员工" nzTooltipPlacement="top"
+                    [nzTooltipTrigger]="isMobile ? null : 'hover'" />
+                </div>
+                <div class="dw-card__meta-row">
+                  <span class="dw-card__meta-item" *ngIf="worker.createdByUsername"><i class="ph ph-user"></i>{{
+                    worker.createdByUsername }}</span>
+                  <span class="dw-card__meta-item" *ngIf="worker.groupName"><i class="ph ph-folder-simple"></i>{{
+                    worker.groupName }}</span>
+                </div>
+              </div>
+              <!-- 描述 -->
+              <p class="dw-card__desc">{{ worker.description }}</p>
+              <!-- 底部：members + divider + actions -->
+              <div class="dw-card__bottom">
+                <div class="dw-card__members" *ngIf="worker._memberList?.length">
+                  <div class="dw-card__members-avatars">
+                    <app-agno-tooltip *ngFor="let m of worker._memberList" [tooltipTitle]="m.name" placement="top">
+                      <span class="dw-card__member-avatar" [style.background]="worker._memberColors?.[m.name]">{{
+                        m._initial }}</span>
+                    </app-agno-tooltip>
+                    <span *ngIf="worker._memberExtra > 0"
+                      class="dw-card__member-avatar dw-card__member-avatar--extra">+{{ worker._memberExtra }}</span>
+                  </div>
+                </div>
+                <div class="dw-card__divider"></div>
+                <div class="dw-card__actions">
+                  <ng-container *ngIf="!isWorkerSummoned(worker)">
+                    <button *ngIf="worker.isAvailable && worker.isOnline" type="button" class="dw-card__summon-btn"
+                      (click)="onSummon(worker)">去召唤</button>
+                    <ng-container *ngIf="worker.isAvailable && !worker.isOnline">
+                      <button type="button" class="dw-card__summon-btn dw-card__summon-btn--disabled" disabled
+                        (click)="$event.stopPropagation()">不可用</button>
+                      <app-agno-tooltip tooltipTitle="当前agent不在线" placement="top" [stopClickPropagation]="true">
+                        <button type="button" class="dw-card__unavail-help">?</button>
+                      </app-agno-tooltip>
+                    </ng-container>
+                    <ng-container *ngIf="!worker.isAvailable">
+                      <button type="button" class="dw-card__summon-btn dw-card__summon-btn--disabled" disabled
+                        (click)="$event.stopPropagation()">去召唤</button>
+                      <app-agno-tooltip tooltipTitle="当前agent无权限使用，请联系agent作者咨询" placement="top"
+                        [stopClickPropagation]="true">
+                        <button type="button" class="dw-card__unavail-help">?</button>
+                      </app-agno-tooltip>
+                    </ng-container>
+                  </ng-container>
+                  <button *ngIf="isWorkerSummoned(worker)" type="button"
+                    class="dw-card__summon-btn dw-card__summon-btn--continue"
+                    (click)="onContinueChat(worker)">继续对话</button>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- ══ 小卡片模式（横向） ══ -->
+            <ng-container *ngIf="cardViewMode === 'small'">
+              <!-- 状态行（在线点独占一行，右对齐；已召唤标记居左） -->
+              <div class="dw-card__status-row">
+                <div class="dw-card__summoned-badge" *ngIf="isWorkerSummoned(worker)">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 3L4.5 8.5L2 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                  </svg>
+                  <span>已召唤</span>
+                </div>
+                <span class="dw-card__online-dot" [class.dw-card__online-dot--on]="worker.isOnline"
+                  [class.dw-card__online-dot--off]="!worker.isOnline" [title]="worker.isOnline ? '在线' : '离线'">
+                </span>
+              </div>
+
+              <!-- 主体：头像 + 内容 -->
+              <div class="dw-card__main">
+                <!-- 头像列（右下角角标显示类型） -->
+                <div class="dw-card__avatar-col">
+                  <div class="dw-card__avatar-wrap">
+                    <img *ngIf="worker.avatar" class="dw-card__avatar" [src]="getAvatarSrc(worker.avatar)"
+                      [alt]="worker.displayName" />
+                    <img *ngIf="!worker.avatar" class="dw-card__avatar" [src]="getDefaultAvatar(worker.id)"
+                      [alt]="worker.displayName" />
+                    <!-- 类型角标 -->
+                    <span *ngIf="!worker._workerType" class="dw-card__type-badge dw-card__type-badge--agent" nz-tooltip
+                      nzTooltipTitle="Agent" nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'">
+                      <img src="assets/fileicon/agent.svg" alt="agent" />
+                    </span>
+                    <span *ngIf="worker._workerType === 'workflow'"
+                      class="dw-card__type-badge dw-card__type-badge--workflow" nz-tooltip nzTooltipTitle="Workflow"
+                      nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'">
+                      <img src="assets/fileicon/workflow.svg" alt="workflow" />
+                    </span>
+                    <span *ngIf="worker._workerType === 'team'" class="dw-card__type-badge dw-card__type-badge--team"
+                      nz-tooltip nzTooltipTitle="Team" nzTooltipPlacement="top"
+                      [nzTooltipTrigger]="isMobile ? null : 'hover'">
+                      <img src="assets/fileicon/team.svg" alt="team" />
+                    </span>
+                  </div>
+                  <app-agno-tooltip *ngIf="canBindImBot" [tooltipTitle]="worker._bindImTooltip" placement="top">
+                    <button type="button" class="dw-card__bind-im"
+                      [class.dw-card__bind-im--reviewing]="worker._bindImState === 'reviewing'"
+                      [class.dw-card__bind-im--bound]="worker._bindImState === 'bound'"
+                      [class.dw-card__bind-im--failed]="worker._bindImState === 'failed'"
+                      [class.dw-card__bind-im--loading]="bindImLoadingIds[worker.id]"
+                      (click)="openBindImBot(worker, $event)">
+                      <span class="dw-card__bind-im-text">{{ worker._bindImLabel }}</span>
+                      <img class="dw-card__bind-im-icon" src="assets/icon/imrobot.png" alt="" draggable="false" />
+                    </button>
+                  </app-agno-tooltip>
+                </div>
+
+                <!-- 右侧内容列：信息区 + 底部操作 -->
+                <div class="dw-card__content">
+                  <div class="dw-card__body">
+                    <!-- 标题行：name + 操作icons / 分类tag换行 -->
+                    <div class="dw-card__head-row">
+                      <div class="dw-card__name-row">
+                        <div class="dw-card__name" [title]="worker.displayName">{{ worker.displayName }}</div>
+                        <!-- 头部操作（编辑/删除/分享） -->
+                        <div class="dw-card__head-actions">
+                          <button type="button" class="dw-card__admin-btn"
+                            [class.dw-card__admin-btn--disabled]="!worker.isEditable" aria-label="编辑"
+                            [attr.title]="worker.isEditable ? '编辑' : '无编辑权限'" [disabled]="!worker.isEditable"
+                            (click)="openEditWorkerModal(worker); $event.stopPropagation()">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                              xmlns="http://www.w3.org/2000/svg">
+                              <path
+                                d="M3.41425e-05 10.8456V13.1256C3.41425e-05 13.1748 0.00973377 13.2236 0.0285793 13.2691C0.0474248 13.3146 0.075047 13.3559 0.109869 13.3908C0.144691 13.4256 0.186031 13.4532 0.231528 13.472C0.277025 13.4909 0.325788 13.5006 0.375034 13.5006H2.65503C2.70422 13.5012 2.753 13.4916 2.79822 13.4722C2.84343 13.4528 2.88408 13.4242 2.91753 13.3881L11.1075 5.20559L8.29503 2.39309L0.112534 10.5756C0.0763341 10.6105 0.0476757 10.6525 0.0283269 10.6989C0.00897804 10.7454 -0.000650856 10.7953 3.41425e-05 10.8456ZM13.2825 3.03059C13.4222 2.89007 13.5006 2.69998 13.5006 2.50184C13.5006 2.30371 13.4222 2.11362 13.2825 1.97309L11.5275 0.218095C11.387 0.0784064 11.1969 0 10.9988 0C10.8006 0 10.6106 0.0784064 10.47 0.218095L9.09754 1.59059L11.91 4.40309L13.2825 3.03059Z"
+                                fill="black" fill-opacity="0.45" />
+                            </svg>
+                          </button>
+                          <button type="button" class="dw-card__admin-btn dw-card__admin-btn--danger"
+                            [class.dw-card__admin-btn--disabled]="!worker.isEditable" aria-label="删除"
+                            [attr.title]="worker.isEditable ? '删除' : '无编辑权限'" [disabled]="!worker.isEditable"
+                            (click)="deleteWorker(worker, $event)">
+                            <svg width="13" height="14" viewBox="0 0 13 14" fill="none"
+                              xmlns="http://www.w3.org/2000/svg">
+                              <path
+                                d="M0.875 2.625H11.375V14H0.875V2.625ZM2.625 4.375V12.25H9.625V4.375H2.625ZM3.5 6.125H5.25V10.5H3.5V6.125ZM7 6.125H8.75V10.5H7V6.125ZM0 2.625H12.25V4.375H0V2.625ZM3.5 0H8.75V1.75H3.5V0Z"
+                                fill="black" fill-opacity="0.45" />
+                            </svg>
+                          </button>
+                          <button *ngIf="worker.isAvailable && worker.isOnline" type="button" class="dw-card__admin-btn"
+                            nz-tooltip nzTooltipTitle="复制分享链接" nzTooltipPlacement="top"
+                            [nzTooltipTrigger]="isMobile ? null : 'hover'" aria-label="分享"
+                            (click)="copyWorkerShareLink(worker, $event)">
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                              xmlns="http://www.w3.org/2000/svg">
+                              <path
+                                d="M11.9999 1.99996C11.9997 2.40269 11.878 2.79598 11.6506 3.12837C11.4232 3.46075 11.1008 3.71675 10.7255 3.86284C10.3502 4.00894 9.93951 4.03834 9.54723 3.94718C9.15496 3.85603 8.79934 3.64857 8.52692 3.35196L4.89692 5.28796C5.03496 5.75259 5.03496 6.24733 4.89692 6.71196L8.52692 8.64796C8.85628 8.28951 9.30507 8.06349 9.78916 8.01227C10.2733 7.96104 10.7594 8.08813 11.1565 8.36971C11.5536 8.65129 11.8343 9.06803 11.9462 9.5418C12.058 10.0156 11.9931 10.5139 11.7638 10.9433C11.5345 11.3727 11.1565 11.7037 10.7006 11.8743C10.2446 12.0449 9.74216 12.0434 9.28729 11.87C8.83242 11.6966 8.4564 11.3633 8.22971 10.9325C8.00302 10.5017 7.94123 10.0031 8.05592 9.52996L4.42592 7.59396C4.09788 7.99031 3.65555 8.27579 3.15927 8.41147C2.66299 8.54714 2.13694 8.5264 1.65289 8.35207C1.16883 8.17774 0.750354 7.8583 0.454544 7.43736C0.158733 7.01641 0 6.51445 0 5.99996C0 5.48547 0.158733 4.98351 0.454544 4.56257C0.750354 4.14162 1.16883 3.82219 1.65289 3.64786C2.13694 3.47352 2.66299 3.45278 3.15927 3.58846C3.65555 3.72413 4.09788 4.00962 4.42592 4.40596L8.05592 2.46996C7.98951 2.19526 7.98207 1.9096 8.0341 1.63182C8.08613 1.35403 8.19644 1.09043 8.35776 0.858377C8.51908 0.626326 8.72775 0.4311 8.97001 0.285566C9.21227 0.140032 9.48263 0.047494 9.76326 0.0140518C10.0439 -0.0193904 10.3284 0.00702256 10.5981 0.0915496C10.8678 0.176077 11.1165 0.316799 11.3278 0.50444C11.5391 0.692082 11.7083 0.922382 11.8242 1.18016C11.94 1.43794 11.9999 1.71735 11.9999 1.99996Z"
+                                fill="black" fill-opacity="0.45" />
+                            </svg>
+                          </button>
+                          <button type="button" class="dw-card__admin-btn" nz-tooltip nzTooltipTitle="刷新详情"
+                            nzTooltipPlacement="top" [nzTooltipTrigger]="isMobile ? null : 'hover'" aria-label="刷新"
+                            [class.dw-card__admin-btn--disabled]="refreshDetailLoadingIds[worker.id]"
+                            [disabled]="refreshDetailLoadingIds[worker.id]"
+                            (click)="refreshWorkerDetail(worker, $event)">
+                            <i class="ph ph-arrow-clockwise"
+                              [class.dw-card__refresh-icon--spinning]="refreshDetailLoadingIds[worker.id]"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 描述 + 元信息（左） / 评测分（右） -->
+                    <div class="dw-card__desc-row">
+                      <div class="dw-card__desc-col">
+                        <div class="dw-card__category-line">
+                          <span class="dw-card__category">{{ worker.categoryName || '专家' }}</span>
+                          <img *ngIf="worker.isOfficial" class="dw-card__official-badge" src="assets/icon/offical.png"
+                            alt="官方" nz-tooltip nzTooltipTitle="官方数字员工" nzTooltipPlacement="top"
+                            [nzTooltipTrigger]="isMobile ? null : 'hover'" />
+                        </div>
+
+                        <!-- 描述 -->
+                        <p class="dw-card__desc">{{ worker.description }}</p>
+
+                        <!-- 元信息：发布者 / 项目组 -->
+                        <div class="dw-card__meta-row">
+                          <span class="dw-card__meta-item" *ngIf="worker.createdByUsername">{{ worker.createdByUsername
+                            }}</span>
+                          <span class="dw-card__meta-dot" *ngIf="worker.createdByUsername && worker.groupName">·</span>
+                          <span class="dw-card__meta-item" *ngIf="worker.groupName">{{ worker.groupName }}</span>
+                        </div>
+                      </div>
+
+                      <!-- 本周评测分（右） -->
+                      <div *ngIf="evalModuleEnabled && worker.isAvailable" class="dw-card__weekly-score dw-card__weekly-score--sm" nz-popover
+                        [nzPopoverContent]="weeklyScorePopoverTpl" nzPopoverPlacement="top"
+                        [nzPopoverTrigger]="isMobile ? null : 'hover'"
+                        nzPopoverOverlayClassName="dw-weekly-score-popover dw-weekly-score-popover--sm" agnoMobilePopoverToggle
+                        (nzPopoverVisibleChange)="onWeeklyScorePopoverVisible($event, worker)">
+                        <span class="dw-card__weekly-score__label">本周评测</span>
+                        <span class="dw-card__weekly-score__value"
+                          [class.dw-card__weekly-score__value--muted]="worker.evalCurrentScore == null">
+                          {{ worker.evalCurrentScore ?? '--' }}
+                        </span>
+                        <span *ngIf="worker.evalCurrentScore == null" class="dw-card__weekly-score__hint">
+                          <span nz-icon nzType="warning" nzTheme="outline"></span>样本较少
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 底部：成员头像 + 收藏 + 召唤 -->
+                  <div class="dw-card__footer">
+                    <div class="dw-card__footer-left">
+                      <!-- 收藏 -->
+                      <button type="button" class="dw-card__fav" [class.dw-card__fav--active]="worker.isFavorited"
+                        (click)="toggleFavorite(worker, $event)" [title]="worker.isFavorited ? '取消收藏' : '收藏'">
+                        <svg *ngIf="worker.isFavorited" class="dw-card__fav-icon" viewBox="0 0 24 24"
+                          fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                          <path
+                            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                        </svg>
+                        <svg *ngIf="!worker.isFavorited" class="dw-card__fav-icon" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                          <path
+                            d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                        <span class="dw-card__fav-count">{{ worker.favoriteCount }}</span>
+                      </button>
+                      <!-- 子 Agent 成员（如果有） -->
+                      <span class="dw-card__footer-divider" *ngIf="worker._memberList?.length"></span>
+                      <div class="dw-card__members-avatars" *ngIf="worker._memberList?.length">
+                        <app-agno-tooltip *ngFor="let m of worker._memberList" [tooltipTitle]="m.name" placement="top">
+                          <span class="dw-card__member-avatar" [style.background]="worker._memberColors?.[m.name]">
+                            {{ m._initial }}
+                          </span>
+                        </app-agno-tooltip>
+                        <span *ngIf="worker._memberExtra > 0"
+                          class="dw-card__member-avatar dw-card__member-avatar--extra">
+                          +{{ worker._memberExtra }}
+                        </span>
+                      </div>
+                    </div><!-- /.dw-card__footer-left -->
+
+                    <div class="dw-card__actions">
+                      <ng-container *ngIf="!isWorkerSummoned(worker)">
+                        <button *ngIf="worker.isAvailable && worker.isOnline" type="button" class="dw-card__summon-btn"
+                          (click)="onSummon(worker)">
+                          去召唤
+                        </button>
+                        <ng-container *ngIf="worker.isAvailable && !worker.isOnline">
+                          <app-agno-tooltip tooltipTitle="当前agent不在线" placement="top" [stopClickPropagation]="true">
+                            <button type="button" class="dw-card__unavail-help">
+                              ?
+                            </button>
+                          </app-agno-tooltip>
+                          <button type="button" class="dw-card__summon-btn dw-card__summon-btn--disabled" disabled
+                            (click)="$event.stopPropagation()">
+                            不可用
+                          </button>
+                        </ng-container>
+                        <ng-container *ngIf="!worker.isAvailable">
+                          <app-agno-tooltip tooltipTitle="当前agent无权限使用，请联系agent作者咨询" placement="top"
+                            [stopClickPropagation]="true">
+                            <button type="button" class="dw-card__unavail-help">
+                              ?
+                            </button>
+                          </app-agno-tooltip>
+                          <button type="button" class="dw-card__summon-btn dw-card__summon-btn--disabled" disabled
+                            (click)="$event.stopPropagation()">
+                            去召唤
+                          </button>
+                        </ng-container>
+                      </ng-container>
+                      <button *ngIf="isWorkerSummoned(worker)" type="button"
+                        class="dw-card__summon-btn dw-card__summon-btn--continue" (click)="onContinueChat(worker)">
+                        继续对话
+                      </button>
+                    </div><!-- /dw-card__actions -->
+                  </div><!-- /dw-card__footer -->
+                </div><!-- /dw-card__content -->
+              </div><!-- /dw-card__main -->
+            </ng-container>
+          </div><!-- /dw-card -->
+        </div><!-- /dw-page__grid -->
+
+        <ng-template #emptyTpl>
+          <app-agno-empty-state text="暂无数字员工" size="large"></app-agno-empty-state>
+        </ng-template>
+
+        <!-- 分页 -->
+        <div class="dw-page__pagination" *ngIf="totalCount > pageSize">
+          <nz-pagination [nzPageIndex]="currentPage" [nzTotal]="totalCount" [nzPageSize]="pageSize"
+            [nzShowTotal]="totalTpl" [nzShowSizeChanger]="false"
+            (nzPageIndexChange)="onPageChange($event)"></nz-pagination>
+          <ng-template #totalTpl let-total>每页 {{ pageSize }} 条 &nbsp;·&nbsp; 共 {{ total }} 条</ng-template>
+        </div>
+      </div><!-- /dw-all-workers__body -->
+    </div><!-- /dw-all-workers -->
+  </div>
+
+  <!-- 数字员工组 -->
+  <div class="dw-page__content" *ngIf="workerTab === 'group'">
+    <app-dw-worker-group-tab [groupName]="groupName"></app-dw-worker-group-tab>
+  </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════
+     分类管理弹窗
+     ═══════════════════════════════════ -->
+<nz-modal [(nzVisible)]="categoryModalVisible" nzTitle="分类管理" [nzFooter]="null" nzWidth="480px"
+  (nzOnCancel)="closeCategoryModal()" nzCentered>
+  <ng-container *nzModalContent>
+    <div class="cat-mgr">
+      <!-- 分类列表 -->
+      <div class="cat-mgr__list">
+        <ng-container *ngFor="let cat of categories; trackBy: trackByCategoryId">
+          <!-- 编辑态：内联表单 -->
+          <div class="cat-mgr__item cat-mgr__item--editing"
+            *ngIf="categoryFormVisible && categoryFormMode === 'edit' && categoryFormData.id === cat.id">
+            <div class="cat-mgr__inline-form">
+              <div class="cat-mgr__inline-field">
+                <label class="cat-mgr__label">分类名称</label>
+                <input nz-input nzSize="small" placeholder="请输入分类名称" [(ngModel)]="categoryFormData.name"
+                  class="cat-mgr__inline-input" />
+              </div>
+              <div class="cat-mgr__inline-footer">
+                <button type="button" class="cat-mgr__btn cat-mgr__btn--cancel"
+                  (click)="closeCategoryForm()">取消</button>
+                <button type="button" class="cat-mgr__btn cat-mgr__btn--save"
+                  [class.cat-mgr__btn--loading]="categoryFormSaving" (click)="saveCategory()">保存</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 展示态 -->
+          <div class="cat-mgr__item"
+            *ngIf="!(categoryFormVisible && categoryFormMode === 'edit' && categoryFormData.id === cat.id)">
+            <div class="cat-mgr__item-left">
+              <span class="cat-mgr__item-dot" [class.cat-mgr__item-dot--off]="!cat.isActive"></span>
+              <span class="cat-mgr__item-name">{{ cat.name }}</span>
+              <span class="cat-mgr__item-badge" *ngIf="!cat.isActive">禁用</span>
+            </div>
+            <div class="cat-mgr__item-actions">
+              <button type="button" class="cat-mgr__text-btn" (click)="openEditCategoryForm(cat)">编辑</button>
+              <button type="button" class="cat-mgr__text-btn cat-mgr__text-btn--danger"
+                (click)="deleteCategory(cat)">删除</button>
+            </div>
+          </div>
+        </ng-container>
+
+        <app-agno-empty-state *ngIf="!categories.length" text="暂无分类" size="small"></app-agno-empty-state>
+      </div>
+
+      <!-- 新增表单 -->
+      <div class="cat-mgr__item cat-mgr__item--editing" *ngIf="categoryFormVisible && categoryFormMode === 'create'">
+        <div class="cat-mgr__inline-form">
+          <div class="cat-mgr__inline-field">
+            <label class="cat-mgr__label">分类名称</label>
+            <input nz-input nzSize="small" placeholder="请输入分类名称" [(ngModel)]="categoryFormData.name"
+              class="cat-mgr__inline-input" />
+          </div>
+          <div class="cat-mgr__inline-footer">
+            <button type="button" class="cat-mgr__btn cat-mgr__btn--cancel" (click)="closeCategoryForm()">取消</button>
+            <button type="button" class="cat-mgr__btn cat-mgr__btn--save"
+              [class.cat-mgr__btn--loading]="categoryFormSaving" (click)="saveCategory()">创建</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 新增按钮 -->
+      <button *ngIf="!categoryFormVisible" type="button" class="cat-mgr__add-btn" (click)="openCreateCategoryForm()">
+        <i class="ph ph-plus-circle"></i>
+        <span>新增分类</span>
+      </button>
+    </div>
+  </ng-container>
+</nz-modal>
+
+<!-- ═══════════════════════════════════
+     数字员工 新增/编辑弹窗（提取到子组件）
+     ═══════════════════════════════════ -->
+<app-dw-worker-form-modal
+  [visible]="workerModalVisible"
+  [formMode]="workerFormMode"
+  [categories]="categories"
+  [canAssignCreator]="canAssignCreator"
+  [creatorOptions]="creatorOptions"
+  [creatorOptionsLoading]="creatorOptionsLoading"
+  [initialFormData]="workerModalInitialData"
+  (visibleChange)="workerModalVisible = $event"
+  (saved)="onWorkerSaved()"
+  (aiEvalRequested)="onAiEvalRequested($event)">
+</app-dw-worker-form-modal>
+
+<!-- AI 评测：等 RunStarted 期间全页遮罩 -->
+<div class="dw-page__ai-eval-overlay" *ngIf="aiEvalSessionCreating">
+  <nz-spin nzSimple nzTip="正在创建评测会话…"></nz-spin>
+</div>
+
+<!-- ═══════════════════════════════════
+     数字员工详情弹窗
+     ═══════════════════════════════════ -->
+<nz-modal [(nzVisible)]="detailVisible" [nzFooter]="null" [nzClosable]="false" nzWidth="520px"
+  (nzOnCancel)="closeDetail()" nzCentered nzClassName="dw-detail-modal">
+  <ng-container *nzModalContent>
+    <div class="dw-detail" *ngIf="detailWorker">
+      <!-- 关闭按钮 -->
+      <button type="button" class="dw-detail__close" (click)="closeDetail()">
+        <i class="ph ph-x"></i>
+      </button>
+
+      <!-- 渐变背景头部 -->
+      <div class="dw-detail__hero">
+        <div class="dw-detail__hero-bg"></div>
+        <div class="dw-detail__avatar-wrap">
+          <img *ngIf="detailWorker.avatar" class="dw-detail__avatar" [src]="getAvatarSrc(detailWorker.avatar)"
+            [alt]="detailWorker.displayName" />
+          <img *ngIf="!detailWorker.avatar" class="dw-detail__avatar" [src]="getDefaultAvatar(detailWorker.id)"
+            [alt]="detailWorker.displayName" />
+
+        </div>
+        <h2 class="dw-detail__name">
+          {{ detailWorker.displayName }}
+          <span class="dw-detail__fav-inline">
+            <i class="ph ph-heart"></i>{{ detailWorker.favoriteCount }}
+          </span>
+        </h2>
+        <div class="dw-detail__meta">
+          <span class="dw-detail__tag">{{ detailWorker.categoryName || '专家' }}</span>
+          <span class="dw-detail__tag dw-detail__tag--outline">{{ getVisibilityLabel(detailWorker.visibility) }}</span>
+        </div>
+        <div class="dw-detail__sub-meta">
+          <span *ngIf="detailWorker.createdByUsername"><i class="ph ph-user"></i>{{ detailWorker.createdByUsername
+            }}</span>
+          <span *ngIf="detailWorker.groupName"><i class="ph ph-folder-simple"></i>{{ detailWorker.groupName }}</span>
+        </div>
+        <div class="dw-detail__sub-meta-id">
+          ID: {{ detailWorker.name }}
+          <i class="ph ph-copy dw-detail__id-copy" nz-tooltip nzTooltipTitle="复制"
+            [nzTooltipTrigger]="isMobile ? null : 'hover'" (click)="copyWorkerName(detailWorker.name)"></i>
+        </div>
+      </div>
+
+      <!-- 内容区 -->
+      <div class="dw-detail__body">
+
+        <!-- 简述 -->
+        <div class="dw-detail__card" *ngIf="detailWorker.description">
+          <div class="dw-detail__card-title">
+            <i class="ph ph-text-align-left"></i> 简述
+          </div>
+          <p class="dw-detail__card-text">{{ detailWorker.description }}</p>
+        </div>
+
+        <!-- 示例提示词 -->
+        <div class="dw-detail__card dw-detail__card--accent" *ngIf="detailWorker.samplePrompt">
+          <div class="dw-detail__card-title">
+            <i class="ph ph-chat-teardrop-text"></i> 示例提示词
+          </div>
+          <p class="dw-detail__card-text">{{ detailWorker.samplePrompt }}</p>
+        </div>
+
+        <!-- 使用说明书：默认最多 6 行，标题栏展开后显示全文 -->
+        <div class="dw-detail__card dw-detail__card--accent" *ngIf="detailWorker.manual">
+          <div class="dw-detail__card-title-row">
+            <div class="dw-detail__card-title">
+              <i class="ph ph-book-open-text"></i> 使用说明书
+            </div>
+            <button *ngIf="detailManualOverflow" type="button" class="dw-detail__expand-btn"
+              (click)="toggleDetailManualExpanded()" [attr.aria-expanded]="detailManualExpanded"
+              [attr.aria-label]="detailManualExpanded ? '收起说明书' : '展开说明书'">
+              {{ detailManualExpanded ? '收起' : '展开' }}
+              <i class="ph" [class.ph-caret-up]="detailManualExpanded"
+                [class.ph-caret-down]="!detailManualExpanded"></i>
+            </button>
+          </div>
+          <p class="dw-detail__card-text" #detailManualText [class.dw-detail__card-text--clamp]="!detailManualExpanded">
+            {{ detailWorker.manual }}</p>
+        </div>
+
+        <!-- Agent URL -->
+        <div class="dw-detail__card" *ngIf="detailWorker.workerType === 'default' && detailWorker.agentUrl">
+          <div class="dw-detail__card-title">
+            <i class="ph ph-link"></i> Agent URL
+          </div>
+          <code class="dw-detail__card-code">{{ detailWorker.agentUrl }}</code>
+        </div>
+
+        <!-- 技能列表（workerType=skills 时展示） -->
+        <div class="dw-detail__card" *ngIf="detailWorker.workerType === 'skills' && detailWorker.skills?.length">
+          <div class="dw-detail__card-title">
+            <i class="ph ph-lightning"></i> 技能
+          </div>
+          <div class="dw-detail__skill-list">
+            <div class="dw-detail__skill-item" *ngFor="let s of detailWorker.skills; trackBy: trackByDetailSkillId">
+              <div class="dw-detail__skill-name">{{ s.displayName || s.skillName || s.skillId }}</div>
+              <div class="dw-detail__skill-sub" *ngIf="s.skillName && s.displayName">{{ s.skillName }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 源码地址 -->
+        <div class="dw-detail__card" *ngIf="detailWorker.gitRepo">
+          <div class="dw-detail__card-title-row">
+            <div class="dw-detail__card-title">
+              <i class="ph ph-git-branch"></i> 源码地址
+            </div>
+            <a class="dw-detail__copy-btn" [href]="detailWorker.gitRepo" target="_blank" rel="noopener noreferrer"
+              nz-tooltip nzTooltipTitle="在新标签页打开" nzTooltipPlacement="top"
+              [nzTooltipTrigger]="isMobile ? null : 'hover'" (click)="$event.stopPropagation()">
+              <i class="ph ph-arrow-square-out"></i>
+            </a>
+          </div>
+          <code class="dw-detail__card-code">{{ detailWorker.gitRepo }}</code>
+        </div>
+
+        <!-- 接口鉴权（严格取 isEditable，不含 admin/创建人兜底） -->
+        <div class="dw-detail__card" *ngIf="detailWorker._authManageable">
+          <div class="dw-detail__card-title">
+            <i class="ph ph-shield-check"></i> 接口鉴权
+            <span class="dw-detail__auth-status" [class.dw-detail__auth-status--on]="detailWorker.authEnabled">
+              {{ detailWorker.authEnabled ? '已开启' : '未开启' }}
+            </span>
+          </div>
+          <ng-container *ngIf="detailWorker.authEnabled">
+            <div class="dw-detail__auth-actions" *ngIf="detailWorker.publicKey; else detailAuthPending">
+              <button type="button" class="dw-auth-action-btn" (click)="copyAuthPublicKey(detailWorker.publicKey)">
+                <i class="ph ph-copy"></i> 复制公钥
+              </button>
+              <button type="button" class="dw-auth-action-btn"
+                (click)="downloadAuthJwks(detailWorker.jwt, detailWorker.name)">
+                <i class="ph ph-download-simple"></i> 下载 JWKS 文件
+              </button>
+              <button type="button" class="dw-auth-example-btn" (click)="openAuthExampleModal(authExampleTpl)">
+                <i class="ph ph-code"></i> 查看接入示例代码
+              </button>
+            </div>
+            <ng-template #detailAuthPending>
+              <p class="dw-detail__card-text">密钥生成中，请稍后刷新查看</p>
+            </ng-template>
+          </ng-container>
+        </div>
+
+        <!-- Agents 成员（有 members 时显示） -->
+        <div class="dw-detail__card" *ngIf="detailWorker._memberList?.length">
+          <div class="dw-detail__card-title">
+            <i class="ph ph-users-three"></i> Agents 成员
+          </div>
+          <div class="dw-detail__members-list">
+            <div class="dw-detail__member-row" *ngFor="let m of detailWorker.agentDetail?.members">
+              <span class="dw-detail__member-avatar" [style.background]="detailWorker._memberColors?.[m.name]">
+                {{ m._initial || (m.name | slice:0:1) }}
+              </span>
+              <span class="dw-detail__member-name" [title]="m.name">{{ m.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作 -->
+      <div class="dw-detail__footer">
+        <app-agno-tooltip
+          [tooltipTitle]="!detailWorker.isAvailable ? '当前agent无权限使用，请联系agent作者咨询' : (!detailWorker.isOnline ? '当前agent不在线' : '')"
+          placement="top">
+          <button *ngIf="!isWorkerSummoned(detailWorker)" type="button" class="dw-detail__action-btn"
+            [class.dw-detail__action-btn--disabled]="!detailWorker.isAvailable || !detailWorker.isOnline"
+            [disabled]="!detailWorker.isAvailable || !detailWorker.isOnline"
+            (click)="detailWorker.isAvailable && detailWorker.isOnline && onSummon(detailWorker)">
+            <i class="ph ph-lightning"></i> {{ (!detailWorker.isAvailable || detailWorker.isOnline) ? '去召唤' : '不可用' }}
+          </button>
+        </app-agno-tooltip>
+        <button *ngIf="detailWorker.isAvailable && detailWorker.isOnline" type="button"
+          class="dw-detail__action-btn dw-detail__action-btn--share"
+          (click)="copyWorkerShareLink(detailWorker, $event)">
+          <i class="ph ph-share-network"></i> 分享
+        </button>
+        <button *ngIf="isWorkerSummoned(detailWorker)" type="button"
+          class="dw-detail__action-btn dw-detail__action-btn--continue" (click)="onContinueChat(detailWorker)">
+          <i class="ph ph-chat-circle-dots"></i> 继续对话
+        </button>
+        <button type="button" class="dw-detail__action-btn dw-detail__action-btn--edit"
+          [disabled]="!detailWorker?.isEditable" [attr.title]="detailWorker?.isEditable ? '编辑' : '无编辑权限'"
+          (click)="closeDetail(); openEditWorkerModal(detailWorker)">
+          <i class="ph ph-pencil-simple"></i> 编辑
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</nz-modal>
+
+<!-- 本周评测 Popover 面板 -->
+<ng-template #weeklyScorePopoverTpl>
+  <div class="dw-ws-panel">
+    <!-- 顶部渐变条：标签 + 分值 -->
+    <div class="dw-ws-panel__header">
+      <span class="dw-ws-panel__title">本周评测得分</span>
+      <span class="dw-ws-panel__score">{{ hoveredWorker?.evalCurrentScore ?? '-' }}</span>
+    </div>
+
+    <!-- 统计范围 -->
+    <div class="dw-ws-panel__range">统计范围：{{ weeklyScoreDateRange || '—' }}</div>
+
+    <!-- 折线图 -->
+    <div class="dw-ws-panel__chart">
+      <!-- 加载中 -->
+      <div *ngIf="weeklyScoreTrendLoading" class="dw-ws-panel__state">
+        <nz-spin nzSize="small"></nz-spin>
+      </div>
+      <!-- 加载失败 -->
+      <div *ngIf="weeklyScoreTrendError && !weeklyScoreTrendLoading"
+        class="dw-ws-panel__state dw-ws-panel__state--error">
+        <span nz-icon nzType="warning" nzTheme="outline"></span>加载失败
+      </div>
+      <!-- 图表 -->
+      <div *ngIf="!weeklyScoreTrendLoading && !weeklyScoreTrendError && weeklyScoreTrendOptions"
+        class="dw-ws-panel__echarts-wrap">
+        <div echarts [options]="weeklyScoreTrendOptions" class="dw-ws-panel__echarts"></div>
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 鉴权接入示例代码弹窗（详情弹窗使用） -->
+<ng-template #authExampleTpl>
+  <div class="dw-auth-example">
+    <div class="dw-auth-example__head">
+      <span class="dw-auth-example__label">Python 接入示例</span>
+      <button type="button" class="dw-auth-example__copy" [class.dw-auth-example__copy--done]="authExampleCopied"
+        (click)="copyAuthExample()">
+        <i class="ph" [class.ph-check]="authExampleCopied" [class.ph-copy]="!authExampleCopied"></i>
+        {{ authExampleCopied ? '已复制' : '复制' }}
+      </button>
+    </div>
+    <pre class="dw-auth-example__code"><code>{{ authExampleCode }}</code></pre>
+  </div>
+</ng-template>
+<!-- 删除等危险操作确认弹窗 -->
+<ng-template #confirmModalTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+      </span>
+      {{ confirmModalTitle }}
+    </h3>
+    <p class="agno-confirm-modal__text">{{ confirmModalContent }}</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        [class.agno-confirm-modal__btn--danger]="confirmModalDanger"
+        (click)="ref.close('confirm')">{{ confirmModalOkText }}</button>
+    </div>
+  </div>
+</ng-template>

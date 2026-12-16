@@ -1,0 +1,65 @@
+:host {
+  display: block;
+}
+
+.horizontal-scroll-shadow-content {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.agno-file-attachment {
+  // 删除按钮默认隐藏，hover 卡片时显示
+  > button {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  &:hover > button {
+    opacity: 1;
+  }
+}
+
+.agno-file-attachment__progress {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.agno-file-attachment__progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--agent-accent, #629bfd);
+  transition: width 0.15s ease-out;
+}
+
+.agno-scroll-btn {
+  background-color: #ffffff;
+  box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
+  color: var(--text-default-primary, rgb(23, 23, 23));
+  transition: all 0.2s;
+  pointer-events: auto;
+  z-index: 50;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.agno-scroll-btn-bg {
+  pointer-events: none;
+
+  &--left {
+    background: linear-gradient(to right, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0) 100%);
+  }
+
+  &--right {
+    background: linear-gradient(to left, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0) 100%);
+  }
+}

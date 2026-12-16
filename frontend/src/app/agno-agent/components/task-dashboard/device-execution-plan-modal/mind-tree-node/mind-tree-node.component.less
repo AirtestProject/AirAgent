@@ -1,0 +1,312 @@
+/* ==========================================================================
+  思维导图节点（递归）样式
+  --------------------------------------------------------------------------
+  连线策略：纯 CSS 伪元素，不依赖 SVG / JS 测量
+  - ::before  画从父级 trunk 到自身 label 的水平短线
+  - ::after   画连接相邻兄弟的竖向 trunk 段（首/末/独子特殊处理）
+  - 兄弟之间用 gap 12px，trunk 上下各延伸 6px 填补 gap
+   ========================================================================== */
+
+:host {
+  /* 连线色：用不透明的浅灰，避免半透明被父元素 box-shadow 糊掉 */
+  --connector-color: #cbd5e1;
+  --node-border-color: #c8d3e3;
+  display: block;
+  position: relative;
+}
+
+.mind-node {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  position: relative;
+
+  /* ============== 节点本体卡片 ============== */
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--agent-bg);
+    border: 1px solid var(--node-border-color);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--agent-primary);
+    user-select: none;
+    cursor: default;
+    /* 允许 assertion 行内长文本换行（assertion 内容由 .mind-node__assertion-text 自身控制） */
+    white-space: nowrap;
+    max-width: 480px;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      transform 0.1s ease;
+  }
+
+  /* 主区域：topic + 行内 assertion，flex 列布局，assertion 在下方 */
+  &__main {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  /* topic 文本：保持单行省略 */
+  &__text {
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* 行内 assertion：小号灰色文本 + 勾选图标，passed 时变绿 */
+  &__assertion {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--agent-text-secondary, #6b7785);
+    font-weight: 400;
+    /* 允许 assertion 自身换行，但限制最大宽度避免节点无限伸展 */
+    white-space: normal;
+    max-width: 380px;
+  }
+
+  &__assertion-icon {
+    font-size: 10px;
+    flex-shrink: 0;
+    margin-top: 3px;
+    color: inherit;
+  }
+
+  &__assertion-text {
+    word-break: break-word;
+  }
+
+  &--has-children > .mind-node__label {
+    cursor: pointer;
+    &:hover {
+      border-color: var(--agent-accent);
+    }
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  /* ============== 折叠箭头 ============== */
+  &__caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-right: 2px;
+    color: var(--agent-muted);
+    font-size: 10px;
+    transform: rotate(90deg);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &--collapsed {
+      transform: rotate(0deg);
+    }
+  }
+
+  /* ============== 业务图标 ============== */
+  &__icon {
+    font-size: 13px;
+    color: var(--agent-accent);
+  }
+
+  /* ============== 状态徽标 ============== */
+  &__status-icon {
+    font-size: 12px;
+    margin-left: 4px;
+    font-weight: 700;
+
+    &--passed {
+      color: var(--agent-success);
+    }
+
+    &--failed {
+      color: var(--agent-destructive);
+    }
+
+    /* running: 蓝色脉冲点（与 qa-agent 设计语言里的 sparse blue accent 一致） */
+    &--running {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--agent-accent, #629bfd);
+      box-shadow: 0 0 0 0 rgba(98, 155, 253, 0.6);
+      animation: mind-node-running-pulse 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      vertical-align: middle;
+    }
+  }
+
+  /* running 节点边框微亮（叶子节点级别） */
+  &--status-running:not(.mind-node--lvl-root) > .mind-node__label {
+    border-color: var(--agent-accent, #629bfd);
+    background: rgba(98, 155, 253, 0.06);
+  }
+
+  /* passed 节点：绿色边框 + 极淡绿背景，assertion 也变绿 */
+  &--status-passed:not(.mind-node--lvl-root) > .mind-node__label {
+    border-color: var(--agent-success, #22c55e);
+    background: rgba(34, 197, 94, 0.06);
+
+    .mind-node__assertion {
+      color: var(--agent-success, #22c55e);
+    }
+  }
+
+  /* failed 节点：红色边框 + 极淡红背景，assertion 变红警示 */
+  &--status-failed:not(.mind-node--lvl-root) > .mind-node__label {
+    border-color: var(--agent-destructive, #ef4444);
+    background: rgba(239, 68, 68, 0.06);
+
+    .mind-node__assertion {
+      color: var(--agent-destructive, #ef4444);
+    }
+  }
+
+  /* ============== 子节点容器 ============== */
+  &__children {
+    display: flex;
+    flex-direction: column;
+    /* flex-start 而非默认 stretch：让子 host 按内容自然宽度撑开，
+       才会触发外层 .device-plan__detail-main 的横向滚动 */
+    align-items: flex-start;
+    gap: 12px;
+    position: relative;
+
+    /* 父节点出线（xmind 风格 T 字汇合）：从 parent label 右边缘
+       延伸 12px 到 trunk 中点，再由各子节点入线分叉 */
+    &::before {
+      content: '';
+      position: absolute;
+      left: -24px; /* gap 24px 整段，从最左 = parent label.right 起 */
+      top: 50%;
+      width: 12px;
+      border-top: 1px solid var(--connector-color);
+      pointer-events: none;
+    }
+  }
+
+  /* ============== Level 视觉差异 ============== */
+
+  /* root: 蓝色胶囊（pill geometry，遵循 qa-agent 设计） */
+  &--lvl-root > .mind-node__label {
+    padding: 10px 22px;
+    background: var(--agent-accent);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    /* 收敛阴影范围，避免糊住右侧第一段横线（原 spread 12px 会盖到 -24px 处） */
+    box-shadow: 0 1px 4px rgba(63, 111, 255, 0.16);
+
+    .mind-node__icon,
+    .mind-node__caret {
+      color: rgba(255, 255, 255, 0.9);
+    }
+  }
+
+  &--lvl-root.mind-node--has-children > .mind-node__label:hover {
+    box-shadow: 0 2px 8px rgba(63, 111, 255, 0.24);
+  }
+
+  /* branch: 普通卡片，文本加粗 */
+  &--lvl-branch > .mind-node__label {
+    font-weight: 500;
+  }
+
+  /* group nodes (precondition/step/expectation): 与 branch 视觉一致 */
+
+  /* ============== 状态变体（叶子节点） ============== */
+
+  &--status-passed:not(.mind-node--lvl-root):not(.mind-node--has-children) > .mind-node__label,
+  &--lvl-expectation.mind-node--status-passed > .mind-node__label {
+    border-color: var(--agent-success);
+    background: rgba(34, 197, 94, 0.06);
+    color: var(--agent-positive);
+  }
+
+  &--status-failed:not(.mind-node--lvl-root) > .mind-node__label {
+    border-color: var(--agent-destructive);
+    background: rgba(220, 38, 38, 0.06);
+    color: var(--agent-destructive);
+  }
+
+  &--status-pending:not(.mind-node--lvl-root) > .mind-node__label {
+    border-style: dashed;
+  }
+}
+
+/* ==========================================================================
+   连线（关键 - 通过 :host 选择 host 元素，不会被 Angular 视图封装阻断）
+   --------------------------------------------------------------------------
+   连线 CSS 必须写在子组件自身样式里：
+   - .mind-node 在 host 内部，父组件选不到（Emulated 封装会阻断 [_ngcontent-x]）
+   - :host 选择当前组件的宿主元素，:first-child/:last-child/:only-child
+     用于识别当前节点在父级 .mind-node__children 内的兄弟位置
+   ========================================================================== */
+
+/* 横线（子节点入线）：从 trunk 中点延伸 12px 到自身 label */
+:host > .mind-node:not(.mind-node--root)::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 12px;
+  border-top: 1px solid var(--connector-color);
+  pointer-events: none;
+}
+
+/* 竖向 trunk 段：默认（中间子节点）覆盖整个 .mind-node 高度 + 上下各延 6px 接 gap */
+:host > .mind-node:not(.mind-node--root)::after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: -6px;
+  bottom: -6px;
+  border-left: 1px solid var(--connector-color);
+  pointer-events: none;
+}
+
+/* 第一个子节点：trunk 只画下半段（自身中心 → gap 中点） */
+:host:first-child > .mind-node:not(.mind-node--root)::after {
+  top: 50%;
+  bottom: -6px;
+}
+
+/* 最后一个子节点：trunk 只画上半段（gap 中点 → 自身中心） */
+:host:last-child > .mind-node:not(.mind-node--root)::after {
+  top: -6px;
+  bottom: 50%;
+}
+
+/* 唯一子节点：父出线 + 子入线已经形成一根直线，不需要 trunk */
+:host:only-child > .mind-node:not(.mind-node--root)::after {
+  display: none;
+}
+
+/* ==========================================================================
+   动画：running 状态脉冲点
+   ========================================================================== */
+@keyframes mind-node-running-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(98, 155, 253, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(98, 155, 253, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(98, 155, 253, 0);
+  }
+}

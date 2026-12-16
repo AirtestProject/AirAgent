@@ -1,0 +1,689 @@
+<div class="knowledge-dir">
+  <div class="knowledge-dir__state" *ngIf="loading && rootNodes.length === 0">正在加载目录...</div>
+  <div class="knowledge-dir__state knowledge-dir__state--error" *ngIf="!loading && errorText">{{ errorText }}</div>
+
+  <div
+    class="knowledge-dir__layout"
+    [class.knowledge-dir__layout--mobile]="isMobileLayout"
+    *ngIf="!loading && !errorText"
+  >
+   <div
+     class="knowledge-dir__layout-main"
+     [class.knowledge-dir__layout-main--pane-tree]="isMobileLayout && mobilePane === 'tree'"
+     [class.knowledge-dir__layout-main--pane-preview]="isMobileLayout && mobilePane === 'preview'"
+   >
+    <aside
+      class="knowledge-dir__tree"
+      [style.width.px]="isMobileLayout ? null : treeWidth"
+      [class.knowledge-dir__tree--drag-over]="dragUploadActive && dragUploadTargetPath === ''"
+      (contextmenu)="onTreeContextMenu($event)"
+      (dragover)="onTreeDragOver($event)"
+      (dragleave)="onTreeDragLeave($event)"
+      (drop)="onTreeDrop($event)"
+    >
+      <div class="knowledge-dir__tree-loading" *ngIf="treeLoading">
+        <span class="knowledge-dir__tree-loading-text">正在切换目录...</span>
+      </div>
+      <div class="knowledge-dir__tabs">
+        <button
+          type="button"
+          class="knowledge-dir__tab"
+          [class.knowledge-dir__tab--active]="currentRoot === 'personal'"
+          (click)="switchTab('personal')"
+        >个人目录
+          <i *ngIf="currentRoot === 'personal'"
+            class="ph ph-arrow-clockwise knowledge-dir__tab-refresh-icon"
+            (click)="refreshCurrentTab(); $event.stopPropagation()"
+            title="刷新个人目录"></i>
+        </button>
+        <button
+          type="button"
+          class="knowledge-dir__tab"
+          [class.knowledge-dir__tab--active]="currentRoot === 'group'"
+          (click)="switchTab('group')"
+        >组目录
+          <i *ngIf="currentRoot === 'group'"
+            class="ph ph-arrow-clockwise knowledge-dir__tab-refresh-icon"
+            (click)="refreshCurrentTab(); $event.stopPropagation()"
+            title="刷新组目录"></i>
+        </button>
+      </div>
+      <div class="knowledge-dir__upload-progress" *ngIf="uploadingFile">
+        <div class="knowledge-dir__upload-progress-text">{{ uploadProgressText || '正在上传...' }}</div>
+        <div class="knowledge-dir__upload-progress-track">
+          <div class="knowledge-dir__upload-progress-fill" [style.width.%]="uploadProgressPercent"></div>
+        </div>
+        <div class="knowledge-dir__upload-progress-percent">{{ uploadProgressPercent }}%</div>
+      </div>
+      <app-agno-empty-state
+        *ngIf="rootNodes.length === 0 && !creatingDir && !creatingFile"
+        text="暂无文件"
+        size="medium"
+      ></app-agno-empty-state>
+
+      <ng-container *ngTemplateOutlet="treeNodesTpl; context: { $implicit: rootNodes, parentPath: '', level: 0 }"></ng-container>
+
+      <ng-template #treeNodesTpl let-nodes let-parentPath="parentPath" let-level="level">
+        <ng-container *ngFor="let node of nodes; trackBy: trackByNodePath">
+          <button
+            type="button"
+            class="knowledge-dir__node"
+            [class.knowledge-dir__node--active]="selected?.path === node.path"
+            [class.knowledge-dir__node--selected]="selectedPaths.has(node.path)"
+            [class.knowledge-dir__node--drag-target]="dragUploadActive && dragUploadTargetPath === node.path"
+            [class.knowledge-dir__node--multi-select]="multiSelectMode && isNodeCollectible(node)"
+            (click)="onNodeClick(node, $event)"
+            (contextmenu)="onNodeContextMenu(node, $event)"
+            (dragover)="onNodeDragOver(node, $event)"
+            (drop)="onNodeDrop(node, $event)"
+          >
+            <span
+              class="knowledge-dir__node-checkbox"
+              *ngIf="multiSelectMode && isNodeCollectible(node)"
+              [class.knowledge-dir__node-checkbox--checked]="selectedPaths.has(node.path)"
+              (click)="toggleNodeCheckbox(node, $event)"
+              role="checkbox"
+              [attr.aria-checked]="selectedPaths.has(node.path)"
+              [attr.aria-label]="selectedPaths.has(node.path) ? '取消选择' : '选择'"
+            >
+              <i class="ph ph-check" *ngIf="selectedPaths.has(node.path)"></i>
+            </span>
+            <span
+              class="knowledge-dir__node-expand"
+              [class.knowledge-dir__node-expand--open]="node.expanded"
+              [class.knowledge-dir__node-expand--hidden]="node.type !== 'dir'"
+              [style.margin-left.px]="node.level * 14"
+              (click)="toggleExpand(node, $event)"
+            >
+              ▸
+            </span>
+            <ng-container *ngIf="getNodeSource(node) as source">
+                <img
+                  class="knowledge-dir__node-source-icon"
+                  src="assets/icon/ai.svg"
+                  [attr.title]="source.label"
+                  [attr.alt]="source.label"
+                />
+            </ng-container>
+            <span class="knowledge-dir__node-icon">{{ node.type === 'dir' ? '📁' : '📄' }}</span>
+            <span class="knowledge-dir__node-modified-dot" *ngIf="node.modified"></span>
+            <span class="knowledge-dir__node-name" nz-tooltip [nzTooltipTitle]="node.name">{{ node.name }}</span>
+
+            <ng-container *ngIf="getCollectBadge(node) as badge">
+              <span
+                class="knowledge-dir__inclusion-badge"
+                [class.knowledge-dir__inclusion-badge--included]="badge.status === 'collected'"
+                [class.knowledge-dir__inclusion-badge--pending]="badge.status === 'pending'"
+                [class.knowledge-dir__inclusion-badge--rejected]="badge.status === 'rejected'"
+                [class.knowledge-dir__inclusion-badge--not-collected]="badge.status === 'not_collected'"
+              >
+                <i class="ph"
+                  [class.ph-check]="badge.status === 'collected'"
+                  [class.ph-circle]="badge.status === 'not_collected'"
+                  [class.ph-warning]="badge.status === 'pending'"
+                  [class.ph-x]="badge.status === 'rejected'"
+                ></i>
+                {{ badge.label }}
+              </span>
+            </ng-container>
+
+            <span class="knowledge-dir__node-loading" *ngIf="node.loadingChildren">加载中...</span>
+          </button>
+
+          <div class="knowledge-dir__node-error" *ngIf="node.childrenError">{{ node.childrenError }}</div>
+
+          <!-- 空目录也要渲染子树模板，否则新建文件/目录输入行（依赖 parentPath）无法出现 -->
+          <ng-container *ngIf="node.type === 'dir' && node.expanded">
+            <ng-container *ngTemplateOutlet="treeNodesTpl; context: { $implicit: node.children, parentPath: node.path, level: node.level + 1 }"></ng-container>
+          </ng-container>
+        </ng-container>
+
+        <div
+          class="knowledge-dir__new-dir-row"
+          *ngIf="creatingDir && creatingDirParentPath === parentPath"
+        >
+          <span
+            class="knowledge-dir__node-expand knowledge-dir__node-expand--hidden"
+            [style.margin-left.px]="level * 14"
+            aria-hidden="true"
+          >
+            ▸
+          </span>
+          <span class="knowledge-dir__new-dir-icon" aria-hidden="true">📁</span>
+          <input
+            id="knowledge-dir-new-folder-input"
+            #newDirInput
+            class="knowledge-dir__new-dir-input"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            placeholder="输入目录名"
+            [(ngModel)]="creatingDirName"
+            (keydown)="onCreateDirectoryInputKeydown($event)"
+            (blur)="onCreateDirectoryInputBlur()"
+          >
+        </div>
+
+        <div
+          class="knowledge-dir__new-file-row"
+          *ngIf="creatingFile && creatingFileParentPath === parentPath"
+        >
+          <span
+            class="knowledge-dir__node-expand knowledge-dir__node-expand--hidden"
+            [style.margin-left.px]="level * 14"
+            aria-hidden="true"
+          >
+            ▸
+          </span>
+          <span class="knowledge-dir__new-file-icon" aria-hidden="true">📄</span>
+          <input
+            #newFileInput
+            class="knowledge-dir__new-file-input"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            placeholder="输入文件名（如 notes.md）"
+            [(ngModel)]="creatingFileName"
+            (keydown)="onCreateFileInputKeydown($event)"
+            (blur)="onCreateFileInputBlur()"
+          >
+        </div>
+      </ng-template>
+    </aside>
+
+    <div
+      *ngIf="!isMobileLayout"
+      class="knowledge-dir__resize-handle"
+      [class.knowledge-dir__resize-handle--active]="resizing"
+      (mousedown)="onResizeStart($event)"
+    ></div>
+
+    <section class="knowledge-dir__preview">
+      <div class="knowledge-dir__preview-title">
+        <button
+          *ngIf="isMobileLayout && mobilePane === 'preview'"
+          type="button"
+          class="knowledge-dir__mobile-back"
+          (click)="backToMobileTree()"
+          aria-label="返回目录"
+          title="返回目录"
+        >
+          <i class="ph ph-arrow-left" aria-hidden="true"></i>
+        </button>
+        <ng-container *ngIf="selected?.type === 'file' && selected as selectedFile; else defaultPreviewTitle">
+          <div class="knowledge-dir__preview-title-line">
+            <span class="knowledge-dir__preview-title-main">{{ selectedFile.path }}</span>
+            
+            <span class="knowledge-dir__preview-title-sub">大小：{{ fileSizeFormatted }}</span>
+            <span class="knowledge-dir__preview-title-sub">更新时间：{{ fileLastModifiedFormatted }}</span>
+            <button
+              type="button"
+              class="knowledge-dir__title-edit-btn"
+              *ngIf="canEditSelectedSingleTextFile"
+              (click)="startEditSelectedFile()"
+              [disabled]="editMode || saving"
+              title="编辑文件"
+            >
+              <i class="ph ph-pencil-simple-line" aria-hidden="true"></i>
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #defaultPreviewTitle>内容预览</ng-template>
+      </div>
+
+      <div class="knowledge-dir__node-error" *ngIf="downloadErrorText">{{ downloadErrorText }}</div>
+      <app-agno-empty-state
+        *ngIf="!selected"
+        [text]="isMobileLayout ? '请选择文件查看预览' : '请选择左侧文件或文件夹'"
+        size="large"
+      ></app-agno-empty-state>
+
+      <div class="knowledge-dir__detail" *ngIf="selected as current">
+        <ng-container *ngIf="current.type === 'file'; else dirDetailBlock">
+          <div class="knowledge-dir__content-direct">
+            <div class="knowledge-dir__empty" *ngIf="fileLoading">正在加载文件内容...</div>
+            <div class="knowledge-dir__node-error" *ngIf="!fileLoading && fileErrorText">{{ fileErrorText }}</div>
+
+            <ng-container *ngIf="!fileLoading && !fileErrorText && selectedFileData as fileData">
+              <ng-container *ngIf="!editMode; else editPanelTpl">
+                <img
+                  *ngIf="fileViewType === 'image' && fileData.url"
+                  class="knowledge-dir__image-preview"
+                  [src]="fileData.url"
+                  [alt]="fileData.filename || current.name"
+                >
+
+                <video
+                  *ngIf="fileViewType === 'video' && fileData.url"
+                  class="knowledge-dir__video-preview"
+                  controls
+                  [src]="fileData.url"
+                ></video>
+
+                <app-resource-preview-file-viewer
+                  *ngIf="fileViewType === 'document' && fileData.url"
+                  class="knowledge-dir__file-viewer"
+                  [url]="fileData.url"
+                  [filename]="fileData.filename || current.name || 'file'"
+                  [size]="fileData.size ?? current.size ?? null"
+                ></app-resource-preview-file-viewer>
+
+                <div class="knowledge-dir__binary-preview" *ngIf="fileViewType === 'binary'">
+                  <p>{{ fileData.message || '二进制文件暂不支持在线预览，请使用下载链接。' }}</p>
+                  <a *ngIf="fileData.url" [href]="fileData.url" target="_blank" rel="noopener noreferrer">下载文件</a>
+                </div>
+
+                <markdown *ngIf="fileViewType === 'markdown'" [data]="fileTextContent" class="knowledge-dir__md-preview"></markdown>
+
+                <app-resource-preview-html
+                  *ngIf="fileViewType === 'html' && htmlPreviewFile"
+                  [file]="htmlPreviewFile"
+                  class="knowledge-dir__html-preview"
+                ></app-resource-preview-html>
+                <div *ngIf="fileViewType === 'html' && !htmlPreviewFile" class="knowledge-dir__html-loading">
+                  <span>正在解析 HTML 资源…</span>
+                </div>
+
+                <pre *ngIf="fileViewType === 'text'" style="font-size: 13px;">{{ fileTextContent }}</pre>
+
+                <div class="knowledge-dir__binary-preview" *ngIf="fileViewType === 'unknown'">
+                  <p>当前类型暂不支持渲染，可通过下载链接查看。</p>
+                  <a *ngIf="fileData.url" [href]="fileData.url" target="_blank" rel="noopener noreferrer">下载文件</a>
+                </div>
+              </ng-container>
+
+              <ng-template #editPanelTpl>
+                <div class="knowledge-dir__edit-panel">
+                  <div id="monaco-editor-container" class="knowledge-dir__monaco-editor"></div>
+                  <div class="knowledge-dir__edit-error" *ngIf="editErrorText">{{ editErrorText }}</div>
+                  <div class="knowledge-dir__edit-actions">
+                    <button
+                      type="button"
+                      class="knowledge-dir__edit-btn knowledge-dir__edit-btn--primary"
+                      (click)="saveEdit()"
+                      [disabled]="saving"
+                    >
+                      {{ saving ? '提交中...' : '提交更新' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="knowledge-dir__edit-btn"
+                      (click)="cancelEdit()"
+                      [disabled]="saving"
+                    >
+                      取消
+                    </button>
+                  </div>
+                </div>
+              </ng-template>
+            </ng-container>
+          </div>
+        </ng-container>
+
+        <ng-template #dirDetailBlock>
+          <div class="knowledge-dir__row"><span>名称</span><span>{{ current.name }}</span></div>
+          <div class="knowledge-dir__row"><span>路径</span><span>{{ current.path }}</span></div>
+          <div class="knowledge-dir__row"><span>类型</span><span>{{ selectedDirTypeText }}</span></div>
+          <div class="knowledge-dir__row"><span>更新时间</span><span>{{ selectedDirLastModifiedFormatted }}</span></div>
+        </ng-template>
+      </div>
+    </section>
+   </div>
+
+    <div
+      class="knowledge-dir__multi-bar"
+      *ngIf="multiSelectMode && currentRoot === 'personal'"
+    >
+      <div class="knowledge-dir__multi-bar-info">
+        已选 <span class="knowledge-dir__multi-bar-count">{{ multiSelectCount }}</span> 项 · 其中待收录 <span class="knowledge-dir__multi-bar-count">{{ multiSelectPendingCount }}</span> 项
+      </div>
+      <div class="knowledge-dir__multi-bar-actions">
+        <button
+          type="button"
+          class="knowledge-dir__multi-bar-btn knowledge-dir__multi-bar-btn--ghost"
+          (click)="exitMultiSelectMode()"
+          [disabled]="submittingCollect"
+        >取消</button>
+        <button
+          type="button"
+          class="knowledge-dir__multi-bar-btn knowledge-dir__multi-bar-btn--primary"
+          (click)="startCollectFromMultiBar()"
+          [disabled]="!canSubmitCollectFromMultiBar"
+        >收录到团队素材库</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手机端：目录区底部固定图标操作栏（替代右键菜单） -->
+  <div
+    class="knowledge-dir__mobile-actions"
+    *ngIf="isMobileLayout && !loading && !errorText && mobilePane === 'tree' && !multiSelectMode"
+    (click)="$event.stopPropagation()"
+  >
+    <button type="button" class="knowledge-dir__mobile-action" (click)="downloadSelected()"
+      [disabled]="selectedCount === 0 || downloading || deleting || saving || editMode"
+      [attr.aria-label]="downloading ? '下载中' : '下载'" [attr.title]="downloading ? '下载中' : '下载'">
+      <i class="ph ph-download-simple" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="knowledge-dir__mobile-action" (click)="startEditSelectedFile()"
+      [disabled]="!canEditSelectedSingleTextFile || editMode || saving"
+      aria-label="编辑" title="编辑">
+      <i class="ph ph-pencil-simple-line" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="knowledge-dir__mobile-action" (click)="startCreateDirectoryFromContext()"
+      [disabled]="!canCreateDirectoryFromContext"
+      aria-label="新建目录" title="新建目录">
+      <i class="ph ph-folder-plus" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="knowledge-dir__mobile-action" (click)="startCreateFileFromContext()"
+      [disabled]="!canCreateFileFromContext"
+      aria-label="新建文件" title="新建文件">
+      <i class="ph ph-file-plus" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="knowledge-dir__mobile-action" (click)="startUploadFileFromContext()"
+      [disabled]="!canUploadFileFromContext"
+      [attr.aria-label]="uploadingFile ? '上传中' : '上传文件'" [attr.title]="uploadingFile ? '上传中' : '上传文件'">
+      <i class="ph ph-upload-simple" aria-hidden="true"></i>
+    </button>
+    <button *ngIf="currentRoot === 'personal'" type="button" class="knowledge-dir__mobile-action"
+      (click)="copySelectedToGroup()" [disabled]="!canCopyToGroupFromContext"
+      [attr.aria-label]="copyingToGroup ? '复制中' : '复制到组目录'" [attr.title]="copyingToGroup ? '复制中' : '复制到组目录'">
+      <i class="ph ph-copy-simple" aria-hidden="true"></i>
+    </button>
+    <button *ngIf="currentRoot === 'personal'" type="button" class="knowledge-dir__mobile-action"
+      (click)="enterMultiSelectMode()" [disabled]="!canEnterMultiSelectFromContext"
+      aria-label="多选" title="多选">
+      <img src="assets/icon/checkbox.svg" alt="" class="knowledge-dir__mobile-action-img" />
+    </button>
+    <button *ngIf="currentRoot === 'personal' && !canUpdatePendingFromContext" type="button"
+      class="knowledge-dir__mobile-action" (click)="startCollectFromContext()"
+      [disabled]="!canSubmitCollectFromContext"
+      [attr.aria-label]="collectContextLabel" [attr.title]="collectContextLabel">
+      <img src="assets/icon/box.svg" alt="" class="knowledge-dir__mobile-action-img" />
+    </button>
+    <button *ngIf="currentRoot === 'personal' && canUpdatePendingFromContext" type="button"
+      class="knowledge-dir__mobile-action" (click)="startUpdatePendingFromContext()"
+      aria-label="更新推送" title="更新推送">
+      <img src="assets/icon/box.svg" alt="" class="knowledge-dir__mobile-action-img" />
+    </button>
+    <button *ngIf="currentRoot === 'personal' && canWithdrawFromContext" type="button"
+      class="knowledge-dir__mobile-action knowledge-dir__mobile-action--danger"
+      (click)="startWithdrawFromContext()" [disabled]="!canWithdrawFromContext || withdrawingCollect"
+      [attr.aria-label]="withdrawingCollect ? '撤回中' : '撤回推送'"
+      [attr.title]="withdrawingCollect ? '撤回中' : '撤回推送'">
+      <i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="knowledge-dir__mobile-action" (click)="refreshCurrentTab()"
+      [disabled]="loading || treeLoading" aria-label="刷新" title="刷新">
+      <i class="ph ph-arrow-clockwise" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="knowledge-dir__mobile-action knowledge-dir__mobile-action--danger"
+      (click)="deleteSelected()" [disabled]="!canDeleteSelected"
+      [attr.aria-label]="deleting ? '删除中' : '删除'" [attr.title]="deleting ? '删除中' : '删除'">
+      <i class="ph ph-trash" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div
+    class="knowledge-dir__context-menu"
+    #contextMenuRef
+    *ngIf="contextMenuVisible && !isMobileLayout"
+    [style.left.px]="contextMenuX"
+    [style.top.px]="contextMenuY"
+    (click)="$event.stopPropagation()"
+    (contextmenu)="$event.preventDefault()"
+  >
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      (click)="downloadSelected()"
+      [disabled]="selectedCount === 0 || downloading || deleting || saving || editMode"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">⬇</span>
+      {{ downloading ? '下载中...' : ('下载' + (selectedCount > 1 ? '（' + selectedCount + '项）' : '')) }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      (click)="startEditSelectedFile()"
+      [disabled]="!canEditSelectedSingleTextFile || editMode || saving"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-pencil-simple-line"></i>
+      </span>
+      {{ editMode ? '编辑中...' : '编辑' }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      (click)="startCreateDirectoryFromContext()"
+      [disabled]="!canCreateDirectoryFromContext"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-folder-plus"></i>
+      </span>
+      {{ creatingDirSubmitting ? '创建中...' : '新建目录' }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      (click)="startCreateFileFromContext()"
+      [disabled]="!canCreateFileFromContext"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-file-plus"></i>
+      </span>
+      {{ creatingFileSubmitting ? '创建中...' : '新建文件' }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      (click)="startUploadFileFromContext()"
+      [disabled]="!canUploadFileFromContext"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-upload-simple"></i>
+      </span>
+      <span class="knowledge-dir__context-item-label">
+        {{ uploadingFile ? ('上传中 ' + uploadProgressPercent + '%') : '上传文件' }}
+        <span class="knowledge-dir__context-item-hint">（或拖拽文件/文件夹到目录）</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      *ngIf="currentRoot === 'personal'"
+      (click)="copySelectedToGroup()"
+      [disabled]="!canCopyToGroupFromContext"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-copy-simple"></i>
+      </span>
+      {{ copyingToGroup ? '复制中...' : '复制到组目录' }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      *ngIf="currentRoot === 'personal'"
+      (click)="enterMultiSelectMode()"
+      [disabled]="!canEnterMultiSelectFromContext"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <img src="assets/icon/checkbox.svg" alt="" class="knowledge-dir__context-item-img" />
+      </span>
+      多选
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      *ngIf="currentRoot === 'personal' && !canUpdatePendingFromContext"
+      (click)="startCollectFromContext()"
+      [disabled]="!canSubmitCollectFromContext"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <img src="assets/icon/box.svg" alt="" class="knowledge-dir__context-item-img" />
+      </span>
+      {{ collectContextLabel }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      *ngIf="currentRoot === 'personal' && canUpdatePendingFromContext"
+      (click)="startUpdatePendingFromContext()"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <img src="assets/icon/box.svg" alt="" class="knowledge-dir__context-item-img" />
+      </span>
+      更新推送（覆盖待审内容）
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item knowledge-dir__context-item--danger"
+      *ngIf="currentRoot === 'personal' && canWithdrawFromContext"
+      (click)="startWithdrawFromContext()"
+      [disabled]="!canWithdrawFromContext || withdrawingCollect"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-arrow-u-up-left"></i>
+      </span>
+      {{ withdrawingCollect ? '撤回中...' : '撤回推送' }}
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item"
+      (click)="refreshCurrentTab()"
+      [disabled]="loading || treeLoading"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-arrow-clockwise"></i>
+      </span>
+      刷新
+    </button>
+
+    <button
+      type="button"
+      class="knowledge-dir__context-item knowledge-dir__context-item--danger"
+      (click)="deleteSelected()"
+      [disabled]="!canDeleteSelected"
+    >
+      <span class="knowledge-dir__context-item-icon" aria-hidden="true">
+        <i class="ph ph-trash"></i>
+      </span>
+      {{ deleting ? '删除中...' : ('删除' + (selectedCount > 1 ? '（' + selectedCount + '项）' : '')) }}
+    </button>
+  </div>
+
+  <input
+    #uploadFileInput
+    type="file"
+    multiple
+    class="knowledge-dir__upload-input"
+    (change)="onUploadFileInputChange($event)"
+  >
+</div>
+
+<ng-template #collectModalTpl>
+  <div class="knowledge-inclusion-modal">
+    <div class="knowledge-inclusion-modal__header">
+      <span class="knowledge-inclusion-modal__title">收录到团队素材库</span>
+      <button
+        type="button"
+        class="knowledge-inclusion-modal__close"
+        (click)="closeCollectModal()"
+        [disabled]="submittingCollect"
+        aria-label="关闭"
+      >
+        <i class="ph ph-x"></i>
+      </button>
+    </div>
+
+    <p class="knowledge-inclusion-modal__desc">
+      <ng-container *ngIf="!personalReviewEnabled">
+        将把选中 <strong>{{ collectModalItems.length }}</strong> 项加入团队素材库，每天 17:00 自动编译入库。
+      </ng-container>
+      <ng-container *ngIf="personalReviewEnabled">
+        将把选中 <strong>{{ collectModalItems.length }}</strong> 项加入团队素材库，素材将在管理员审核通过后自动编译入库。
+      </ng-container>
+    </p>
+
+    <div class="knowledge-inclusion-modal__list">
+      <div class="knowledge-inclusion-modal__list-item" *ngFor="let it of collectModalItems; trackBy: trackByCollectItem">
+        <span class="knowledge-inclusion-modal__list-type">{{ it.type === 'dir' ? '目录' : '文件' }}</span>
+        <span class="knowledge-inclusion-modal__list-path">{{ it.path }}</span>
+      </div>
+      <div class="knowledge-inclusion-modal__list-empty" *ngIf="collectModalItems.length === 0">
+        无待收录项
+      </div>
+    </div>
+
+    <!-- <div class="knowledge-inclusion-modal__warning">
+      <i class="ph ph-warning"></i>
+      <span>收录后文件进入团队素材库，每天 17:00 由知识库转化 Skill 自动编译入库，此操作不可撤回。</span>
+    </div> -->
+
+    <div class="knowledge-inclusion-modal__footer">
+      <button
+        type="button"
+        class="knowledge-inclusion-modal__btn knowledge-inclusion-modal__btn--ghost"
+        (click)="closeCollectModal()"
+        [disabled]="submittingCollect"
+      >取消</button>
+      <button
+        type="button"
+        class="knowledge-inclusion-modal__btn knowledge-inclusion-modal__btn--primary"
+        (click)="confirmCollect()"
+        [disabled]="submittingCollect || collectModalItems.length === 0"
+      >{{ submittingCollect ? '提交中...' : '确认推送' }}</button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #withdrawConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">⚠️</span>
+      确认撤回推送？
+    </h3>
+    <p class="agno-confirm-modal__text">
+      文件「{{ withdrawTargetNode?.name }}」将从待审核队列中移除，恢复为「未收录」状态。审核人将无法再看到此文件。
+    </p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="closeWithdrawModal()" [disabled]="withdrawingCollect">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="confirmWithdrawCollect()" [disabled]="withdrawingCollect">
+        {{ withdrawingCollect ? '撤回中...' : '确认撤回' }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #updatePendingConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">⚠️</span>
+      确认更新推送？
+    </h3>
+    <p class="agno-confirm-modal__text">
+      文件「{{ updatePendingTargetNode?.name }}」当前正在待审核。更新推送后审核人将看到最新版本内容，审核状态保持「待审核」，原有 AI 预审建议将重新生成。
+    </p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="closeUpdatePendingModal()" [disabled]="updatingPendingCollect">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="confirmUpdatePending()" [disabled]="updatingPendingCollect">
+        {{ updatingPendingCollect ? '更新中...' : '确认' }}
+      </button>
+    </div>
+  </div>
+</ng-template>

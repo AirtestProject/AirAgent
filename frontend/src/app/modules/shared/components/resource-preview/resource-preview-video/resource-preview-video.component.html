@@ -1,0 +1,11 @@
+<div class="resource-preview-video">
+  <div class="resource-preview-video__container" *ngIf="safeVideoUrl">
+    <video
+      class="resource-preview-video__player"
+      [src]="safeVideoUrl"
+      controls
+      playsinline
+    ></video>
+  </div>
+  <div *ngIf="!file?.url" class="resource-preview-video__no-url">无法加载视频</div>
+</div>

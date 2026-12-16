@@ -1,0 +1,168 @@
+<nz-spin [nzSpinning]="globalLoading()">
+  <!-- toggle-row -->
+  <div class="task-notify-config__toggle-row">
+    <div class="task-notify-config__toggle-info">
+      <span class="task-notify-config__toggle-label">{{ label }}</span>
+      <span class="task-notify-config__toggle-sub">{{ subLabel }}</span>
+    </div>
+    <nz-switch [ngModel]="enabled()" (ngModelChange)="setEnabled($event)"></nz-switch>
+  </div>
+
+  <!-- config-area：开启后展开 -->
+  <div class="task-notify-config__config-area" *ngIf="enabled()">
+
+    <!-- 提醒模式（仅 showModeSelector=true 时显示） -->
+    <div class="task-notify-config__field" *ngIf="showModeSelector">
+      <label class="task-notify-config__field-label">提醒模式</label>
+      <div class="task-notify-config__mode-group">
+        <label class="task-notify-config__pill" [class.task-notify-config__pill--checked]="mode() === 'follow_global'"
+          (click)="setMode('follow_global')">
+          <span nz-icon nzType="global" nzTheme="outline"></span> 跟随全局
+        </label>
+        <label class="task-notify-config__pill" [class.task-notify-config__pill--checked]="mode() === 'custom'"
+          (click)="setMode('custom')">
+          <span nz-icon nzType="setting" nzTheme="outline"></span> 自定义
+        </label>
+      </div>
+    </div>
+
+    <!-- 超时时间（仅 showModeSelector=true 时显示） -->
+    <div class="task-notify-config__field task-notify-config__field--inline" *ngIf="showModeSelector">
+      <label class="task-notify-config__field-label">超时时间</label>
+      <div class="task-notify-config__timeout-row">
+        <nz-input-number [(ngModel)]="timeoutMinutes" (ngModelChange)="onTimeoutChange()" [nzMin]="1" [nzMax]="10080"
+          [nzStep]="1" nzPlaceHolder="不设置" class="task-notify-config__timeout-input"
+          [nzDisabled]="mode() === 'follow_global'">
+        </nz-input-number>
+        <span class="task-notify-config__timeout-unit">分钟</span>
+        <span class="task-notify-config__timeout-hint">任务开始执行后多久触发超时提醒</span>
+      </div>
+    </div>
+
+    <!-- 跟随全局：只读预览 -->
+    <div class="task-notify-config__global-preview" *ngIf="showModeSelector && mode() === 'follow_global'">
+      <div class="task-notify-config__preview-label">
+        <span nz-icon nzType="file-text" nzTheme="outline"></span> 当前全局配置预览（实时读取，只读）
+      </div>
+      <div class="task-notify-config__preview-rows">
+        <div class="task-notify-config__preview-row">
+          <span class="task-notify-config__preview-key">总开关：</span>
+          <span class="task-notify-config__preview-val task-notify-config__preview-val--on"
+            *ngIf="globalPreview.enabled">
+            <span nz-icon nzType="check-circle" nzTheme="outline"></span> 已开启
+          </span>
+          <span class="task-notify-config__preview-val task-notify-config__preview-val--off"
+            *ngIf="!globalPreview.enabled">
+            <span nz-icon nzType="close-circle" nzTheme="outline"></span> 已关闭
+          </span>
+        </div>
+        <div class="task-notify-config__preview-row">
+          <span class="task-notify-config__preview-key">触发事件：</span>
+          <span class="task-notify-config__preview-val">{{ globalPreview.events.join(' · ') }}</span>
+        </div>
+        <div class="task-notify-config__preview-row">
+          <span class="task-notify-config__preview-key">通知目标：</span>
+          <span class="task-notify-config__target-chip task-notify-config__target-chip--creator"
+            *ngFor="let t of globalPreview.targets">{{ t.label }}</span>
+        </div>
+      </div>
+      <div class="task-notify-config__info-alert">
+        <span nz-icon nzType="info-circle" nzTheme="outline"></span> 如需单独配置，切换为「自定义」模式。切换时将以当前全局值为初始值填充。
+      </div>
+    </div>
+
+    <!-- 自定义配置 -->
+    <div class="task-notify-config__custom" *ngIf="!showModeSelector || mode() === 'custom'">
+
+      <!-- 触发事件 -->
+      <div class="task-notify-config__field">
+        <label class="task-notify-config__field-label">
+          触发事件 <span class="task-notify-config__field-hint">（至少一项）</span>
+        </label>
+        <div class="task-notify-config__check-group">
+          <label class="task-notify-config__check-pill" *ngFor="let ev of NOTIFY_EVENTS"
+            [class.task-notify-config__check-pill--checked]="events().includes(ev)" (click)="toggleEvent(ev)">
+            <span class="task-notify-config__check-dot"></span>{{ ev }}
+          </label>
+        </div>
+        <div class="task-notify-config__hint">超时可与终态先后触发</div>
+      </div>
+
+      <!-- 通知目标 -->
+      <div class="task-notify-config__field">
+        <label class="task-notify-config__field-label">
+          通知目标 <span class="task-notify-config__field-hint">（上限 20 个）</span>
+        </label>
+        <div class="task-notify-config__target-chips">
+          <span *ngFor="let target of targets(); let i = index" class="task-notify-config__target-chip"
+            [class.task-notify-config__target-chip--creator]="target.type === 'task_creator' || target.type === 'related_person' || target.type === 'im_user'"
+            [class.task-notify-config__target-chip--group]="target.type === 'im_group'"
+            [class.task-notify-config__target-chip--webhook]="target.type === 'webhook'">
+            <span nz-icon [nzType]="iconForType(target.type)" nzTheme="outline"></span>
+            {{ target.label }}
+            <button type="button" class="task-notify-config__chip-remove"
+              (click)="removeTarget(i)" aria-label="移除">
+              <span nz-icon nzType="close" nzTheme="outline"></span>
+            </button>
+          </span>
+        </div>
+        <div class="task-notify-config__hint">已添加 {{ targets().length }} / 20 个目标。「任务发起人」「任务关联人」为默认项，可移除</div>
+        <div *ngIf="enabled() && targetEmpty()" class="task-notify-config__target-error">
+          <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span> 通知目标不能为空，请至少添加一个目标
+        </div>
+
+        <!-- 添加区域 -->
+        <div class="task-notify-config__add-area" *ngIf="targets().length < 20">
+          <button type="button" class="task-notify-config__add-btn" (click)="openAddMenu()" *ngIf="!addType()">
+            <span nz-icon nzType="plus" nzTheme="outline"></span> 添加通知对象
+          </button>
+          <div class="task-notify-config__add-menu" *ngIf="addMenuOpen()">
+            <div class="task-notify-config__add-menu-item" *ngIf="showCreatorMenuItem" (click)="addCreatorTarget()">
+              <span nz-icon nzType="user" nzTheme="outline"></span> 任务发起人
+            </div>
+            <div class="task-notify-config__add-menu-item" *ngIf="showRelatedPersonMenuItem" (click)="addRelatedPersonTarget()">
+              <span nz-icon nzType="team" nzTheme="outline"></span> 任务关联人
+            </div>
+            <div class="task-notify-config__add-menu-item" *ngIf="canNotifyIm" (click)="selectAddType('im_user')">
+              <span nz-icon nzType="user" nzTheme="outline"></span> {{ imName }} 个人
+            </div>
+            <div class="task-notify-config__add-menu-item" *ngIf="canNotifyIm" (click)="selectAddType('im_group')">
+              <span nz-icon nzType="message" nzTheme="outline"></span> {{ imName }} 群
+            </div>
+            <div class="task-notify-config__add-menu-item" (click)="selectAddType('webhook')">
+              <span nz-icon nzType="link" nzTheme="outline"></span> Webhook URL
+            </div>
+          </div>
+          <div class="task-notify-config__add-input-row" *ngIf="addType()">
+
+            <!-- Im 个人：搜索选择 -->
+            <ng-container *ngIf="addType() === 'im_user'; else manualInput">
+              <app-agno-user-search
+                [selectedUsernames]="userSearchSelectedUsernames"
+                emptyText="无匹配用户（或全部已添加）"
+                (userSelect)="addUserTarget($event)">
+              </app-agno-user-search>
+              <button type="button" class="task-notify-config__cancel-btn" (click)="cancelAdd()">取消</button>
+            </ng-container>
+
+            <!-- Im_group / webhook：手动输入 -->
+            <ng-template #manualInput>
+              <div class="task-notify-config__add-input-wrap">
+                <input nz-input [(ngModel)]="addValue" (ngModelChange)="onAddValueChange()"
+                  [placeholder]="placeholderForType(addType())"
+                  [class.task-notify-config__add-input--error]="addError()" class="task-notify-config__add-input" />
+                <span *ngIf="addError()" class="task-notify-config__add-error">{{ addError() }}</span>
+              </div>
+              <button type="button" class="task-notify-config__confirm-btn" [disabled]="!addValue.trim()"
+                (click)="confirmAdd()">确认添加</button>
+              <button type="button" class="task-notify-config__cancel-btn" (click)="cancelAdd()">取消</button>
+            </ng-template>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</nz-spin>

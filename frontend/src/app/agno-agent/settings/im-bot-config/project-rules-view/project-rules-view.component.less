@@ -1,0 +1,347 @@
+@import '../../../../../theme/breakpoints.less';
+
+.prj-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__label {
+    font-size: 13px;
+    color: var(--app-text, #1a1a1a);
+  }
+
+  &__role-hint {
+    font-size: 12px;
+    color: var(--app-text-muted, #8c8c8c);
+  }
+
+  &__add-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #759FF7;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+
+    i {
+      font-size: 16px;
+    }
+
+    &:hover:not(:disabled) {
+      background: #5a8bea;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 24px 0;
+  }
+
+  &__empty {
+    padding: 36px 0;
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  &__desc {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--app-text, #1a1a1a);
+    word-break: break-word;
+  }
+
+  &__priority {
+    font-weight: 500;
+    color: var(--app-text, #1a1a1a);
+  }
+
+  &__ref-count {
+    font-size: 12px;
+    color: var(--app-text-muted, #595959);
+  }
+
+  &__row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__icon-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(0, 0, 0, 0.35);
+    font-size: 16px;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease;
+
+    &:hover:not(:disabled) {
+      color: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    &--danger:hover:not(:disabled) {
+      color: #dc2626;
+      background: rgba(220, 38, 38, 0.06);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// 对齐 HITL 配置弹出框圆润风格（nz-modal 挂载在 cdk-overlay 下，使用 ::ng-deep 投影生效）
+::ng-deep .prj-rule-form-modal {
+  .ant-modal-content {
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+  }
+
+  .ant-modal-header {
+    padding: 18px 56px 0 24px;
+    border-bottom: none;
+    background: #fff;
+  }
+
+  .ant-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgba(0, 0, 0, 0.85);
+  }
+
+  .ant-modal-close {
+    top: 12px;
+    inset-inline-end: 16px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: #64748b;
+    transition: background 0.18s ease, color 0.18s ease;
+
+    &:hover {
+      background: #edf0f9;
+      color: #1e293b;
+    }
+  }
+
+  .ant-modal-close-x {
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ant-modal-body {
+    padding: 16px 24px 18px;
+  }
+}
+
+.prj-rule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__impact-banner {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 18px;
+    background: var(--agent-warning-soft, rgba(250, 173, 20, 0.12));
+    color: rgba(0, 0, 0, 0.85);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.75);
+  }
+
+  &__textarea {
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.85);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover:not(:disabled) {
+      border-color: #759FF7;
+    }
+
+    &:focus {
+      border-color: #759FF7;
+      box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.18);
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  &__priority-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__priority-input {
+    border-radius: 8px !important;
+    border-color: rgba(0, 0, 0, 0.12);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover {
+      border-color: #759FF7;
+    }
+
+    &.ant-input-number-focused {
+      border-color: #759FF7;
+      box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.18);
+    }
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.35);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  &__btn-cancel {
+    height: 36px;
+    padding: 0 20px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 8px;
+    background: #fff;
+    color: rgba(0, 0, 0, 0.65);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease;
+
+    &:hover {
+      background: #f5f5f5;
+    }
+  }
+
+  &__btn-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 8px;
+    background: #759FF7;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+
+    &:hover:not(:disabled) {
+      background: #5a8bea;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.prj-delete-impact-list {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 12px;
+  color: var(--app-text-muted, #595959);
+
+  li {
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: @bp-mobile) {
+  ::ng-deep .prj-rule-form-modal {
+    .ant-modal-header {
+      padding: 16px 48px 0 16px;
+    }
+
+    .ant-modal-body {
+      padding: 12px 16px 16px;
+    }
+  }
+}

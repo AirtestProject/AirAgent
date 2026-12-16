@@ -1,0 +1,41 @@
+<div class="schema-form" *ngIf="active">
+  <div class="schema-form__header">
+    <span class="schema-form__worker-tag">
+      <span class="schema-form__worker-at">&#64;</span>{{ worker?.displayName }}
+    </span>
+    <button type="button" class="schema-form__dismiss" (click)="onDismiss()" title="取消召唤" aria-label="取消召唤">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+    <div class="schema-form__spacer"></div>
+    <button type="button" class="schema-form__refresh" (click)="onRefreshSchema()"
+      title="刷新 Schema" aria-label="刷新 Schema">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button type="button" class="schema-form__switch-text" (click)="onSwitchToTextMode()"
+      title="切换到文本输入" aria-label="切换到文本输入">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="17 1 21 5 17 9"></polyline>
+        <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline>
+        <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="schema-form__scroll">
+    <form [formGroup]="form" class="schema-form__body" (change)="onFormChange()">
+      <formly-form [form]="form" [fields]="fields" [model]="model"
+        (modelChange)="onFormChange()"></formly-form>
+    </form>
+  </div>
+</div>

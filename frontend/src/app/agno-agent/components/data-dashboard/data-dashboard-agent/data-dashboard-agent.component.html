@@ -1,0 +1,524 @@
+<div class="dd-agent">
+
+  <!-- ============ 全局筛选条（时间口径；项目组由顶部部门级联接管） ============ -->
+  <section class="dd-gfilter" role="region" aria-label="Agent 使用情况筛选">
+    <!-- 时间预设：4 个互斥按钮 -->
+    <div class="dd-gfilter__block">
+      <span class="dd-gfilter__label">时间</span>
+      <div class="dd-segmented" role="tablist" aria-label="时间口径">
+        <button *ngFor="let t of timePresets; trackBy: trackByTimePreset" type="button" role="tab"
+          class="dd-segmented__chip" [class.dd-segmented__chip--active]="filterTimePreset() === t.key"
+          [attr.aria-selected]="filterTimePreset() === t.key" (click)="onTimePresetClick(t.key)">
+          {{ t.key === 'history' ? historyButtonLabel() : t.label }}
+          <span *ngIf="t.key === 'history'" class="dd-segmented__caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <!-- 历史月选择器弹层：已结束的自然月（最早到数据下限月） -->
+      <div class="dd-month-pop" [class.dd-month-pop--open]="monthPickerOpen()">
+        <div class="dd-month-pop__title">选择历史月</div>
+        <div class="dd-month-pop__sub">已结束的自然月（不含当前进行中的月）</div>
+        <div class="dd-month-pop__grid">
+          <button *ngFor="let m of historyMonthOptions; trackBy: trackByMonth" type="button" class="dd-month-pop__cell"
+            [class.dd-month-pop__cell--selected]="filterHistoryMonth() === m.val" (click)="selectHistoryMonth(m.val)">
+            {{ m.label }}
+          </button>
+        </div>
+      </div>
+      <div class="dd-gfilter__summary">
+        以下数据为 <strong>{{ scopeLabel() }}{{ timePresetLabel() }}</strong> 累计数据
+      </div>
+    </div>
+  </section>
+
+  <!-- 月份选择器遮罩（点击空白关闭弹层） -->
+  <div class="dd-month-backdrop" [class.dd-month-backdrop--open]="monthPickerOpen()" (click)="closeMonthPicker()"
+    aria-hidden="true"></div>
+
+  <!-- ============ 蜂巢图主卡 ============ -->
+  <article class="dd-card dd-hive">
+    <header class="dd-card__header">
+      <div class="dd-card__title-wrap">
+        <h2 class="dd-card__title">Agent 蜂巢图</h2>
+        <p class="dd-card__sub">中心 = 项目组；颜色 = Agent 类型；面积 = 活跃 Session 数；</p>
+      </div>
+    </header>
+
+    <div class="dd-hive__shell">
+
+      <!-- 主区（左侧） -->
+      <div class="dd-hive__main">
+        <!-- 工具栏：仅保留图例 chip（项目组与时间口径已由全局筛选条接管） -->
+        <div class="dd-hive__toolbar">
+          <span *ngIf="hiveOverflow()" class="dd-hive__top-note"
+            [attr.title]="'Agent 数超过 ' + hiveLimit + ' 个，蜂巢仅按 Session 数展示前 ' + hiveLimit + ' 名，完整数据见下表'">
+            Session Top {{ hiveLimit }} · 共 {{ hiveTotalCount() }} 个
+          </span>
+          <div class="dd-hive__chips">
+            <span *ngFor="let c of chips; trackBy: trackByChip" class="dd-hive__chip">
+              {{ c.label }}
+            </span>
+          </div>
+        </div>
+
+        <!-- 蜂巢舞台 -->
+        <div class="dd-hive__stage">
+          <!-- 加载中 -->
+          <div *ngIf="loading()" class="dd-empty dd-empty--hive">
+            <div class="dd-empty__icon" aria-hidden="true">⏳</div>
+            <div class="dd-empty__title">正在加载 Agent 数据…</div>
+          </div>
+
+          <!-- 加载失败 -->
+          <div *ngIf="!loading() && errored()" class="dd-empty dd-empty--hive">
+            <div class="dd-empty__icon" aria-hidden="true">⚠️</div>
+            <div class="dd-empty__title">数据加载失败</div>
+            <div class="dd-empty__desc">接口请求异常，请稍后重试</div>
+            <button type="button" class="dd-btn dd-btn--ghost" (click)="reload()">重试</button>
+          </div>
+
+          <!-- 空交集空态 -->
+          <div *ngIf="!loading() && !errored() && hiveEmpty()" class="dd-empty--hive">
+            <app-agno-empty-state text="该范围内暂无活跃 Agent" plain size="large">
+              <div class="dd-empty__desc">
+                「{{ effectiveTeamGroupName() }}」在「{{ timeWindowDesc() }}」口径下没有任何 Agent 调用记录
+              </div>
+            </app-agno-empty-state>
+          </div>
+
+          <!-- 蜂巢主体 -->
+          <ng-container *ngIf="!loading() && !errored() && !hiveEmpty()">
+            <div class="dd-hive__mosaic">
+              <span *ngFor="let c of hiveCells(); trackBy: trackByCell" class="dd-hive__cell"
+                [class.dd-hive__cell--filled]="c.filled" [class.dd-hive__cell--inactive]="c.inactive"
+                [class.dd-hive__cell--center-gap]="c.centerGap" [style.--c]="c.color" [style.--o]="c.opacity"
+                [attr.title]="c.filled ? c.agentName + ' · ' + (c.sessions ? c.sessions + ' Sessions' : '部署未活跃') : null"
+                (click)="onCellClick(c)"></span>
+            </div>
+
+            <!-- Zone center 标签（每个 zone 的 agent 名缩写 + 全名 + sessions） -->
+            <div class="dd-hive__label-layer">
+              <div *ngFor="let l of hiveLabels(); trackBy: trackByLabel" class="dd-hive__label"
+                [style.left.%]="l.leftPct" [style.top.%]="l.topPct">
+                <span class="dd-hive__label-short">{{ l.shortLabel }}</span>
+                <span class="dd-hive__label-name">{{ l.agentName }}</span>
+                <span class="dd-hive__label-sub">{{ l.sessionsText }}</span>
+              </div>
+            </div>
+
+            <!-- 中心节点 -->
+            <div class="dd-hive__center">
+              <div class="dd-hive__center-badge">{{ effectiveBadge() }}</div>
+              <div class="dd-hive__center-title">{{ effectiveTeamGroupName() }}</div>
+              <div class="dd-hive__center-sub">
+                {{ hiveActiveCount() }}/{{ hiveDeployedCount() }} Agent 活跃 · {{ hiveTotalSessions() }} Sessions<br>
+                {{ timeWindowDesc() }}
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- 右侧 side bar -->
+      <aside class="dd-hive__side" aria-label="蜂巢统计">
+        <!-- 卡 1：项目组统计 -->
+        <div class="dd-hive__side-card">
+          <div class="dd-hive__side-title">{{ effectiveTeamGroupName() }}</div>
+          <div class="dd-hive__stat-grid">
+            <div class="dd-hive__stat">
+              <div class="dd-hive__stat-v">{{ hiveDeployedCount() }}</div>
+              <div class="dd-hive__stat-l">部署 Agent</div>
+            </div>
+            <div class="dd-hive__stat">
+              <div class="dd-hive__stat-v">{{ hiveActiveCount() }}</div>
+              <div class="dd-hive__stat-l">活跃 Agent</div>
+            </div>
+            <div class="dd-hive__stat">
+              <div class="dd-hive__stat-v">{{ hiveTotalSessions() }}</div>
+              <div class="dd-hive__stat-l">总 Session</div>
+            </div>
+            <div class="dd-hive__stat">
+              <div class="dd-hive__stat-v">{{ hiveActiveRate() }}%</div>
+              <div class="dd-hive__stat-l">Agent 活跃率</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 卡 2：Agent 图例（全部 Agent，按 Session 降序，每页 5 个） -->
+        <div class="dd-hive__side-card">
+          <div class="dd-hive__side-title">Agent 图例</div>
+          <div class="dd-hive__legend">
+            <div *ngFor="let a of legendPageAgents(); trackBy: trackByLegend" class="dd-hive__legend-row">
+              <span class="dd-hive__legend-dot" [style.background]="a.sessions ? a.color : '#C9D1D9'"></span>
+              <strong>{{ a.name }}</strong>
+              <span class="dd-hive__legend-val">{{ a.sessions }}</span>
+            </div>
+          </div>
+          <div *ngIf="legendTotalPages() > 1" class="dd-hive__legend-pager">
+            <button type="button" class="dd-hive__pager-btn" [disabled]="legendPageClamped() === 0"
+              (click)="legendPrev()" aria-label="上一页">‹</button>
+            <span class="dd-hive__pager-info">{{ legendPageClamped() + 1 }} / {{ legendTotalPages() }}</span>
+            <button type="button" class="dd-hive__pager-btn" [disabled]="legendPageClamped() === legendTotalPages() - 1"
+              (click)="legendNext()" aria-label="下一页">›</button>
+          </div>
+        </div>
+
+        <!-- 卡 3：解读 -->
+        <div class="dd-hive__side-card">
+          <div class="dd-hive__side-title">蜂巢解读</div>
+          <p class="dd-hive__doc">
+            蜂巢面积越大，表示该 Agent 的活跃 Session 越多。颜色代表 Agent 类型，相同颜色属于同一类。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </article>
+
+  <!-- ============ Agent 完整表格 ============ -->
+  <article class="dd-card dd-table">
+    <header class="dd-card__header dd-card__header--with-action">
+      <div class="dd-card__title-wrap">
+        <h2 class="dd-card__title">Agent 完整表格</h2>
+        <p class="dd-card__sub">
+          当前口径：{{ effectiveTeamGroupName() }} · {{ timeWindowDesc() }}（关联项目组数为全量，不随时间变化）
+        </p>
+      </div>
+      <button type="button" class="dd-btn dd-btn--ghost" (click)="exportAgents()">
+        <i class="ph ph-download-simple" aria-hidden="true"></i>
+        导出 CSV
+      </button>
+    </header>
+    <div class="dd-table__scroll">
+      <table #agentTableEl class="dd-table__grid">
+        <thead>
+          <tr>
+            <th *ngFor="let c of tableColumns; trackBy: trackByCol" class="dd-table__th"
+              [class.dd-table__th--num]="c.key !== 'name' && c.key !== 'role' && c.key !== 'status'"
+              [class.dd-table__th--status]="c.key === 'status'" [class.dd-table__th--sortable]="c.sortable"
+              (click)="sortTable(c)">
+              {{ c.label }}
+              <app-metric-tip-icon *ngIf="c.tip" [title]="c.label" [meaning]="c.tip.meaning" [formula]="c.tip.formula"
+                [source]="c.tip.source"></app-metric-tip-icon>
+              <app-metric-tip-icon *ngIf="c.customTipTpl === 'status'" [title]="'健康度判断逻辑'" [customTpl]="statusTipTpl"
+                [overlayStyle]="{ 'white-space': 'nowrap', 'max-width': 'none' }"></app-metric-tip-icon>
+              <span *ngIf="c.lockTag" class="dd-table__lock">{{ c.lockTag }}</span>
+              <span *ngIf="c.sortable && sortKey() === c.key" class="dd-table__sort-arrow" aria-hidden="true">
+                {{ sortDir() === 'asc' ? '▲' : '▼' }}
+              </span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 加载中 -->
+          <tr *ngIf="loading()">
+            <td class="dd-table__td dd-table__td--empty" [attr.colspan]="tableColumns.length">
+              <div class="dd-empty">
+                <div class="dd-empty__icon" aria-hidden="true">⏳</div>
+                <div class="dd-empty__title">正在加载…</div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- 加载失败 -->
+          <tr *ngIf="!loading() && errored()">
+            <td class="dd-table__td dd-table__td--empty" [attr.colspan]="tableColumns.length">
+              <div class="dd-empty">
+                <div class="dd-empty__icon" aria-hidden="true">⚠️</div>
+                <div class="dd-empty__title">数据加载失败</div>
+                <div class="dd-empty__desc">
+                  <button type="button" class="dd-btn dd-btn--ghost" (click)="reload()">重试</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- 空态 -->
+          <tr *ngIf="!loading() && !errored() && sortedRows().length === 0">
+            <td class="dd-table__td dd-table__td--empty" [attr.colspan]="tableColumns.length">
+              <app-agno-empty-state text="该范围内暂无 Agent 数据" plain size="large">
+                <div class="dd-empty__desc">
+                  「{{ effectiveTeamGroupName() }}」∩「{{ timeWindowDesc() }}」口径下无匹配记录
+                </div>
+              </app-agno-empty-state>
+            </td>
+          </tr>
+
+          <tr *ngFor="let r of sortedRows(); trackBy: trackByRow" [attr.data-agent-id]="r.id"
+            [class.dd-table__row--highlight]="highlightedAgentId() === r.id">
+            <td class="dd-table__td">
+              <span class="dd-table__agent">
+                <span class="dd-table__avatar" [style.background]="r.color">{{ r.name.charAt(0) }}</span>
+                <span class="dd-table__cell-link" role="button" tabindex="0" [attr.aria-label]="'查看 ' + r.name + ' 详情'"
+                  (click)="goToAgentDetail(r)" (keydown.enter)="goToAgentDetail(r)"
+                  (keydown.space)="$event.preventDefault(); goToAgentDetail(r)">{{ r.name }}</span>
+              </span>
+            </td>
+            <td class="dd-table__td dd-table__td--muted">{{ r.role || '—' }}</td>
+            <td class="dd-table__td dd-table__td--num">{{ r.linkedTeams }}</td>
+            <td class="dd-table__td dd-table__td--num dd-table__td--strong">{{ r.activeTeams }}</td>
+            <td class="dd-table__td dd-table__td--num">{{ r.calls }}</td>
+            <td class="dd-table__td dd-table__td--num">{{ r.successRate }}%</td>
+            <td class="dd-table__td dd-table__td--num">{{ r.avgRounds.toFixed(1) }}</td>
+            <td class="dd-table__td dd-table__td--num">¥{{ r.totalCost }}</td>
+            <td class="dd-table__td dd-table__td--num">¥{{ r.perSessionCost.toFixed(2) }}</td>
+            <td class="dd-table__td dd-table__td--num">{{ r.interventionRate }}%</td>
+            <td class="dd-table__td dd-table__td--status">
+              <span class="dd-pill" [ngClass]="statusMeta[r.status].cls" [attr.title]="r.healthReason || null">
+                {{ statusMeta[r.status].label }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <!-- 健康度判断逻辑 tooltip 内容（渲染在 overlay，复用全局 .dd-status-tip 样式） -->
+  <ng-template #statusTipTpl>
+    <div class="dd-status-tip">
+      <div class="dd-status-tip__row">
+        <span class="dd-status-tip__dot dd-status-tip__dot--healthy"></span>
+        <span><strong>健康</strong>：session 成功率 ≥ 90%</span>
+      </div>
+      <div class="dd-status-tip__row">
+        <span class="dd-status-tip__dot dd-status-tip__dot--warning"></span>
+        <span><strong>关注</strong>：session 成功率 ≥ 70%</span>
+      </div>
+      <div class="dd-status-tip__row">
+        <span class="dd-status-tip__dot dd-status-tip__dot--critical"></span>
+        <span><strong>异常</strong>：本月未被对话，或指标不符合上述标准</span>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Agent评测表格 -->
+  <article class="dd-card dd-eval-table">
+    <!-- 卡头 -->
+    <header class="dd-card__header">
+      <div class="dd-card__title-wrap">
+        <h2 class="dd-card__title">Agent 评测</h2>
+      </div>
+    </header>
+
+    <!-- 筛选栏 -->
+    <div class="dd-eval-filter">
+      <!-- Agent 名称搜索 -->
+      <div class="dd-eval-filter__search">
+        <span class="dd-eval-filter__search-label">Agent 名称</span>
+        <span class="dd-eval-filter__search-divider"></span>
+        <input class="dd-eval-filter__search-input" type="text" placeholder="关键词模糊匹配" [value]="dwName()"
+          (input)="onDwNameInput($any($event.target).value)" aria-label="Agent 名称关键词搜索" />
+      </div>
+
+      <!-- 负责人筛选 -->
+      <div class="dd-eval-filter__select-wrap">
+        <select class="dd-eval-filter__select" [value]="evalFilterOwner()"
+          (change)="onEvalFilterOwnerChange($any($event.target).value)" aria-label="负责人筛选">
+          <option value="">负责人 | 全部</option>
+          <option *ngFor="let o of evalOwnerOptions()" [value]="o">{{ o }}</option>
+        </select>
+        <span class="dd-eval-filter__select-caret" aria-hidden="true"><span nz-icon nzType="down"
+            nzTheme="outline"></span></span>
+      </div>
+
+      <!-- 类别筛选 -->
+      <div class="dd-eval-filter__select-wrap">
+        <select class="dd-eval-filter__select" [value]="evalFilterCategory()"
+          (change)="onEvalFilterCategoryChange($any($event.target).value)" aria-label="类别筛选">
+          <option value="">类别 | 全部</option>
+          <option *ngFor="let c of evalCategoryOptions()" [value]="c.id">{{ c.name }}</option>
+        </select>
+        <span class="dd-eval-filter__select-caret" aria-hidden="true"><span nz-icon nzType="down"
+            nzTheme="outline"></span></span>
+      </div>
+
+      <!-- 时间维度切换 + 对应选择器 -->
+      <div class="dd-eval-filter__time-group">
+        <button type="button" class="dd-eval-filter__mode-btn"
+          [class.dd-eval-filter__mode-btn--active]="evalTimeMode() === 'week'"
+          (click)="onEvalTimeModeChange('week')" aria-label="按周">按周</button>
+
+        <button type="button" class="dd-eval-filter__mode-btn"
+          [class.dd-eval-filter__mode-btn--active]="evalTimeMode() === 'month'"
+          (click)="onEvalTimeModeChange('month')" aria-label="按月">按月</button>
+
+        <nz-date-picker
+          *ngIf="evalTimeMode() === 'week'"
+          nzMode="week"
+          [ngModel]="evalFilterWeek()"
+          (ngModelChange)="onEvalWeekChange($event)"
+          [nzDisabledDate]="disableFutureDate"
+          [nzAllowClear]="false"
+          class="dd-eval-filter__datepicker">
+        </nz-date-picker>
+
+        <nz-date-picker
+          *ngIf="evalTimeMode() === 'month'"
+          nzMode="month"
+          [ngModel]="evalFilterMonth()"
+          (ngModelChange)="onEvalMonthChange($event)"
+          [nzDisabledDate]="disableFutureDate"
+          [nzAllowClear]="false"
+          class="dd-eval-filter__datepicker">
+        </nz-date-picker>
+      </div>
+
+    </div>
+
+    <!-- 口径说明 -->
+    <div class="dd-eval-scope-hint">
+      <span class="dd-eval-scope-hint__label">当前口径：</span>
+      <span class="dd-eval-scope-hint__value">{{ evalTimeWindowDesc() }}</span>
+    </div>
+
+    <!-- 表格主体 -->
+    <div class="dd-table__scroll">
+      <table class="dd-table__grid dd-eval-table__grid">
+        <thead>
+          <tr>
+            <th class="dd-table__th">AGENT</th>
+            <th class="dd-table__th">类别</th>
+            <th class="dd-table__th">负责人</th>
+            <th class="dd-table__th dd-table__th--num">总得分</th>
+            <th class="dd-table__th dd-table__th--num">SESSION 数</th>
+            <th class="dd-table__th">细项得分</th>
+            <th class="dd-table__th">优化建议报告</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let r of evalFilteredRows(); trackBy: trackByEvalRow">
+            <tr class="dd-eval-table__row">
+              <!-- AGENT -->
+              <td class="dd-table__td">
+                <span class="dd-table__agent">
+                  <span class="dd-table__avatar dd-eval-table__avatar" [style.background]="r.color">{{ r.agent.charAt(0)
+                    }}</span>
+                  <span class="dd-eval-table__name">{{ r.agent }}</span>
+                </span>
+              </td>
+              <!-- 类别 -->
+              <td class="dd-table__td">
+                <span class="dd-eval-table__category-pill">{{ r.category }}</span>
+              </td>
+              <!-- 负责人 -->
+              <td class="dd-table__td dd-table__td--muted">{{ r.owner }}</td>
+              <!-- 总得分 -->
+              <td class="dd-table__td dd-table__td--num dd-eval-table__score">{{ r.totalScore ?? '—' }}</td>
+              <!-- SESSION 数 -->
+              <td class="dd-table__td dd-table__td--num">{{ r.sessions }}</td>
+              <!-- 细项得分 -->
+              <td class="dd-table__td">
+                <button type="button" class="dd-eval-table__subscore-btn"
+                  [class.dd-eval-table__subscore-btn--expanded]="evalSubScoreExpandedId() === r.id"
+                  (click)="toggleEvalSubScore(r.id)" [attr.aria-expanded]="evalSubScoreExpandedId() === r.id"
+                  aria-label="展开细项得分" [disabled]="!r.itemScores?.length">
+                  {{ r.itemScores?.length ?? 0 }}项
+                  <span nz-icon nzType="down" nzTheme="outline" class="dd-eval-table__subscore-caret"
+                    aria-hidden="true"></span>
+                </button>
+              </td>
+              <!-- 优化建议报告 -->
+              <td class="dd-table__td">
+                <button
+                  *ngIf="r.hasReport; else reportNoneTpl"
+                  class="dd-eval-table__report-pill dd-eval-table__report-pill--history"
+                  (click)="openReportHistory(r)"
+                  type="button">
+                  报告历史
+                </button>
+                <ng-template #reportNoneTpl>
+                  <span class="dd-eval-table__report-pill dd-eval-table__report-pill--none">暂无报告</span>
+                </ng-template>
+              </td>
+            </tr>
+
+            <!-- 细项得分展开行 -->
+            <tr *ngIf="evalSubScoreExpandedId() === r.id && r.itemScores?.length" class="dd-eval-table__expand-row">
+              <td colspan="7" class="dd-eval-table__expand-td">
+                <div class="dd-eval-table__expand-wrap">
+                  <div class="dd-eval-table__crit-grid">
+                    <div *ngFor="let s of r.itemScores; trackBy: trackBySubScore" class="dd-eval-table__crit-card">
+                      <div class="dd-eval-table__crit-name">
+                        <span>{{ s.name }}</span>
+                        <span class="dd-eval-table__crit-weight">权重 {{ s.weight }}</span>
+                      </div>
+                      <div class="dd-eval-table__crit-score"
+                        [class.dd-eval-table__crit-score--empty]="s.score === null">
+                        {{ s.score !== null ? s.score : '—' }}
+                      </div>
+                      <div class="dd-eval-table__crit-bar">
+                        <i [style.width.%]="s.score ?? 0"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+
+
+          <!-- 空态 -->
+          <tr *ngIf="evalFilteredRows().length === 0">
+            <td class="dd-table__td dd-table__td--empty" colspan="7">
+              <app-agno-empty-state text="暂无评测数据" plain size="large"></app-agno-empty-state>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+</div>
+
+<!-- 报告历史弹窗 -->
+<ng-template #reportHistoryTpl>
+  <div class="dd-rh">
+    <div class="dd-rh__header">
+      <span class="dd-rh__title">{{ reportHistoryAgent() }} · 优化建议报告历史（{{ evalReportList().length }} 份）</span>
+    </div>
+
+    <div class="dd-rh__body">
+      <!-- 加载中 -->
+      <div *ngIf="evalReportLoading()" class="dd-rh__loading">
+        <nz-spin nzSimple></nz-spin>
+      </div>
+
+      <!-- 错误 -->
+      <div *ngIf="!evalReportLoading() && evalReportError()" class="dd-rh__error">
+        <app-agno-empty-state text="加载失败，请关闭后重试" plain></app-agno-empty-state>
+      </div>
+
+      <!-- 空态 -->
+      <div *ngIf="!evalReportLoading() && !evalReportError() && evalReportList().length === 0" class="dd-rh__empty">
+        <app-agno-empty-state text="暂无报告记录" plain></app-agno-empty-state>
+      </div>
+
+      <!-- 列表 -->
+      <ng-container *ngIf="!evalReportLoading() && !evalReportError()">
+        <button
+          *ngFor="let rep of evalReportList()"
+          type="button"
+          class="dd-rh__item"
+          [disabled]="!rep.reportUrl"
+          (click)="openReportUrl(rep.reportUrl)"
+          [attr.aria-label]="'查看报告：' + formatReportDate(rep.periodStart) + ' ~ ' + formatReportDate(rep.periodEnd)">
+          <div class="dd-rh__item-left">
+            <div class="dd-rh__item-period">{{ formatReportDate(rep.periodStart) }} ~ {{ formatReportDate(rep.periodEnd) }}</div>
+            <div class="dd-rh__item-meta">生成时间 {{ rep.createdAt | date: 'yyyy-MM-dd HH:mm' }}</div>
+          </div>
+          <div class="dd-rh__item-right">
+            <div class="dd-rh__item-score">{{ rep.score !== null ? rep.score : '—' }}</div>
+            <div class="dd-rh__item-meta">该周期总得分</div>
+          </div>
+          <span class="dd-rh__item-arrow" aria-hidden="true">
+            <span nz-icon nzType="right" nzTheme="outline"></span>
+          </span>
+        </button>
+      </ng-container>
+    </div>
+
+    <div class="dd-rh__footer">
+      <button type="button" class="dd-rh__close-btn" (click)="closeReportHistory()">关闭</button>
+    </div>
+  </div>
+</ng-template>

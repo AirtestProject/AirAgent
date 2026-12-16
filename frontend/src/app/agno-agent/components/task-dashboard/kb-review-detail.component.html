@@ -1,0 +1,277 @@
+<div class="kb-review-detail">
+  <!-- 顶栏：返回 + 标题 + 副标题 -->
+  <header class="kb-review-detail__topbar">
+    <button type="button" class="kb-review-detail__back-btn" (click)="onBack()" nz-tooltip nzTooltipTitle="返回任务大盘"
+      aria-label="返回任务大盘">
+      <i nz-icon nzType="arrow-left" nzTheme="outline"></i>
+    </button>
+    <div class="kb-review-detail__heading">
+      <h1 class="kb-review-detail__title">知识库入库审核</h1>
+      <span class="kb-review-detail__subtitle">{{ subtitle }}</span>
+    </div>
+  </header>
+
+  <!-- 两列：左树 + 右详情 -->
+  <div class="kb-review-detail__body">
+    <!-- 左：提交人 / 文件 树 -->
+    <aside class="kb-review-detail__tree">
+      <!-- 加载态 -->
+      <div *ngIf="loading && visibleRows.length === 0" class="kb-review-detail__tree-loading">
+        <i nz-icon nzType="loading"></i> 加载中...
+      </div>
+      <!-- 加载错误 -->
+      <div *ngIf="!loading && loadError" class="kb-review-detail__tree-error">
+        <i nz-icon nzType="exclamation-circle"></i>
+        <span>{{ loadError }}</span>
+        <button type="button" class="kb-review-detail__tree-retry-btn" (click)="loadReviews()">重试</button>
+      </div>
+
+      <ng-container *ngFor="let row of visibleRows; trackBy: trackByPath">
+        <!-- 提交人 / 路径文件夹行 -->
+        <div *ngIf="row.node.type === 'folder'" class="kb-review-detail__tree-row"
+          [class.kb-review-detail__tree-row--submitter]="row.node.kind === 'submitter'"
+          [style.padding-left]="rowPadding(row.depth)" (click)="toggleFolder(row.node.path)">
+          <span class="kb-review-detail__tree-caret"
+            [class.kb-review-detail__tree-caret--expanded]="expanded.has(row.node.path)">▸</span>
+          <span *ngIf="row.node.kind === 'submitter'" class="kb-review-detail__submitter-avatar">
+            {{ submitterInitial(folderLabel(row.node)) }}
+          </span>
+          <span *ngIf="row.node.kind === 'path'" class="kb-review-detail__node-icon">📁</span>
+          <span class="kb-review-detail__tree-label"
+            [class.kb-review-detail__tree-label--submitter]="row.node.kind === 'submitter'">
+            {{ folderLabel(row.node) }}
+            <span *ngIf="row.node.kind === 'submitter'" class="kb-review-detail__submitter-tag">贡献人</span>
+          </span>
+          <!-- 聚合状态徽标 -->
+          <span *ngIf="aggregateFolderStatus(row.node) as agg" class="kb-review-detail__tree-badge"
+            [ngClass]="'kb-review-detail__tree-badge--' + agg">
+            {{ statusLabels[agg] }}
+          </span>
+          <!-- 批量操作 -->
+          <span class="kb-review-detail__tree-acts">
+            <button type="button" class="kb-review-detail__batch-btn kb-review-detail__batch-btn--approve"
+              [disabled]="deciding" (click)="batchDecide(row.node, 'approve', $event)" nz-tooltip
+              [nzTooltipTitle]="row.node.kind === 'path' ? '批量通过该文件夹下所有待审文件' : '批量通过该提交人下所有待审文件'"
+              aria-label="批量通过">通</button>
+            <button type="button" class="kb-review-detail__batch-btn kb-review-detail__batch-btn--reject"
+              [disabled]="deciding" (click)="batchDecide(row.node, 'reject', $event)" nz-tooltip
+              [nzTooltipTitle]="row.node.kind === 'path' ? '批量拒绝该文件夹下所有待审文件' : '批量拒绝该提交人下所有待审文件'"
+              aria-label="批量拒绝">拒</button>
+          </span>
+        </div>
+
+        <!-- 文件行 -->
+        <div *ngIf="row.node.type === 'file' && row.node.entry as e"
+          class="kb-review-detail__tree-row kb-review-detail__tree-row--file"
+          [class.kb-review-detail__tree-row--selected]="selectedEntryId === e.id"
+          [style.padding-left]="rowPadding(row.depth)" (click)="selectFile(e.id)">
+          <span class="kb-review-detail__tree-caret kb-review-detail__tree-caret--leaf"></span>
+          <span class="kb-review-detail__node-icon">📄</span>
+          <span class="kb-review-detail__tree-label" [title]="e.s3Path">{{ fileName(e.s3Path) }}</span>
+          <!-- 文件状态徽标 -->
+          <span class="kb-review-detail__tree-badge" [ngClass]="'kb-review-detail__tree-badge--' + e.reviewStatus">
+            {{ e.reviewStatusDisplay || statusLabels[e.reviewStatus] }}
+          </span>
+          <span *ngIf="e.preReviewStatus !== '收录拒绝' && e.preReviewStatus !== '收录接受'" class="kb-review-detail__ai-hint"
+            nz-tooltip [nzTooltipTitle]="e.preReviewStatus">{{ e.preReviewStatus }}</span>
+        </div>
+      </ng-container>
+
+      <!-- 空态 -->
+      <div *ngIf="!loading && !loadError && visibleRows.length === 0" class="kb-review-detail__tree-empty">
+        暂无待审内容
+      </div>
+    </aside>
+
+    <!-- 右：文件详情 -->
+    <section class="kb-review-detail__detail">
+      <!-- 空态 -->
+      <div *ngIf="!selectedEntry" class="kb-review-detail__detail-empty">
+        <div class="kb-review-detail__empty-icon">
+          <i nz-icon nzType="file-search" nzTheme="outline"></i>
+        </div>
+        <p class="kb-review-detail__empty-title">请选择左侧文件查看详情</p>
+        <span class="kb-review-detail__empty-hint">支持单个审核或批量操作</span>
+      </div>
+
+      <!-- 文件详情内容 -->
+      <ng-container *ngIf="selectedEntry as e">
+        <!-- 详情头部卡片 -->
+        <div class="kb-review-detail__detail-header">
+          <div class="kb-review-detail__detail-title-row">
+            <span class="kb-review-detail__detail-file-icon">
+              <i nz-icon nzType="file-text" nzTheme="fill"></i>
+            </span>
+            <h2 class="kb-review-detail__detail-title">{{ fileName(e.s3Path) }}</h2>
+            <span class="kb-review-detail__status-pill kb-review-detail__status-pill--sm"
+              [ngClass]="'kb-review-detail__status-pill--' + e.reviewStatus">
+              {{ e.reviewStatusDisplay || statusLabels[e.reviewStatus] }}
+            </span>
+          </div>
+          <div class="kb-review-detail__detail-meta">
+            <span class="kb-review-detail__meta-item">
+              <i nz-icon nzType="clock-circle" nzTheme="outline"></i>
+              {{ e.collectedAt | date: 'yyyy-MM-dd HH:mm' }}
+            </span>
+            <span class="kb-review-detail__meta-item">
+              <i nz-icon nzType="update" nzTheme="outline"></i>
+              更新于 {{ e.updatedAt | date: 'yyyy-MM-dd HH:mm' }}
+            </span>
+          </div>
+          <div class="kb-review-detail__detail-path">
+            <i nz-icon nzType="folder" nzTheme="outline"></i>
+            <span>原始路径：</span>
+            <code>{{ e.s3Path }}</code>
+          </div>
+        </div>
+
+        <!-- 审核框 -->
+        <div class="kb-review-detail__review-box">
+          <!-- AI 预审提示：有 llmHint 显示内容，无则显示生成中占位（文字斜体） -->
+          <div *ngIf="e.llmHint" class="kb-review-detail__review-hint">
+            <i nz-icon nzType="robot" nzTheme="outline"></i>
+            <div class="kb-review-detail__review-hint-body">
+              <span class="kb-review-detail__review-hint-label">AI 预审</span>
+              <span class="kb-review-detail__review-hint-text">{{ e.llmHint }}</span>
+            </div>
+          </div>
+          <div *ngIf="!e.llmHint" class="kb-review-detail__review-hint kb-review-detail__review-hint--dim">
+            <i nz-icon nzType="robot" nzTheme="outline"></i>
+            <div class="kb-review-detail__review-hint-body">
+              <span class="kb-review-detail__review-hint-label">AI 预审</span>
+              <span class="kb-review-detail__review-hint-text">生成中，待完成后随当日通知一起发送…</span>
+            </div>
+          </div>
+
+          <!-- 审核状态 + 操作 -->
+          <div class="kb-review-detail__review-footer">
+            <div class="kb-review-detail__review-status">
+              <span class="kb-review-detail__review-label">当前状态</span>
+              <span class="kb-review-detail__status-pill"
+                [ngClass]="'kb-review-detail__status-pill--' + e.reviewStatus">
+                {{ e.reviewStatusDisplay || statusLabels[e.reviewStatus] }}
+              </span>
+            </div>
+            <div class="kb-review-detail__review-actions">
+              <button type="button" class="kb-review-detail__action-btn kb-review-detail__action-btn--approve"
+                [disabled]="e.reviewStatus !== 'pending' || deciding" (click)="decide(selectedEntryId!, 'approve')">
+                <i nz-icon nzType="check" nzTheme="outline"></i>
+                {{ deciding ? '处理中...' : '通过' }}
+              </button>
+              <button type="button" class="kb-review-detail__action-btn kb-review-detail__action-btn--reject"
+                [disabled]="e.reviewStatus !== 'pending' || deciding" (click)="decide(selectedEntryId!, 'reject')">
+                <i nz-icon nzType="close" nzTheme="outline"></i>
+                不通过
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 文件内容预览 -->
+        <div class="kb-review-detail__content">
+          <div class="kb-review-detail__content-title">
+            <i nz-icon nzType="eye" nzTheme="outline"></i>
+            文件内容预览
+          </div>
+
+          <!-- 加载中 -->
+          <div class="kb-review-detail__content-placeholder" *ngIf="fileLoading">
+            <i nz-icon nzType="loading" nzTheme="outline"></i>
+            <span>正在加载文件内容...</span>
+          </div>
+
+          <!-- 加载错误 -->
+          <div class="kb-review-detail__content-placeholder kb-review-detail__content-placeholder--error"
+            *ngIf="!fileLoading && fileErrorText">
+            <i nz-icon nzType="exclamation-circle" nzTheme="outline"></i>
+            <span>{{ fileErrorText }}</span>
+          </div>
+
+          <div class="kb-review-detail__document-content">
+            <ng-container *ngIf="!fileLoading && !fileErrorText">
+              <!-- 图片（kb-review preview 接口不返回 url，无法直接预览） -->
+              <div class="kb-review-detail__binary-preview" *ngIf="fileViewType === 'image'">
+                <p>图片文件暂不支持在线预览。</p>
+              </div>
+
+              <!-- 视频 -->
+              <div class="kb-review-detail__binary-preview" *ngIf="fileViewType === 'video'">
+                <p>视频文件暂不支持在线预览。</p>
+              </div>
+
+              <!-- 二进制 -->
+              <div class="kb-review-detail__binary-preview" *ngIf="fileViewType === 'binary'">
+                <p>二进制文件暂不支持在线预览。</p>
+              </div>
+
+              <!-- markdown 预览 -->
+              <markdown *ngIf="fileViewType === 'markdown'" [data]="fileContent" class="kb-review-detail__md-preview">
+              </markdown>
+
+              <!-- HTML 预览 -->
+              <app-resource-preview-html *ngIf="fileViewType === 'html' && htmlPreviewFile" [file]="htmlPreviewFile"
+                class="kb-review-detail__html-preview"></app-resource-preview-html>
+              <div *ngIf="fileViewType === 'html' && !htmlPreviewFile" class="kb-review-detail__html-loading">
+                <span>正在解析 HTML 资源…</span>
+              </div>
+
+              <!-- 纯文本预览 -->
+              <pre *ngIf="fileViewType === 'text'" class="kb-review-detail__content-body">{{ fileContent }}</pre>
+            </ng-container>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+  </div>
+</div>
+
+<!-- 通过确认弹框（复用全局 agno-confirm-modal 样式） -->
+<ng-template #approveConfirmTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="check-circle" nzTheme="outline"></span>
+      </span>
+      确认通过
+    </h3>
+    <p class="agno-confirm-modal__text">{{ approveConfirmText }}</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="ref.close('confirm')">
+        确认通过
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 拒绝理由弹框（复用全局 agno-confirm-modal 样式） -->
+<ng-template #rejectReasonTpl let-ref="modalRef">
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">
+        <span nz-icon nzType="close-circle" nzTheme="outline"></span>
+      </span>
+      确认拒绝
+    </h3>
+    <p class="agno-confirm-modal__text">可填写拒绝理由（选填），提交后将标记为未通过。</p>
+    <div class="agno-confirm-modal__reject-reason">
+      <textarea class="agno-confirm-modal__textarea" rows="3" maxlength="200" placeholder="选填，请输入拒绝理由"
+        [(ngModel)]="rejectReasonDraft"></textarea>
+    </div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="ref.close('cancel')">
+        取消
+      </button>
+      <button type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="ref.close('confirm')">
+        确认拒绝
+      </button>
+    </div>
+  </div>
+</ng-template>

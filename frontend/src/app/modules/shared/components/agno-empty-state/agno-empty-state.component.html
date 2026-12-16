@@ -1,0 +1,20 @@
+<div class="agno-empty-state"
+  role="status"
+  aria-live="polite"
+  [class.agno-empty-state--inline]="inline"
+  [class.agno-empty-state--plain]="plain"
+  [class.agno-empty-state--small]="!inline && !plain && size === 'small'"
+  [class.agno-empty-state--medium]="!inline && !plain && size === 'medium'"
+  [class.agno-empty-state--large]="!inline && !plain && size === 'large'"
+  [class.agno-empty-state--small-plain]="plain && size === 'small'"
+  [class.agno-empty-state--medium-plain]="plain && size === 'medium'"
+  [class.agno-empty-state--large-plain]="plain && size === 'large'"
+  [style.minHeight.px]="minHeight">
+  <img *ngIf="icon && !hideIcon && !iconLoadError" class="agno-empty-state__icon"
+    [src]="icon" alt="" aria-hidden="true" width="65" height="65"
+    [style.width.px]="iconSize" [style.height.px]="iconSize"
+    (error)="iconLoadError = true" />
+  <span class="agno-empty-state__text">{{ text }}</span>
+  <ng-content></ng-content>
+  <ng-content select="[action]"></ng-content>
+</div>

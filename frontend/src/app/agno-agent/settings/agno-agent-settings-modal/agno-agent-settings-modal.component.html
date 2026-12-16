@@ -1,0 +1,441 @@
+<div class="agno-settings-modal" *ngIf="visible">
+  <div class="agno-settings-modal__mask" (click)="closeModal()"></div>
+
+  <div class="agno-settings-modal__panel" role="dialog" aria-modal="true" aria-label="设置"
+    [class.agno-settings-modal__panel--fullscreen]="isFullscreen" (click)="$event.stopPropagation()">
+    <header class="agno-settings-modal__topbar"
+      [class.agno-settings-modal__topbar--bordered]="activeGroup !== 'resource'">
+      <h2 class="agno-settings-modal__topbar-title">{{ drawerTitle }}</h2>
+      <div class="agno-settings-modal__topbar-actions">
+        <button type="button" class="agno-settings-modal__topbar-btn" aria-label="切换全屏"
+          [attr.aria-pressed]="isFullscreen" (click)="toggleFullscreen()">
+          <i class="ph ph-corners-out" aria-hidden="true" *ngIf="!isFullscreen"></i>
+          <i class="ph ph-corners-in" aria-hidden="true" *ngIf="isFullscreen"></i>
+        </button>
+        <button type="button" class="agno-settings-modal__topbar-btn" aria-label="关闭设置弹窗" (click)="closeModal()">
+          <span nz-icon nzType="close" nzTheme="outline"></span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="agno-settings-modal__tabs" role="tablist" [attr.aria-label]="drawerTitle"
+      *ngIf="activeGroup === 'resource'">
+      <button *ngFor="let tab of resourceVisibleTabs" type="button" class="agno-settings-modal__tab" role="tab"
+        [attr.aria-selected]="activeTab === tab.key" [class.agno-settings-modal__tab--active]="activeTab === tab.key"
+        (click)="setActiveTab(tab.key)">
+        <span class="agno-settings-modal__tab-label">{{ tab.label }}</span>
+      </button>
+    </nav>
+
+    <section class="agno-settings-modal__main" [class.agno-settings-modal__main--flush]="isHelpCenterMode">
+      <!-- 帮助中心（两栏布局，内含更新日志/平台介绍等） -->
+      <app-agno-agent-help-center *ngIf="isHelpCenterMode" [initialNav]="helpCenterInitialNav"
+        (requestClose)="closeModal()"></app-agno-agent-help-center>
+
+      <!-- 帮助文档 Markdown 查看器（供快捷入口深链使用） -->
+      <div class="agno-help-docs" *ngIf="isHelpDocViewerMode">
+        <div class="agno-help-docs__header">
+          <h3>帮助文档</h3>
+        </div>
+
+        <div class="agno-help-docs__tabs" role="tablist" aria-label="帮助文档标签">
+          <button *ngFor="let tab of helpDocTabs" type="button" class="agno-help-docs__tab" role="tab"
+            [attr.aria-selected]="activeHelpDoc === tab.key"
+            [class.agno-help-docs__tab--active]="activeHelpDoc === tab.key" (click)="setActiveHelpDocTab(tab.key)">
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <div class="agno-help-docs__content">
+          <button
+            *ngIf="activeHelpDoc === 'spec-analysis' || activeHelpDoc === 'knowledge-transform' || activeHelpDoc === 'bug-agent'"
+            type="button" class="agno-help-docs__try-btn"
+            (click)="activeHelpDoc === 'spec-analysis' ? trySpecAnalysis() : activeHelpDoc === 'knowledge-transform' ? tryKnowledgeTransform() : activeHelpDoc === 'bug-agent' ? tryBugAgent() : tryTestAgent()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path
+                d="M13.415 8.53125C13.5409 8.89143 13.8177 9.17906 14.1729 9.31836L20.46 11.7812L14.1729 14.2441C13.8176 14.3834 13.5409 14.6711 13.415 15.0312L11.127 21.5791L8.83887 15.0312C8.71294 14.6709 8.43546 14.3834 8.08008 14.2441L1.79395 11.7812L8.08008 9.31836C8.43546 9.17912 8.71294 8.89157 8.83887 8.53125L11.127 1.98438L13.415 8.53125Z"
+                stroke="currentColor" stroke-width="1.30904" />
+              <path
+                d="M19.0468 1.06081C19.1694 0.709935 19.6656 0.709935 19.7882 1.06081L20.3598 2.69617C20.3975 2.80426 20.4806 2.89048 20.5872 2.93226L22.1932 3.56148C22.5258 3.6918 22.5258 4.16247 22.1932 4.29278L20.5872 4.92201C20.4806 4.96378 20.3975 5.05001 20.3598 5.1581L19.7882 6.79346C19.6656 7.14433 19.1694 7.14433 19.0468 6.79346L18.4753 5.1581C18.4375 5.05001 18.3544 4.96378 18.2478 4.92201L16.6418 4.29278C16.3092 4.16247 16.3092 3.6918 16.6418 3.56148L18.2478 2.93226C18.3544 2.89048 18.4375 2.80426 18.4753 2.69617L19.0468 1.06081Z"
+                fill="currentColor" />
+            </svg>
+            试一试
+          </button>
+          <div class="agno-help-docs__scroll" (click)="onHelpDocLinkClick($event)">
+            <p class="agno-help-docs__status" *ngIf="helpDocLoadState === 'loading'">文档加载中…</p>
+            <p class="agno-help-docs__status" *ngIf="helpDocLoadState === 'error'">文档加载失败，请稍后重试。</p>
+            <markdown class="agno-help-docs__markdown" mermaid [mermaidOptions]="helpDocsMermaidOptions"
+              [data]="helpDocMarkdown"></markdown>
+          </div>
+        </div>
+      </div>
+
+      <app-agno-agent-device-management *ngIf="activeTab === 'device'"></app-agno-agent-device-management>
+
+      <div class="agno-settings-kb" *ngIf="activeTab === 'kb'">
+        <div class="agno-settings-kb__header-wrap">
+          <div class="agno-settings-kb__header">
+            <p>为 Agent 关联检索知识，任务执行时按需引用</p>
+          </div>
+        </div>
+
+        <div class="agno-settings-kb__content">
+          <div class="agno-settings-kb__search-row">
+            <nz-select class="agno-settings-kb__env-select" [(ngModel)]="kbEnv" [nzAllowClear]="true"
+              [nzDropdownClassName]="'agno-settings-kb-env-dropdown'" nzPlaceHolder="环境(可选)"
+              (ngModelChange)="onKbEnvChange()">
+              <nz-option nzValue="idc" nzLabel="idc">idc</nz-option>
+              <nz-option nzValue="office" nzLabel="office">office</nz-option>
+            </nz-select>
+            <nz-input-group [nzPrefix]="kbSearchPrefix">
+              <input nz-input type="text" placeholder="搜索知识库..." [(ngModel)]="kbSearchValue"
+                (keyup.enter)="onKbSearch()" />
+            </nz-input-group>
+            <ng-template #kbSearchPrefix>
+              <span nz-icon nzType="search" nzTheme="outline"></span>
+            </ng-template>
+          </div>
+
+          <div class="agno-settings-kb__filter-tabs">
+            <button *ngFor="let ft of kbFilterTabs" type="button" class="agno-settings-kb__filter-tab"
+              [class.agno-settings-kb__filter-tab--active]="kbFilterTab === ft.key"
+              (click)="onKbFilterTabChange(ft.key)">
+              {{ ft.label }}
+            </button>
+          </div>
+
+          <nz-spin [nzSpinning]="kbLoading">
+            <div class="skills-grid" *ngIf="kbCardList.length; else emptyKb">
+              <article class="skill-card" *ngFor="let card of kbCardList">
+                <div class="skill-card__top">
+                  <div class="skill-card__identity">
+                    <span class="skill-card__type-icon skill-card__type-icon--kb">
+                      <img *ngIf="card.showIconImage" class="skill-card__logo" [src]="card.iconUrl" [alt]="card.name" />
+                      <span *ngIf="!card.showIconImage" nz-icon nzType="book" nzTheme="outline"></span>
+                    </span>
+                    <div class="skill-card__name-wrap">
+                      <h4 class="skill-card__name" [title]="card.name">{{ card.name }}</h4>
+                      <span class="skill-card__id-row" *ngIf="card.docsetId">
+                        <span class="skill-card__id">ID: {{ card.docsetId }}</span>
+                        <button type="button" class="skill-card__copy-btn" title="复制 ID"
+                          (click)="copyDocsetId(card, $event)">
+                          <span nz-icon nzType="copy" nzTheme="outline"></span>
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <span class="skill-card__category skill-card__category--kb">{{ card.envLabel }}</span>
+                </div>
+                <p class="skill-card__desc"><span>{{ card.description }}</span></p>
+                <div class="skill-card__tags" *ngIf="card.labels.length">
+                  <span class="skill-card__tag" *ngFor="let label of card.labels">{{ label }}</span>
+                </div>
+                <div class="skill-card__footer">
+                  <div class="skill-card__meta"></div>
+                  <div class="skill-card__actions">
+                    <div class="skill-card__mount-tag-wrap" *ngIf="card.enabled">
+                      <nz-select class="skill-card__mount-select" [ngModel]="card.defaultMount"
+                        [ngModelOptions]="{ standalone: true }" [nzLoading]="card.mountLoading"
+                        [nzDisabled]="card.mountLoading" nzSize="small" [nzDropdownClassName]="'skill-mount-dropdown'"
+                        [nzCustomTemplate]="kbMountSelectedTpl" (ngModelChange)="onKbMountModeChange(card, $event)">
+                        <nz-option [nzValue]="true" nzLabel="默认挂载" [nzCustomContent]="true">
+                          <span nz-icon nzType="pushpin" nzTheme="outline" class="skill-card__mount-icon"></span>
+                          默认挂载
+                        </nz-option>
+                        <nz-option [nzValue]="false" nzLabel="手动调用" [nzCustomContent]="true">
+                          <span nz-icon nzType="thunderbolt" nzTheme="outline" class="skill-card__mount-icon"></span>
+                          手动调用
+                        </nz-option>
+                      </nz-select>
+                      <ng-template #kbMountSelectedTpl let-selected>
+                        <span class="skill-card__mount-selected">
+                          <span nz-icon [nzType]="selected.nzValue ? 'pushpin' : 'thunderbolt'" nzTheme="outline"
+                            class="skill-card__mount-icon"></span>
+                          {{ selected.nzLabel }}
+                        </span>
+                      </ng-template>
+                    </div>
+                    <div class="skill-card__switch-wrap">
+                      <nz-switch [ngModel]="card.enabled" [ngModelOptions]="{ standalone: true }" nzSize="small"
+                        [nzLoading]="card.enableLoading" [nzDisabled]="enabledDocsetsLoading || card.enableLoading"
+                        (ngModelChange)="onKbEnabledSwitchChange(card, $event)"></nz-switch>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </nz-spin>
+
+          <ng-template #emptyKb>
+            <app-agno-empty-state text="暂无知识库" size="medium"></app-agno-empty-state>
+          </ng-template>
+
+          <div class="agno-settings-kb__pagination" *ngIf="kbTotal > 0">
+            <nz-pagination [nzPageIndex]="kbPageIndex" [nzTotal]="kbTotal" [nzPageSize]="kbPageSize"
+              [nzShowSizeChanger]="false" (nzPageIndexChange)="onKbPageChange($event)"></nz-pagination>
+            <span class="agno-settings-kb__total">共 {{ kbTotal }} 条</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 连接器 -->
+      <app-agno-agent-connector-config *ngIf="activeTab === 'connector'"></app-agno-agent-connector-config>
+
+      <!-- 项目配置（HITL / Webhook / 监控） -->
+      <div class="agno-settings-project-config" *ngIf="activeTab === 'project-config'">
+        <div class="agno-settings-project-config__sub-tabs" role="tablist" aria-label="项目配置子标签">
+          <button *ngFor="let sub of visibleProjectConfigSubTabs" type="button"
+            class="agno-settings-project-config__sub-tab" role="tab"
+            [attr.aria-selected]="activeProjectConfigSubTab === sub.key"
+            [class.agno-settings-project-config__sub-tab--active]="activeProjectConfigSubTab === sub.key"
+            (click)="setProjectConfigSubTab(sub.key)">
+            {{ sub.label }}
+          </button>
+        </div>
+
+        <app-agno-agent-hitl-config *ngIf="activeProjectConfigSubTab === 'hitl'"></app-agno-agent-hitl-config>
+        <app-agno-agent-webhook-config *ngIf="activeProjectConfigSubTab === 'webhook'"></app-agno-agent-webhook-config>
+        <app-agno-agent-monitor-config *ngIf="activeProjectConfigSubTab === 'monitor'"
+          [isFullscreen]="isFullscreen"></app-agno-agent-monitor-config>
+        <app-agno-agent-web-plugin-config *ngIf="WEB_PLUGIN_ENABLED && activeProjectConfigSubTab === 'web-plugin'"></app-agno-agent-web-plugin-config>
+        <app-agno-agent-redmine-config *ngIf="activeProjectConfigSubTab === 'redmine'"></app-agno-agent-redmine-config>
+      </div>
+
+      <!-- 系统配置（Model 设置） -->
+      <div class="agno-settings-project-config" *ngIf="activeTab === 'system-config'">
+        <div class="agno-settings-project-config__sub-tabs" role="tablist" aria-label="系统配置子标签">
+          <button *ngFor="let sub of systemConfigSubTabs" type="button"
+            class="agno-settings-project-config__sub-tab" role="tab"
+            [attr.aria-selected]="activeSystemConfigSubTab === sub.key"
+            [class.agno-settings-project-config__sub-tab--active]="activeSystemConfigSubTab === sub.key"
+            (click)="setSystemConfigSubTab(sub.key)">
+            {{ sub.label }}
+          </button>
+        </div>
+
+        <app-agno-agent-model-config *ngIf="activeSystemConfigSubTab === 'model'"></app-agno-agent-model-config>
+      </div>
+
+      <!-- KBPilot 配置 -->
+      <app-agno-agent-kbpilot-config *ngIf="activeTab === 'kbpilot'"></app-agno-agent-kbpilot-config>
+
+      <!-- Im机器人（028-Im-bot-settings） -->
+      <app-im-bot-config
+        *ngIf="activeTab === 'im-bot'"
+        [deeplinkProjectId]="deeplinkProjectId"
+        [deeplinkSessionId]="deeplinkSessionId"
+      ></app-im-bot-config>
+
+      <div class="agno-settings-skills" *ngIf="activeTab === 'skills'">
+        <div class="agno-settings-skills__header-wrap">
+          <div class="agno-settings-skills__header">
+            <!-- <h3>技能管理</h3> -->
+            <p>为你的 Agent 添加可复用的技能包</p>
+          </div>
+        </div>
+
+        <div class="agno-settings-skills__content">
+          <div class="agno-settings-skills__search-row">
+            <nz-input-group [nzPrefix]="searchPrefix">
+              <input nz-input type="text" placeholder="搜索 Skill..." [(ngModel)]="searchValue"
+                (keyup.enter)="onSkillSearch()" />
+            </nz-input-group>
+            <ng-template #searchPrefix>
+              <span nz-icon nzType="search" nzTheme="outline"></span>
+            </ng-template>
+            <div class="agno-settings-skills__filter-tabs">
+              <button *ngFor="let ft of skillFilterTabs" type="button" class="agno-settings-skills__filter-tab"
+                [class.agno-settings-skills__filter-tab--active]="skillFilterTab === ft.key"
+                (click)="onSkillFilterTabChange(ft.key)">
+                {{ ft.label }}
+              </button>
+            </div>
+          </div>
+
+          <nz-spin [nzSpinning]="loading">
+            <div class="skills-grid" *ngIf="skillList.length; else emptySkills">
+              <article class="skill-card skill-card--clickable" *ngFor="let item of skillList" role="button"
+                tabindex="0" (click)="openSkillPreview(item)" (keydown.enter)="openSkillPreview(item, $event)">
+                <div class="skill-card__top">
+                  <div class="skill-card__identity">
+                    <span class="skill-card__type-icon" [style.background]="getSkillCategoryBgColor(item)"
+                      [style.color]="getSkillCategoryIconColor(item)">
+                      <img *ngIf="hasSkillLogo(item)" class="skill-card__logo" [src]="item.logo"
+                        [alt]="getSkillName(item)" />
+                      <span *ngIf="!hasSkillLogo(item)" nz-icon [nzType]="getSkillCategoryIcon(item)"
+                        nzTheme="outline"></span>
+                    </span>
+                    <div class="skill-card__name-wrap">
+                      <h4 class="skill-card__name" [title]="getSkillName(item)">{{ getSkillName(item) }}</h4>
+                      <span class="skill-card__id-row" *ngIf="getItemSkillId(item)">
+                        <span class="skill-card__id">ID: {{ getItemSkillId(item) }}</span>
+                        <button type="button" class="skill-card__copy-btn" title="复制 ID"
+                          (click)="copySkillId(item, $event)">
+                          <span nz-icon nzType="copy" nzTheme="outline"></span>
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <span class="skill-card__category" [style.background]="getSkillCategoryBgColor(item)"
+                    [style.color]="getSkillCategoryIconColor(item)">
+                    {{ getSkillCategoryLabel(item) }}
+                  </span>
+                </div>
+                <p class="skill-card__desc"><span>{{ getSkillDesc(item) }}</span></p>
+                <div class="skill-card__footer">
+                  <div class="skill-card__meta">
+                    <span class="skill-card__date">{{ getSkillUpdatedAt(item) }}</span>
+                    <span class="skill-card__version">v{{ getSkillVersion(item) }}</span>
+                  </div>
+                  <div class="skill-card__actions" (click)="$event.stopPropagation()">
+                    <div class="skill-card__mount-tag-wrap" *ngIf="isSkillEnabled(item)">
+                      <nz-select class="skill-card__mount-select" [ngModel]="isSkillDefaultMount(item)"
+                        [ngModelOptions]="{ standalone: true }" [nzLoading]="isMountToggleLoading(item)"
+                        [nzDisabled]="isMountToggleLoading(item)" nzSize="small"
+                        [nzDropdownClassName]="'skill-mount-dropdown'" [nzCustomTemplate]="mountSelectedTpl"
+                        (ngModelChange)="onMountModeChange(item, $event)">
+                        <nz-option [nzValue]="true" nzLabel="默认挂载" [nzCustomContent]="true">
+                          <span nz-icon nzType="pushpin" nzTheme="outline" class="skill-card__mount-icon"></span>
+                          默认挂载
+                        </nz-option>
+                        <nz-option [nzValue]="false" nzLabel="手动调用" [nzCustomContent]="true">
+                          <span nz-icon nzType="thunderbolt" nzTheme="outline" class="skill-card__mount-icon"></span>
+                          手动调用
+                        </nz-option>
+                      </nz-select>
+                      <ng-template #mountSelectedTpl let-selected>
+                        <span class="skill-card__mount-selected">
+                          <span nz-icon [nzType]="selected.nzValue ? 'pushpin' : 'thunderbolt'" nzTheme="outline"
+                            class="skill-card__mount-icon"></span>
+                          {{ selected.nzLabel }}
+                        </span>
+                      </ng-template>
+                    </div>
+                    <div class="skill-card__switch-wrap">
+                      <nz-switch [ngModel]="isSkillEnabled(item)" [ngModelOptions]="{ standalone: true }" nzSize="small"
+                        [nzLoading]="isSkillToggleLoading(item)"
+                        [nzDisabled]="enabledSkillsLoading || isSkillToggleLoading(item)"
+                        (ngModelChange)="onSkillEnabledSwitchChange(item, $event)"></nz-switch>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </nz-spin>
+
+          <ng-template #emptySkills>
+            <app-agno-empty-state text="暂无技能" size="medium"></app-agno-empty-state>
+          </ng-template>
+
+          <div class="agno-settings-skills__pagination">
+            <nz-pagination [nzPageIndex]="pageIndex" [nzTotal]="count" [nzPageSize]="pageSize"
+              [nzShowSizeChanger]="false" (nzPageIndexChange)="onPageChange($event)"></nz-pagination>
+            <span class="agno-settings-skills__total">共 {{ count }} 条</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="skill-preview-drawer" [class.skill-preview-drawer--open]="previewVisible"
+      [ngStyle]="getPreviewDrawerStyle()" [attr.aria-hidden]="!previewVisible">
+      <div class="skill-preview-drawer__resize-handle" role="separator" aria-label="调整详情面板宽度"
+        aria-orientation="vertical" (mousedown)="onPreviewDrawerResizeStart($event)"></div>
+
+      <div class="skill-preview-drawer__header">
+        <div class="skill-preview-drawer__header-title">
+          <span nz-icon nzType="file-text" nzTheme="outline"></span>
+          <span>{{ previewSkill?.name || previewSkill?.displayName || '技能详情' }}</span>
+        </div>
+        <button type="button" class="skill-preview-drawer__close" aria-label="关闭技能详情" (click)="closeSkillPreview()">
+          <span nz-icon nzType="close" nzTheme="outline"></span>
+        </button>
+      </div>
+
+      <nz-spin [nzSpinning]="previewLoading" class="skill-preview-drawer__spin">
+        <app-agno-empty-state *ngIf="!previewLoading && !previewSkill" text="暂无可预览的技能详情"
+          size="large"></app-agno-empty-state>
+
+        <div class="skill-preview-drawer__content" *ngIf="!previewLoading && previewSkill">
+
+          <div class="skill-preview-drawer__body">
+            <div class="skill-preview-drawer__tree">
+              <div *ngIf="hasSkillMarkdownFile" class="skill-preview-drawer__file"
+                [class.skill-preview-drawer__file--active]="selectedResourceFile === 'SKILL.md'"
+                (click)="selectResourceFile('SKILL.md')">
+                <span nz-icon nzType="file-text" nzTheme="outline"></span>
+                <span>SKILL.md</span>
+              </div>
+
+              <ng-container *ngIf="resourceTree as tree">
+                <div *ngFor="let file of tree.rootFiles" class="skill-preview-drawer__file"
+                  [class.skill-preview-drawer__file--active]="selectedResourceFile === file.key"
+                  (click)="selectResourceFile(file.key)">
+                  <span nz-icon nzType="file" nzTheme="outline"></span>
+                  <span>{{ file.name }}</span>
+                </div>
+
+                <ng-container [ngTemplateOutlet]="resourceFolderTree"
+                  [ngTemplateOutletContext]="{ folders: tree.folders }"></ng-container>
+              </ng-container>
+
+              <div class="skill-preview-drawer__tree-empty" *ngIf="resourceFileCount === 0">
+                暂无资源文件
+              </div>
+            </div>
+
+            <ng-template #resourceFolderTree let-folders="folders">
+              <div class="skill-preview-drawer__folder" *ngFor="let folder of folders">
+                <div class="skill-preview-drawer__folder-head" (click)="toggleFolder(folder.path)">
+                  <span nz-icon class="skill-preview-drawer__folder-toggle-icon"
+                    [nzType]="isFolderOpen(folder.path) ? 'caret-down' : 'caret-right'" nzTheme="fill"></span>
+                  <span nz-icon class="skill-preview-drawer__folder-type-icon"
+                    [nzType]="isFolderOpen(folder.path) ? 'folder-open' : 'folder'" nzTheme="outline"></span>
+                  <span>{{ folder.name }}</span>
+                </div>
+
+                <div class="skill-preview-drawer__folder-children" *ngIf="isFolderOpen(folder.path)">
+                  <div *ngFor="let file of folder.files"
+                    class="skill-preview-drawer__file skill-preview-drawer__file--nested"
+                    [class.skill-preview-drawer__file--active]="selectedResourceFile === file.key"
+                    (click)="selectResourceFile(file.key)">
+                    <span nz-icon nzType="file" nzTheme="outline"></span>
+                    <span>{{ file.name }}</span>
+                  </div>
+
+                  <ng-container [ngTemplateOutlet]="resourceFolderTree"
+                    [ngTemplateOutletContext]="{ folders: folder.folders }"></ng-container>
+                </div>
+              </div>
+            </ng-template>
+
+            <div class="skill-preview-drawer__preview">
+              <ng-container
+                *ngIf="selectedResourceFile && getSelectedResourceFrontmatterAndBody() as parsed; else noResourceSelected">
+                <div class="skill-preview-drawer__frontmatter" *ngIf="parsed.frontmatter.length">
+                  <table>
+                    <tbody>
+                      <tr *ngFor="let row of parsed.frontmatter">
+                        <td>{{ row.key }}</td>
+                        <td>{{ row.value }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="skill-preview-drawer__markdown skill-detail-body markdown-content"
+                  (click)="onResourcePreviewClick($event)">
+                  <markdown [data]="parsed.body"></markdown>
+                </div>
+              </ng-container>
+
+              <ng-template #noResourceSelected>
+                <app-agno-empty-state text="暂无可预览内容" size="medium"></app-agno-empty-state>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+      </nz-spin>
+    </aside>
+  </div>
+</div>

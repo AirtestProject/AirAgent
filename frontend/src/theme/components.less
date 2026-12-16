@@ -1,0 +1,163 @@
+/* 
+ * Component Style Classes
+ * 可复用的组件样式类，使用 Tailwind @apply 指令
+ * 这些类可以直接在 HTML 中使用，无需编写单独的 CSS
+ */
+
+@tailwind components;
+
+@layer components {
+  /* ============================================
+   * 标题样式 (Labels/Section Headers)
+   * ============================================ */
+  
+  .theme-label {
+    @apply px-3 py-2 text-[12px] font-[400] text-muted select-none flex items-center gap-1;
+  }
+  
+  /* ============================================
+   * 按钮样式 (Buttons)
+   * ============================================ */
+  
+  /* 主要按钮 - 新建任务/会话样式 */
+  .theme-btn-primary {
+    @apply flex h-[34px] w-full items-center justify-start gap-2 rounded-[10px] bg-background px-2 text-[14px] font-[400] leading-[20px] text-primary transition-all duration-300 cursor-pointer;
+    
+    &:hover:not(:disabled) {
+      @apply bg-background;
+    }
+    
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    
+    &:disabled {
+      @apply opacity-40 cursor-not-allowed;
+    }
+  }
+  
+  /* 次要按钮 - 图标按钮 */
+  .theme-btn-icon {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-all duration-300 cursor-pointer;
+    
+    &:hover {
+      @apply bg-background text-primary;
+    }
+    
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+  
+  /* ============================================
+   * 输入框样式 (Inputs)
+   * ============================================ */
+  
+  .theme-input {
+    @apply flex h-[36px] w-full items-center rounded-lg border border-border bg-accent px-3 py-2 text-[14px] font-[400] text-primary;
+    
+    &:focus {
+      @apply outline-none border-primary;
+    }
+    
+    &:disabled {
+      @apply opacity-50 cursor-not-allowed;
+    }
+  }
+  
+  .theme-input-text {
+    @apply flex h-[36px] w-full items-center rounded-lg border border-border bg-accent px-3 py-2 text-[14px] font-[400] text-muted;
+  }
+  
+  /* ============================================
+   * 列表项样式 (List Items)
+   * ============================================ */
+  
+  /* 普通列表项 */
+  .theme-list-item {
+    @apply flex h-[34px] w-full items-center gap-2 rounded-[10px] px-3 transition-all duration-300 cursor-pointer;
+    background-color: transparent;
+    
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+  }
+  
+  /* 选中的列表项 */
+  .theme-list-item-selected {
+    @apply flex h-[34px] w-full items-center gap-2 rounded-[10px] px-3 transition-all duration-300 cursor-pointer;
+    background-color: rgba(0, 0, 0, 0.06);
+    
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+  }
+  
+  /* 列表项文本 */
+  .theme-list-item-text {
+    @apply flex min-w-0 flex-1 items-center bg-transparent text-left text-[14px] font-[400] text-primary;
+    
+    span {
+      @apply block overflow-hidden text-ellipsis whitespace-nowrap;
+    }
+  }
+  
+  /* ============================================
+   * 卡片样式 (Cards)
+   * ============================================ */
+  
+  .theme-card {
+    @apply rounded-lg border border-border bg-background p-4 transition-all duration-300;
+    
+    &:hover {
+      @apply shadow-agent;
+    }
+  }
+  
+  .theme-card-accent {
+    @apply rounded-lg border border-border bg-accent p-4;
+  }
+  
+  /* ============================================
+   * 文本样式 (Text Styles)
+   * ============================================ */
+  
+  /* 主要文本 - 标题下方文本 */
+  .theme-text-primary {
+    @apply text-[14px] font-[400] text-primary;
+  }
+  
+  /* 次要文本 */
+  .theme-text-secondary {
+    @apply text-[14px] font-[400] text-muted;
+  }
+  
+  /* 小文本 */
+  .theme-text-small {
+    @apply text-[12px] font-[400] text-muted;
+  }
+  
+  /* ============================================
+   * 状态指示器 (Status Indicators)
+   * ============================================ */
+  
+  .theme-status-connected {
+    @apply size-2 rounded-full bg-positive transition-colors;
+  }
+  
+  .theme-status-disconnected {
+    @apply size-2 rounded-full bg-destructive transition-colors;
+  }
+  
+  /* ============================================
+   * 容器样式 (Containers)
+   * ============================================ */
+  
+  .theme-section {
+    @apply flex flex-col gap-2;
+  }
+  
+  .theme-container {
+    @apply flex flex-col gap-4 px-3 py-4;
+  }
+}

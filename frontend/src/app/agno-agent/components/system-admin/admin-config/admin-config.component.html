@@ -1,0 +1,294 @@
+<div class="ac-page agno-agent-root">
+  <!-- ─── 头部 ─────────────────────────────────────────────────────── -->
+  <div class="ac-page__header">
+    <div class="ac-page__title-area">
+      <h1 class="ac-page__title">系统管理</h1>
+      <p class="ac-page__subtitle">管理一级管理员与二级部门管理员</p>
+    </div>
+  </div>
+
+  <!-- ─── Tab 行 ───────────────────────────────────────────────────── -->
+  <div class="ac-page__tabs-row">
+    <div class="ac-tabs">
+      <button *ngIf="canSeePersons" type="button" class="ac-tab" [class.ac-tab--active]="activeTab === 'persons'"
+        (click)="selectTab('persons')">人员管理</button>
+      <button *ngIf="canSeeDepts" type="button" class="ac-tab" [class.ac-tab--active]="activeTab === 'depts'"
+        (click)="selectTab('depts')">二级部门管理</button>
+      <button *ngIf="canSeeProjects" type="button" class="ac-tab" [class.ac-tab--active]="activeTab === 'projects'"
+        (click)="selectTab('projects')">项目管理</button>
+      <button *ngIf="canSeeCases" type="button" class="ac-tab" [class.ac-tab--active]="activeTab === 'cases'"
+        (click)="selectTab('cases')">案例库</button>
+    </div>
+  </div>
+
+  <!-- ─── 内容区 ───────────────────────────────────────────────────── -->
+  <div class="ac-page__content">
+
+    <!-- ══ 人员管理 ══ -->
+    <ng-container *ngIf="activeTab === 'persons'">
+
+      <!-- 新增管理员表单卡 -->
+      <div class="ac-form-card">
+        <div class="ac-form-card__title">新增管理员</div>
+
+        <div class="ac-form-grid">
+          <!-- 邮箱 -->
+          <div class="ac-field">
+            <label class="ac-field__label"><span class="ac-required">*</span>用户邮箱</label>
+            <input nz-input class="ac-input" [placeholder]="addEmailPlaceholder"
+              [(ngModel)]="addEmail" (keyup.enter)="submitAddAdmin()" />
+          </div>
+
+          <!-- 管理员类型（L2-only 时仅显示二级部门管理员选项，强制 L2） -->
+          <div class="ac-field">
+            <label class="ac-field__label">管理员类型</label>
+            <nz-radio-group [(ngModel)]="addType" (ngModelChange)="onAddTypeChange()">
+              <label *ngIf="!isL2Only" nz-radio nzValue="L1">一级管理员</label>
+              <label nz-radio nzValue="L2">二级部门管理员</label>
+            </nz-radio-group>
+          </div>
+
+          <!-- 二级部门（仅二级类型时） -->
+          <div class="ac-field" *ngIf="addType === 'L2'">
+            <label class="ac-field__label">二级部门</label>
+            <nz-select class="ac-select" [(ngModel)]="addDeptId" nzPlaceHolder="请选择部门">
+              <nz-option *ngFor="let d of departments" [nzValue]="d.id" [nzLabel]="d.name"></nz-option>
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="ac-form-card__footer">
+          <button type="button" class="ac-btn-primary" [class.ac-btn-primary--loading]="addingAdmin"
+            [disabled]="addingAdmin" (click)="submitAddAdmin()">
+            <i class="ph ph-plus"></i> 新建
+          </button>
+        </div>
+      </div>
+
+      <!-- 筛选行 -->
+      <div class="ac-filter-row">
+        <div class="ac-filter-item">
+          <i class="ph ph-magnifying-glass ac-filter-item__icon"></i>
+          <input nz-input class="ac-input ac-input--search" placeholder="按姓名或账号搜索" [(ngModel)]="keyword"
+            (ngModelChange)="onKeywordChange()" />
+        </div>
+        <div class="ac-filter-item">
+          <label class="ac-filter-item__label">角色</label>
+          <nz-select class="ac-select ac-select--filter" [(ngModel)]="roleFilter"
+            (ngModelChange)="onRoleFilterChange()">
+            <nz-option [nzValue]="'all'" nzLabel="全部"></nz-option>
+            <nz-option *ngIf="!isL2Only" [nzValue]="'L1'" nzLabel="一级部门管理员"></nz-option>
+            <nz-option *ngFor="let d of departments" [nzValue]="d.id" [nzLabel]="d.name"></nz-option>
+          </nz-select>
+        </div>
+      </div>
+
+      <!-- 加载骨架 -->
+      <nz-skeleton *ngIf="usersLoading" [nzActive]="true" [nzParagraph]="{ rows: 6 }"></nz-skeleton>
+
+      <!-- 错误态 -->
+      <div *ngIf="!usersLoading && usersError" class="ac-state">
+        <i class="ph ph-warning-circle ac-state__icon ac-state__icon--error"></i>
+        <p class="ac-state__text">加载失败，请重试</p>
+        <button type="button" class="ac-btn-ghost" (click)="loadUsers()">重新加载</button>
+      </div>
+
+      <!-- 空态 -->
+      <div *ngIf="!usersLoading && !usersError && users.length === 0" class="ac-state">
+        <app-agno-empty-state text="暂无符合条件的用户" size="large" plain></app-agno-empty-state>
+      </div>
+
+      <!-- 表格 -->
+      <div *ngIf="!usersLoading && !usersError && users.length > 0" class="ac-table-wrapper">
+        <div class="ac-table-scroll">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>中文名</th>
+                <th>用户账号</th>
+                <th>用户邮箱</th>
+                <th>角色</th>
+                <th>加入时间</th>
+                <th>最后登录时间</th>
+                <th class="ac-table__action-col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let u of users; trackBy: trackByUserId">
+                <td><span class="ac-user-name">{{ u.name }}</span></td>
+                <td class="ac-mono">{{ u.account }}</td>
+                <td class="ac-mono ac-text-2">{{ u.email }}</td>
+                <td>
+                  <ng-container *ngIf="u.roleTags.length > 0; else memberTag">
+                    <span *ngFor="let t of u.roleTags" class="ac-tag" [class.ac-tag--l1]="t.type === 'L1'"
+                      [class.ac-tag--l2]="t.type === 'L2'">
+                      {{ t.label }}
+                    </span>
+                  </ng-container>
+                  <ng-template #memberTag><span class="ac-text-3">普通成员</span></ng-template>
+                </td>
+                <td class="ac-text-2">{{ u.joinedAt }}</td>
+                <td class="ac-text-2">{{ u.lastLoginText }}</td>
+                <td>
+                  <button *ngIf="isSysAdmin || isDepartmentAdmin; else noAction" type="button" class="ac-link" (click)="openManageModal(u)">
+                    <i class="ph ph-gear"></i> 管理
+                  </button>
+                  <ng-template #noAction><span class="ac-text-3">—</span></ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 分页 -->
+        <div class="ac-pagination" *ngIf="usersTotal > pageSize">
+          <nz-pagination [nzTotal]="usersTotal" [nzPageIndex]="pageIndex" [nzPageSize]="pageSize"
+            (nzPageIndexChange)="onPageChange($event)" [nzShowTotal]="totalTpl"></nz-pagination>
+          <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ══ 二级部门管理 ══ -->
+    <ng-container *ngIf="activeTab === 'depts'">
+
+      <div class="ac-dept-toolbar">
+        <button type="button" class="ac-btn-primary" (click)="openCreateDept()">
+          <i class="ph ph-plus"></i> 新增部门
+        </button>
+      </div>
+
+      <!-- 加载骨架 -->
+      <nz-skeleton *ngIf="deptLoading" [nzActive]="true" [nzParagraph]="{ rows: 5 }"></nz-skeleton>
+
+      <!-- 错误态 -->
+      <div *ngIf="!deptLoading && deptError" class="ac-state">
+        <i class="ph ph-warning-circle ac-state__icon ac-state__icon--error"></i>
+        <p class="ac-state__text">加载失败，请重试</p>
+        <button type="button" class="ac-btn-ghost" (click)="loadDeptRows()">重新加载</button>
+      </div>
+
+      <!-- 空态 -->
+      <div *ngIf="!deptLoading && !deptError && deptRows.length === 0" class="ac-state">
+        <app-agno-empty-state text="暂无二级部门" size="large" plain></app-agno-empty-state>
+      </div>
+
+      <!-- 部门表格 -->
+      <div *ngIf="!deptLoading && !deptError && deptRows.length > 0" class="ac-table-wrapper">
+        <div class="ac-table-scroll">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>二级部门</th>
+                <th>当前管理员</th>
+                <th>管理员人数</th>
+                <th>关联数据</th>
+                <th class="ac-table__action-col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let d of deptRows; trackBy: trackByDeptId">
+                <td><span class="ac-user-name">{{ d.name }}</span></td>
+                <td class="ac-text-2">
+                  <ng-container *ngIf="d.adminNames.length > 0; else noAdmin">
+                    {{ d.adminNames.join('、') }}
+                  </ng-container>
+                  <ng-template #noAdmin><span class="ac-text-3">暂无</span></ng-template>
+                </td>
+                <td class="ac-text-2">{{ d.adminCount }}</td>
+                <td>
+                  <span *ngIf="d.adminCount > 0" class="ac-count">{{ d.adminCount }} 位管理员</span>
+                  <span *ngIf="d.projectCount > 0" class="ac-count"
+                    nz-tooltip
+                    [nzTooltipTitle]="d.projectNames.length > 0 ? d.projectNames.join('、') : null">{{ d.projectCount }} 个项目</span>
+                  <span *ngIf="d.adminCount === 0 && d.projectCount === 0" class="ac-text-3">无关联</span>
+                </td>
+                <td>
+                  <div class="ac-action-group">
+                    <button type="button" class="ac-link" (click)="openEditDept(d)">
+                      <i class="ph ph-pencil-simple"></i> 编辑
+                    </button>
+                    <button type="button" class="ac-link ac-link--danger" (click)="confirmDeleteDept(d)">
+                      <i class="ph ph-trash"></i> 删除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ac-hint">
+        提示：有管理员或项目关联的部门无法直接删除，删除时系统会自动检测并提示具体原因。
+      </div>
+    </ng-container>
+
+    <!-- ══ 项目管理 ══ -->
+    <ng-container *ngIf="activeTab === 'projects'">
+      <app-admin-config-projects></app-admin-config-projects>
+    </ng-container>
+
+    <!-- ══ 案例库 ══ -->
+    <div class="ac-incident" *ngIf="activeTab === 'cases'">
+      <app-incident-cases-page></app-incident-cases-page>
+    </div>
+
+  </div>
+
+  <!-- ─── 管理（移除角色）弹窗 ─────────────────────────────────────── -->
+  <nz-modal [(nzVisible)]="showManageModal" nzTitle="管理管理员角色" [nzFooter]="null" (nzOnCancel)="closeManageModal()">
+    <ng-container *nzModalContent>
+      <div class="ac-modal-content" *ngIf="manageUser">
+        <div class="ac-modal-content__tip">
+          {{ manageUser.name }}（{{ manageUser.account }}）当前拥有以下管理员角色，移除后将变为普通成员，不会删除账号。
+        </div>
+        <div class="ac-manage-list">
+          <div class="ac-manage-item" *ngFor="let item of manageRoles">
+            <span class="ac-tag" [class.ac-tag--l1]="item.tag.type === 'L1'"
+              [class.ac-tag--l2]="item.tag.type === 'L2'">{{ item.tag.label }}</span>
+            <button *ngIf="item.removable; else lockedRemove" type="button" class="ac-manage-item__remove"
+              [disabled]="removingRole" (click)="removeRole(item)">
+              <i class="ph ph-x-circle"></i> 移除
+            </button>
+            <ng-template #lockedRemove>
+              <span class="ac-manage-item__locked" nz-tooltip [nzTooltipTitle]="item.reason">
+                <i class="ph ph-lock-simple"></i> 不可移除
+              </span>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </nz-modal>
+
+  <!-- ─── 新增 / 编辑部门弹窗 ──────────────────────────────────────── -->
+  <nz-modal [(nzVisible)]="showDeptModal" [nzTitle]="deptModalMode === 'edit' ? '编辑部门' : '新增部门'"
+    [nzOkLoading]="savingDept" nzOkText="确定" nzCancelText="取消" (nzOnOk)="submitDept()" (nzOnCancel)="closeDeptModal()">
+    <ng-container *nzModalContent>
+      <div class="ac-modal-content">
+        <div class="ac-modal-content__tip">请输入二级部门名称。</div>
+        <input nz-input class="ac-input" placeholder="请输入部门名称" maxlength="128" [(ngModel)]="deptNameInput"
+          (keyup.enter)="submitDept()" />
+      </div>
+    </ng-container>
+  </nz-modal>
+
+  <!-- ─── 删除部门确认（全局确认弹框样式）─────────────────────────── -->
+  <ng-template #deleteDeptConfirmTpl>
+    <div class="agno-confirm-modal__body" *ngIf="deletingDept">
+      <i class="ph ph-warning agno-confirm-modal__icon"></i>
+      <div class="agno-confirm-modal__title">删除部门「{{ deletingDept.name }}」？</div>
+      <div class="agno-confirm-modal__text">
+        删除后不可恢复。若该部门存在管理员或项目关联，将无法删除。
+      </div>
+      <div class="agno-confirm-modal__footer">
+        <button class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+          (click)="deletingDept = null; modal.closeAll()">取消</button>
+        <button class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+          [disabled]="deletingDeptBusy" (click)="doDeleteDept()">确定删除</button>
+      </div>
+    </div>
+  </ng-template>
+
+</div>

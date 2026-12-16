@@ -1,0 +1,344 @@
+<div
+  class="agno-help-center"
+  [class.agno-help-center--mobile]="isMobileLayout"
+  [class.agno-help-center--pane-nav]="isMobileLayout && mobilePane === 'nav'"
+  [class.agno-help-center--pane-content]="isMobileLayout && mobilePane === 'content'"
+>
+  <!-- 左侧导航 -->
+  <aside class="agno-help-center__nav">
+    <!-- <div class="agno-help-center__search">
+      <span nz-icon nzType="search" nzTheme="outline" class="agno-help-center__search-icon"></span>
+      <input type="text" class="agno-help-center__search-input" placeholder="搜索快速开始/FAQ/更新日志..."
+        [(ngModel)]="searchValue" />
+    </div> -->
+
+    <nav class="agno-help-center__menu" role="tablist" aria-label="帮助中心导航">
+      <button *ngFor="let item of navItems" type="button" class="agno-help-center__menu-item" role="tab"
+        [attr.aria-selected]="activeNav === item.key"
+        [class.agno-help-center__menu-item--active]="!isMobileLayout && activeNav === item.key"
+        (click)="setActiveNav(item.key)">
+        <span nz-icon [nzType]="item.icon" nzTheme="outline" class="agno-help-center__menu-icon"></span>
+        <span class="agno-help-center__menu-label">{{ item.label }}</span>
+        <span *ngIf="isMobileLayout" nz-icon nzType="right" nzTheme="outline" class="agno-help-center__menu-chevron"></span>
+      </button>
+    </nav>
+
+    <!-- <div class="agno-help-center__divider"></div> -->
+
+    <!-- <div class="agno-help-center__links">
+      <div class="agno-help-center__links-head">
+        <span>跳转知识空间</span>
+        <span class="agno-help-center__km-tag">KM</span>
+      </div>
+      <button *ngFor="let link of knowledgeLinks" type="button" class="agno-help-center__link"
+        (click)="openKnowledgeLink(link)">
+        <span class="agno-help-center__link-label">{{ link.label }}</span>
+        <span nz-icon nzType="export" nzTheme="outline" class="agno-help-center__link-icon"></span>
+      </button>
+    </div> -->
+
+    <div class="agno-help-center__links" *ngIf="hasKmTopicHome || hasQaAgentApiDoc">
+      <button *ngIf="hasKmTopicHome" type="button" class="agno-help-center__link"
+        (click)="openKnowledgeLink({ url: kmTopicHomeUrl })">
+        <span class="agno-help-center__link-label">完整文档库</span>
+        <span class="agno-help-center__km-tag">KM</span>
+        <span nz-icon nzType="export" nzTheme="outline" class="agno-help-center__link-icon"></span>
+      </button>
+      <button *ngIf="hasQaAgentApiDoc" type="button" class="agno-help-center__link"
+        (click)="openKnowledgeLink({ url: qaAgentApiDocUrl })">
+        <span class="agno-help-center__link-label">QA-Agent接口文档</span>
+        <span class="agno-help-center__km-tag">API</span>
+        <span nz-icon nzType="export" nzTheme="outline" class="agno-help-center__link-icon"></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 右侧内容 -->
+  <section class="agno-help-center__content">
+    <div class="agno-help-center__mobile-bar" *ngIf="isMobileLayout && mobilePane === 'content'">
+      <button
+        type="button"
+        class="agno-help-center__mobile-back"
+        (click)="backToMobileNav()"
+        aria-label="返回帮助目录"
+        title="返回帮助目录"
+      >
+        <i class="ph ph-arrow-left" aria-hidden="true"></i>
+      </button>
+      <span class="agno-help-center__mobile-bar-title">{{ activeNavLabel }}</span>
+    </div>
+
+    <!-- 平台介绍 -->
+    <div class="agno-help-center__panel" *ngIf="activeNav === 'platform-intro'">
+      <h2 class="agno-help-center__title">
+        <img class="agno-help-center__title-mark" src="assets/homepage/Star.png" alt="" aria-hidden="true" />
+        QA Agent 是什么
+      </h2>
+      <p class="agno-help-center__subtitle">阅读 1 分钟</p>
+
+      <div class="agno-help-center__hero">
+        <p>QA Agent 是由 QA 部门打造的 <strong>AI 数字员工协同平台</strong>。旨在构建从文档分析、知识库构建、用例生成、AI 自动化跑测、AI Bug 检测的全流程 AI
+          工作流闭环，同时支持各项目组构建专属 Agent。</p>
+      </div>
+
+      <h3 class="agno-help-center__section-title">
+        <span class="agno-help-center__section-bar"></span>
+        核心优势
+      </h3>
+
+      <div class="agno-help-center__feature">
+        <span class="agno-help-center__feature-icon">
+          <span nz-icon nzType="deployment-unit" nzTheme="outline"></span>
+        </span>
+        <div class="agno-help-center__feature-body">
+          <div class="agno-help-center__feature-name">多 Agent 自由调度</div>
+          <div class="agno-help-center__feature-desc">各环节 Agent 独立建设，编排器根据任务智能组合，灵活串联完整工作流</div>
+        </div>
+      </div>
+
+      <div class="agno-help-center__feature">
+        <span class="agno-help-center__feature-icon">
+          <span nz-icon nzType="database" nzTheme="outline"></span>
+        </span>
+        <div class="agno-help-center__feature-body">
+          <div class="agno-help-center__feature-name">Harness 资产统一积累</div>
+          <div class="agno-help-center__feature-desc">项目级知识库和 Skill 集中管理，团队资产持续沉淀，优秀实践跨项目复用</div>
+        </div>
+      </div>
+
+      <div class="agno-help-center__feature">
+        <span class="agno-help-center__feature-icon">
+          <span nz-icon nzType="cluster" nzTheme="outline"></span>
+        </span>
+        <div class="agno-help-center__feature-body">
+          <div class="agno-help-center__feature-name">统一基建服务</div>
+          <div class="agno-help-center__feature-desc">3 个官方 Agent（BugAgent、TestAgent、KBPilot）开箱即用，报告服务、设备服务等 SaaS 形式共享</div>
+        </div>
+      </div>
+
+      <div class="agno-help-center__feature">
+        <span class="agno-help-center__feature-icon">
+          <span nz-icon nzType="api" nzTheme="outline"></span>
+        </span>
+        <div class="agno-help-center__feature-body">
+          <div class="agno-help-center__feature-name">自建 Agent 灵活接入</div>
+          <div class="agno-help-center__feature-desc">项目组自研 Agent 通过标准接口接入，与官方能力互补，优秀实践可上架全部门共享</div>
+        </div>
+      </div>
+
+      <h3 class="agno-help-center__section-title">
+        <span class="agno-help-center__section-bar"></span>
+        适合谁用
+      </h3>
+
+      <div class="agno-help-center__audience">
+        <div class="agno-help-center__audience-item">
+          <span class="agno-help-center__audience-check">
+            <span nz-icon nzType="check" nzTheme="outline"></span>
+          </span>
+          <p><strong>游戏 QA 团队 </strong>直接使用官方 Agent 完成 Bug 检测、知识库维护等日常工作</p>
+        </div>
+        <div class="agno-help-center__audience-item">
+          <span class="agno-help-center__audience-check">
+            <span nz-icon nzType="check" nzTheme="outline"></span>
+          </span>
+          <p><strong>项目组技术负责人 </strong>自建 Agent 接入平台，复用基建能力，无需重复建设</p>
+        </div>
+        <div class="agno-help-center__audience-item">
+          <span class="agno-help-center__audience-check">
+            <span nz-icon nzType="check" nzTheme="outline"></span>
+          </span>
+          <p><strong>管理者 </strong>通过任务大盘 + 数据看板掌握团队 AI 使用效能与质量进度</p>
+        </div>
+      </div>
+
+      <div class="agno-help-center__deep-dive" *ngIf="deepDiveLinks.length">
+        <button *ngFor="let link of deepDiveLinks" type="button" class="agno-help-center__deep-item"
+          (click)="openKnowledgeLink(link)">
+          <div class="agno-help-center__deep-text">
+            <div class="agno-help-center__deep-title">{{ link.title }}</div>
+            <div class="agno-help-center__deep-desc" *ngIf="link.desc">{{ link.desc }}</div>
+          </div>
+          <div class="agno-help-center__deep-actions">
+            <span class="agno-help-center__km-tag">KM</span>
+            <span class="agno-help-center__deep-link-icon">
+              <span nz-icon nzType="export" nzTheme="outline"></span>
+            </span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 官方数字员工 -->
+    <div class="agno-help-center__panel" *ngIf="activeNav === 'official-workers'">
+      <h2 class="agno-help-center__title">
+        <img class="agno-help-center__title-mark" src="assets/homepage/Star.png" alt="" aria-hidden="true" />
+        官方数字员工
+      </h2>
+      <p class="agno-help-center__subtitle">共 {{ officialAgentCount }} 个官方 Agent · 更新于 2026-06-15</p>
+      <p class="agno-help-center__lead">官方数字员工由平台团队维护，开箱即用、无需配置。点击任意卡片查看详细文档与使用案例。</p>
+
+      <div class="agno-help-center__agent-grid">
+        <button *ngFor="let agent of officialAgents" type="button" class="agno-help-center__agent-card"
+          [class.agno-help-center__agent-card--upcoming]="agent.upcoming"
+          (click)="agent.detailUrl && openKnowledgeLink({ url: agent.detailUrl })">
+          <div class="agno-help-center__agent-head">
+            <span class="agno-help-center__agent-icon" [style.background]="agent.bg" [style.color]="agent.color">
+              <span nz-icon [nzType]="agent.icon" nzTheme="outline"></span>
+            </span>
+            <span class="agno-help-center__agent-name">{{ agent.name }}</span>
+          </div>
+          <p class="agno-help-center__agent-desc">{{ agent.desc }}</p>
+          <div class="agno-help-center__agent-foot">
+            <span class="agno-help-center__agent-tag" *ngIf="agent.official">官方</span>
+            <span class="agno-help-center__agent-detail" *ngIf="!agent.upcoming && agent.detailUrl">
+              查看详情
+              <span nz-icon nzType="export" nzTheme="outline"></span>
+            </span>
+            <span class="agno-help-center__agent-soon" *ngIf="agent.upcoming">敬请期待</span>
+          </div>
+        </button>
+      </div>
+
+      <button type="button" class="agno-help-center__agent-all" (click)="goToDigitalWorkers()">
+        <span nz-icon nzType="appstore" nzTheme="outline"></span>
+        浏览所有数字员工（含项目组自研）→ 数字员工页面
+      </button>
+
+      <div class="agno-help-center__dev-res" *ngIf="developerResources.length">
+        <div class="agno-help-center__dev-res-head">
+          <span nz-icon nzType="code" nzTheme="outline"></span>
+          开发者资源
+        </div>
+        <button *ngFor="let res of developerResources" type="button" class="agno-help-center__dev-res-item"
+          (click)="openKnowledgeLink(res)">
+          <span class="agno-help-center__dev-res-label">{{ res.label }}</span>
+          <span class="agno-help-center__dev-res-actions">
+            <span class="agno-help-center__km-tag">KM</span>
+            <span class="agno-help-center__dev-res-icon">
+              <span nz-icon nzType="export" nzTheme="outline"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 功能操作指南 -->
+    <div class="agno-help-center__panel" *ngIf="activeNav === 'operation-guide'">
+      <h2 class="agno-help-center__title">
+        <img class="agno-help-center__title-mark" src="assets/homepage/Star.png" alt="" aria-hidden="true" />
+        功能操作指南
+      </h2>
+      <p class="agno-help-center__subtitle">每条含关键步骤，需要了解更多功能 / 进阶用法，可点底部链接跳 KM · 更新于 2026-06-15</p>
+
+      <!-- <div class="agno-help-center__guide-search">
+        <span nz-icon nzType="search" nzTheme="outline" class="agno-help-center__guide-search-icon"></span>
+        <input type="text" class="agno-help-center__guide-search-input" placeholder="在功能指南中搜索…"
+          [(ngModel)]="guideSearchValue" />
+      </div> -->
+
+      <div class="agno-help-center__guide-group" *ngFor="let group of guideGroups; let g = index">
+        <h3 class="agno-help-center__guide-cat">
+          <span class="agno-help-center__guide-cat-bar"></span>
+          <span class="agno-help-center__guide-cat-label">{{ group.category }}</span>
+          <span class="agno-help-center__guide-cat-count">{{ group.items.length }}</span>
+        </h3>
+
+        <div class="agno-help-center__guide-card" *ngFor="let item of group.items; let i = index"
+          [class.agno-help-center__guide-card--open]="isGuideOpen(g, i)">
+          <button type="button" class="agno-help-center__guide-card-head" [attr.aria-expanded]="isGuideOpen(g, i)"
+            [class.agno-help-center__guide-card-head--static]="!item.steps.length" [disabled]="!item.steps.length"
+            (click)="toggleGuide(g, i)">
+            <span class="agno-help-center__guide-card-icon" nz-icon [nzType]="item.icon" nzTheme="outline"></span>
+            <div class="agno-help-center__guide-card-info">
+              <div class="agno-help-center__guide-card-title">{{ item.title }}</div>
+              <div class="agno-help-center__guide-card-tags">{{ item.tags }}</div>
+            </div>
+            <span class="agno-help-center__guide-toggle" nz-icon nzType="up" nzTheme="outline"
+              *ngIf="item.steps.length"></span>
+          </button>
+
+          <div class="agno-help-center__guide-card-body" *ngIf="isGuideOpen(g, i)">
+            <ol class="agno-help-center__guide-steps" *ngIf="item.steps.length">
+              <li class="agno-help-center__guide-step" *ngFor="let step of item.steps; let s = index">
+                <span class="agno-help-center__guide-step-num">{{ s + 1 }}</span>
+                <span class="agno-help-center__guide-step-text">{{ step }}</span>
+              </li>
+            </ol>
+
+            <!-- <button type="button" class="agno-help-center__guide-link" (click)="openKnowledgeLink({ url: '' })">
+              <span>查看完整教程</span>
+              <span class="agno-help-center__km-tag">KM</span>
+              <span nz-icon nzType="export" nzTheme="outline"></span>
+            </button> -->
+          </div>
+        </div>
+      </div>
+
+      <div class="agno-help-center__dev-res" *ngIf="guideResources.length">
+        <div class="agno-help-center__dev-res-head">
+          <span nz-icon nzType="appstore" nzTheme="outline"></span>
+          想看更多功能 / 进阶用法？
+        </div>
+        <button *ngFor="let res of guideResources" type="button" class="agno-help-center__dev-res-item"
+          (click)="openKnowledgeLink(res)">
+          <span class="agno-help-center__dev-res-label">{{ res.label }}</span>
+          <span class="agno-help-center__dev-res-actions">
+            <span class="agno-help-center__km-tag">KM</span>
+            <span class="agno-help-center__dev-res-icon">
+              <span nz-icon nzType="export" nzTheme="outline"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 更新日志（复用现有动态组件） -->
+    <div class="agno-help-center__panel agno-help-center__panel--changelog" *ngIf="activeNav === 'changelog'">
+      <app-agno-agent-changelog></app-agno-agent-changelog>
+    </div>
+
+    <!-- 常见问题 -->
+    <div class="agno-help-center__panel" *ngIf="activeNav === 'faq'">
+      <h2 class="agno-help-center__title">
+        <img class="agno-help-center__title-mark" src="assets/homepage/Star.png" alt="" aria-hidden="true" />
+        常见问题
+      </h2>
+      <p class="agno-help-center__subtitle">覆盖 90% 高频问题 · 更新于 2026-06-15</p>
+
+      <div class="agno-help-center__faq-list">
+        <div class="agno-help-center__faq-item" *ngFor="let item of faqItems; let i = index"
+          [class.agno-help-center__faq-item--open]="expandedFaqIndex === i">
+          <button type="button" class="agno-help-center__faq-head" [attr.aria-expanded]="expandedFaqIndex === i"
+            (click)="toggleFaq(i)">
+            <span class="agno-help-center__faq-q-icon">
+              <span nz-icon nzType="question-circle" nzTheme="fill"></span>
+            </span>
+            <span class="agno-help-center__faq-q">{{ item.question }}</span>
+            <span class="agno-help-center__faq-toggle" nz-icon nzType="up" nzTheme="outline"></span>
+          </button>
+          <div class="agno-help-center__faq-body" *ngIf="expandedFaqIndex === i">
+            <p>{{ item.answer }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="agno-help-center__dev-res" *ngIf="faqResources.length">
+        <div class="agno-help-center__dev-res-head">
+          <span nz-icon nzType="read" nzTheme="outline"></span>
+          没找到答案？
+        </div>
+        <button *ngFor="let res of faqResources" type="button" class="agno-help-center__dev-res-item"
+          (click)="openKnowledgeLink(res)">
+          <span class="agno-help-center__dev-res-label">{{ res.label }}</span>
+          <span class="agno-help-center__dev-res-actions">
+            <span class="agno-help-center__km-tag">{{ res.tag || 'KM' }}</span>
+            <span class="agno-help-center__dev-res-icon">
+              <span nz-icon nzType="export" nzTheme="outline"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

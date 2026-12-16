@@ -1,0 +1,12 @@
+<div class="im-float" role="button" tabindex="0" [attr.aria-label]="imName + ' 助手'"
+  [class.im-float--dragging]="dragging"
+  [class.im-float--tip-right]="!tipOnLeft">
+  <div class="im-float__tip">
+    <span class="im-float__tip-text">请点击我，在{{ imName }}聊天里给我指令吧~</span>
+    <span class="im-float__tip-arrow" aria-hidden="true"></span>
+  </div>
+  <div class="im-float__ball">
+    <img class="im-float__frame" src="assets/icon/floatIcon.png" alt="" draggable="false" />
+    <img class="im-float__loading" src="assets/icon/im_loading.gif" alt="" draggable="false" />
+  </div>
+</div>

@@ -1,0 +1,39 @@
+# Version overrides for the shared Python environment.
+#
+# The backend requirements and the orchestration lockfile disagree on the
+# versions of the packages below. The unified image installs both dependency
+# sets into one virtualenv, so exactly one version must win. The newer version
+# wins in every case:
+#
+#   openai          backend 2.28.0   orchestration 2.16.0   -> 2.28.0
+#   redis           backend 6.4.0    orchestration 7.4.0    -> 7.4.0
+#   python-dotenv   backend 1.2.3    orchestration 1.2.1    -> 1.2.3
+#   kubernetes      backend 36.0.0   orchestration 36.0.2   -> 36.0.2
+#   opensandbox     backend 0.1.9    orchestration 0.1.12   -> 0.1.12
+#   requests        backend 2.32.0   orchestration 2.32.5   -> 2.32.5
+#   uvicorn         backend 0.35.0   orchestration 0.41.0   -> 0.41.0
+#   cryptography    backend 44.0.0   orchestration 46.0.5   -> 46.0.5
+#   urllib3         backend 2.4.0    orchestration 2.6.3    -> 2.6.3
+#
+# The first three are the exact pins the two manifests contradict each other on.
+# The remaining six would otherwise force a downgrade of the tested orchestration
+# lockfile, so they follow the same newer-version rule.
+#
+# uv applies overrides absolutely: they replace the pins in both dependency
+# definitions. Keep this file in sync when either definition changes.
+#
+# To produce a fully pinned snapshot of the combined environment:
+#   uv export --frozen --no-dev --no-hashes --no-emit-project \
+#       --directory orchestration_service --format requirements-txt \
+#       -o /tmp/orchestration-requirements.txt
+#   uv pip compile /tmp/orchestration-requirements.txt backend/requirements.txt \
+#       --overrides deploy/docker/python-overrides.txt -o /tmp/requirements-unified.txt
+openai==2.28.0
+redis==7.4.0
+python-dotenv==1.2.3
+kubernetes==36.0.2
+opensandbox==0.1.12
+requests==2.32.5
+uvicorn==0.41.0
+cryptography==46.0.5
+urllib3==2.6.3

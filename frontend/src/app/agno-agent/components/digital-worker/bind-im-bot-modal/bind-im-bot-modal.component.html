@@ -1,0 +1,87 @@
+<div class="bind-im">
+  <header class="bind-im__header">
+    <div class="bind-im__title-row">
+      <h2 class="bind-im__title">绑定 {{ imName }} 机器人</h2>
+      <span class="bind-im__badge" [attr.data-phase]="phase">{{ statusLabel }}</span>
+    </div>
+    <button type="button" class="bind-im__close" aria-label="关闭" (click)="close()">
+      <i class="ph ph-x"></i>
+    </button>
+  </header>
+
+  <div class="bind-im__body">
+    <div class="bind-im__qr-col">
+      <div class="bind-im__qr-box" [class.bind-im__qr-box--dimmed]="phase === 'expired'">
+        <img *ngIf="qrDataUrl && phase !== 'error' && phase !== 'loading'" class="bind-im__qr-img"
+          [src]="qrDataUrl" [attr.alt]="imName + ' 机器人绑定二维码'" />
+
+        <div *ngIf="phase === 'loading'" class="bind-im__qr-state">
+          <span class="bind-im__spinner" aria-hidden="true"></span>
+          <span>正在生成二维码…</span>
+        </div>
+
+        <div *ngIf="phase === 'error'" class="bind-im__qr-state bind-im__qr-state--error">
+          <i class="ph ph-warning-circle"></i>
+          <span>{{ errorText }}</span>
+          <button *ngIf="!scopeOverLimit" type="button" class="bind-im__retry" (click)="retry()">重新获取</button>
+        </div>
+
+        <div *ngIf="phase === 'expired'" class="bind-im__qr-overlay">
+          <span>二维码已过期</span>
+          <button type="button" class="bind-im__retry" (click)="retry()">刷新二维码</button>
+        </div>
+      </div>
+
+      <p class="bind-im__ttl" *ngIf="phase === 'waiting' || phase === 'expired'">
+        有效期 <span [class.bind-im__ttl-time]="phase === 'waiting'"
+          [class.bind-im__ttl-time--expired]="phase === 'expired'">{{ remainLabel }}</span>
+      </p>
+    </div>
+
+    <div class="bind-im__steps-col">
+      <h3 class="bind-im__steps-title">绑定步骤</h3>
+      <ol class="bind-im__steps">
+        <li>打开 {{ imName }} <strong>扫一扫</strong>，扫描左侧二维码创建机器人</li>
+        <li>扫码后系统自动配置权限、回调并提交发布，<strong>仅创建者可见</strong></li>
+        <li>在 {{ imName }} 弹出的表单中填写机器人信息并提交</li>
+      </ol>
+      <!-- 可见范围 -->
+      <section class="bind-im__scope" *ngIf="scopeTree.length">
+        <h3 class="bind-im__scope-title">
+          可见范围
+          <!-- <span class="bind-Im__scope-count" [class.bind-Im__scope-count--over]="scopeOverLimit">已选 {{ scopeSubmitKeys.length }} / {{ scopeMax }}</span> -->
+        </h3>
+        <p class="bind-im__scope-warn" *ngIf="scopeWarning">
+          <i class="ph ph-warning" aria-hidden="true"></i>{{ scopeWarning }}
+        </p>
+        <div class="bind-im__scope-tree">
+          <nz-tree
+            nzCheckable
+            nzBlockNode
+            [nzData]="scopeTree"
+            [nzCheckedKeys]="scopeCheckedKeys"
+            [nzExpandedKeys]="scopeExpandedKeys"
+            (nzCheckedKeysChange)="onScopeCheckedChange($event)"
+          ></nz-tree>
+        </div>
+        <p class="bind-im__scope-empty" *ngIf="!scopeSubmitKeys.length" role="alert">
+          未选择任何部门：<strong>机器人将仅对你本人可见</strong>，部门同事无法使用
+        </p>
+        <p class="bind-im__scope-tip">调整勾选后将自动重新生成二维码</p>
+      </section>
+      <div class="bind-im__hint" *ngIf="phase === 'waiting'">
+        <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+        <span>等待扫码中，扫码成功后将自动更新</span>
+      </div>
+      <div class="bind-im__hint bind-im__hint--expired" *ngIf="phase === 'expired'">
+        <i class="ph ph-clock-countdown" aria-hidden="true"></i>
+        <span>二维码已失效，请刷新后重新扫码</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bind-im__footer">
+    <span class="bind-im__footer-text">扫码成功后将自动完成绑定</span>
+    <button type="button" class="bind-im__footer-btn" (click)="close()">关闭</button>
+  </footer>
+</div>

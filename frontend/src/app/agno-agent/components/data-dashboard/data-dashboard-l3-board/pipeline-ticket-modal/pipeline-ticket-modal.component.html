@@ -1,0 +1,74 @@
+<div class="pt-modal">
+  <header class="pt-modal__header">
+    <div class="pt-modal__head-text">
+      <h2 class="pt-modal__title">「{{ pipelineName }}」管线单号明细</h2>
+      <div class="pt-modal__subtitle">{{ groupName }}</div>
+    </div>
+    <button type="button" class="pt-modal__close" (click)="close()" aria-label="关闭弹窗">
+      <span nz-icon nzType="close" nzTheme="outline"></span>
+    </button>
+  </header>
+
+  <div class="pt-modal__tabs" role="tablist" aria-label="单号口径切换">
+    <button type="button" *ngFor="let tab of tabs; trackBy: trackByScope" class="pt-modal__tab"
+      [class.pt-modal__tab--active]="activeScope() === tab.scope" role="tab"
+      [attr.aria-selected]="activeScope() === tab.scope" [attr.title]="tab.desc" (click)="onScopeChange(tab.scope)">
+      {{ tab.label }}
+      <span class="pt-modal__tab-count">{{ tabCounts()[tab.scope] }}</span>
+    </button>
+  </div>
+
+  <div class="pt-modal__toolbar">
+    <input nz-input class="pt-modal__search" [ngModel]="keyword()" (ngModelChange)="onKeywordChange($event)"
+      placeholder="搜索单号 / 标题" aria-label="搜索单号或标题" />
+  </div>
+
+  <div class="pt-modal__body">
+    <div class="pt-modal__state" *ngIf="loading(); else loadedTpl">
+      <span nz-icon nzType="loading" nzTheme="outline" class="pt-modal__state-icon"></span>
+      加载中…
+    </div>
+
+    <ng-template #loadedTpl>
+      <ng-container *ngIf="error(); else listTpl">
+        <div class="pt-modal__state">
+          <span nz-icon nzType="exclamation-circle" nzTheme="outline" class="pt-modal__state-icon pt-modal__state-icon--error"></span>
+          加载失败，请稍后重试
+          <button nz-button nzSize="small" class="pt-modal__retry" (click)="fetch()">重试</button>
+        </div>
+      </ng-container>
+    </ng-template>
+
+    <ng-template #listTpl>
+      <app-agno-empty-state *ngIf="rows().length === 0; else rowsTpl"
+        [text]="keyword() ? '无匹配单号' : '暂无数据'"></app-agno-empty-state>
+    </ng-template>
+
+    <ng-template #rowsTpl>
+      <ul class="pt-modal__list">
+        <li class="pt-modal__row" *ngFor="let item of rows(); trackBy: trackByRedmineId">
+          <a *ngIf="item.url; else idPlainTpl" class="pt-modal__id" [href]="item.url" target="_blank"
+            rel="noopener noreferrer" [attr.aria-label]="'在新页面打开单号 ' + item.redmineId">
+            {{ item.redmineId }}
+            <span nz-icon nzType="export" nzTheme="outline" class="pt-modal__id-icon" aria-hidden="true"></span>
+          </a>
+          <ng-template #idPlainTpl>
+            <span class="pt-modal__id pt-modal__id--plain">{{ item.redmineId }}</span>
+          </ng-template>
+          <div class="pt-modal__row-title" [title]="item.title">{{ item.title }}</div>
+          <span class="pt-modal__status">
+            <span class="pt-modal__dot" [class.pt-modal__dot--on]="item.statusTone === 'on'"
+              [class.pt-modal__dot--warn]="item.statusTone === 'warn'"
+              [class.pt-modal__dot--info]="item.statusTone === 'info'"></span>
+            {{ item.statusLabel }}
+          </span>
+        </li>
+      </ul>
+    </ng-template>
+  </div>
+
+  <footer class="pt-modal__footer" *ngIf="!loading() && !error() && total() > 0">
+    <nz-pagination [nzTotal]="total()" [nzPageIndex]="pageIndex()" [nzPageSize]="pageSize" [nzShowSizeChanger]="false"
+      (nzPageIndexChange)="onPageIndexChange($event)"></nz-pagination>
+  </footer>
+</div>

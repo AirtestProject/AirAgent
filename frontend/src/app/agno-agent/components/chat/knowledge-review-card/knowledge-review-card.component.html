@@ -1,0 +1,98 @@
+<div class="knowledge-review-card">
+  <!-- 顶部装饰条 -->
+  <div class="knowledge-review-card__accent-bar" aria-hidden="true"></div>
+
+  <div class="knowledge-review-card__body">
+    <div class="knowledge-review-card__header">
+      <div class="knowledge-review-card__icon-wrap" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M2 6C2 4.89543 2.89543 4 4 4H9.17157C9.70201 4 10.2107 4.21071 10.5858 4.58579L11.4142 5.41421C11.7893 5.78929 12.298 6 12.8284 6H20C21.1046 6 22 6.89543 22 8V18C22 19.1046 21.1046 20 20 20H4C2.89543 20 2 19.1046 2 18V6Z" fill="#F59E0B"/>
+          <path d="M2 9H22V18C22 19.1046 21.1046 20 20 20H4C2.89543 20 2 19.1046 2 18V9Z" fill="#FBBF24"/>
+        </svg>
+      </div>
+      <span class="knowledge-review-card__title">{{ reviewData.title }}</span>
+    </div>
+
+    <div class="knowledge-review-card__meta">
+      <span class="knowledge-review-card__trigger-tag" *ngIf="triggerLabel">{{ triggerLabel }}</span>
+      <span class="knowledge-review-card__time">{{ formattedTime }}</span>
+      <span class="knowledge-review-card__divider" *ngIf="triggerUser"></span>
+      <span class="knowledge-review-card__user" *ngIf="triggerUser">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        触发人: {{ triggerUser }}
+      </span>
+    </div>
+
+    <!-- 变更统计 pills -->
+    <div class="knowledge-review-card__changes">
+      <span class="knowledge-review-card__pill knowledge-review-card__pill--added">
+        <span class="knowledge-review-card__pill-dot"></span>
+        新增 {{ reviewData.stats.added }}
+      </span>
+      <span class="knowledge-review-card__pill knowledge-review-card__pill--modified">
+        <span class="knowledge-review-card__pill-dot"></span>
+        修改 {{ reviewData.stats.modified }}
+      </span>
+      <span class="knowledge-review-card__pill knowledge-review-card__pill--deleted">
+        <span class="knowledge-review-card__pill-dot"></span>
+        删除 {{ reviewData.stats.deleted }}
+      </span>
+    </div>
+
+    <!-- 审核状态 -->
+    <div class="knowledge-review-card__status">
+      <div class="knowledge-review-card__status-item">
+        <span class="knowledge-review-card__status-count knowledge-review-card__status-count--approved">{{ reviewData.stats.approved }}</span>
+        <span class="knowledge-review-card__status-label">通过</span>
+      </div>
+      <div class="knowledge-review-card__status-item">
+        <span class="knowledge-review-card__status-count knowledge-review-card__status-count--rejected">{{ reviewData.stats.rejected }}</span>
+        <span class="knowledge-review-card__status-label">拒绝</span>
+      </div>
+      <div class="knowledge-review-card__status-item">
+        <span class="knowledge-review-card__status-count knowledge-review-card__status-count--pending">{{ reviewData.stats.pending }}</span>
+        <span class="knowledge-review-card__status-label">待审</span>
+      </div>
+      <div class="knowledge-review-card__status-item knowledge-review-card__status-item--total">
+        <span class="knowledge-review-card__status-count">{{ reviewData.stats.total }}</span>
+        <span class="knowledge-review-card__status-label">总计</span>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="knowledge-review-card__footer">
+      <button type="button" class="knowledge-review-card__btn"
+        [class.knowledge-review-card__btn--switch]="needSwitchGroup && !isExpired && hasReviewPermission"
+        [class.knowledge-review-card__btn--disabled]="!hasReviewPermission || isExpired"
+        [disabled]="!hasReviewPermission || isExpired"
+        (click)="onReviewClick()">
+        {{ isExpired ? '审核已过期' : !hasReviewPermission ? '无审核权限' : needSwitchGroup ? '切换到' + targetGroupName + '组审核' : '去审核' }}
+        <svg *ngIf="hasReviewPermission && !isExpired" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 切换组确认弹窗 -->
+<ng-template #switchGroupTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">
+      <span class="agno-confirm-modal__icon" aria-hidden="true">🔄</span>
+      切换项目组
+    </h3>
+    <p class="agno-confirm-modal__text">该审核任务属于 <strong>{{ targetGroupName }}</strong> 组，是否切换到该组进行审核？</p>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="closeConfirmModal()">取消</button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+        (click)="confirmSwitchGroup()">确认切换</button>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,111 @@
+:host {
+  display: block;
+}
+
+.agno-quick-actions {
+  gap: 13px;
+}
+
+.agno-quick-action-btn {
+  width: auto;
+  height: 46px;
+  padding: 0;
+  border: none;
+  border-radius: 56px;
+  background: transparent;
+  color: #000000d9;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &__rectangle {
+    width: auto;
+    height: 46px;
+    border-radius: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0 1rem;
+    background: linear-gradient(90deg, #f8eeff, #e8f0ff);
+  }
+
+  &--yellow .agno-quick-action-btn__rectangle {
+    background: linear-gradient(90deg, #f8eeff, #e8f0ff);
+  }
+
+  &--green .agno-quick-action-btn__rectangle {
+    background: linear-gradient(90deg, #f8eeff, #e8f0ff);
+  }
+
+  &--purple .agno-quick-action-btn__rectangle {
+    background: linear-gradient(90deg, #f8eeff, #e8f0ff);
+  }
+
+  &--blue .agno-quick-action-btn__rectangle {
+    background: linear-gradient(90deg, #f8eeff, #e8f0ff);
+  }
+
+  &--more .agno-quick-action-btn__rectangle {
+    background: linear-gradient(90deg, #f8eeff, #e8f0ff);
+  }
+  
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(117, 145, 210, 0.2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(118, 161, 248, 0.26);
+  }
+  
+  &__icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000000d9;
+    
+    &--yellow {
+      color: #000000d9;
+    }
+    
+    &--green {
+      color: #000000d9;
+    }
+    
+    &--purple {
+      color: #000000d9;
+    }
+    
+    &--blue {
+      color: #000000d9;
+    }
+  }
+  
+  &__text {
+    font-size: 0.875rem;
+    font-family: 'PingFang SC', var(--agent-font-body);
+    color: rgba(0, 0, 0, 0.85);
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+@container agno-chat (max-width: 579px) {
+  .agno-quick-actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .agno-quick-action-btn {
+    width: 100%;
+  }
+}

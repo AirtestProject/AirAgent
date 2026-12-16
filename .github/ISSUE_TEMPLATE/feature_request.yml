@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest an idea or an improvement for QA Agent.
+title: "[feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem and the outcome you want. Do not include private
+        system details, customer data, or internal links.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which component would this change?
+      options:
+        - frontend
+        - backend
+        - orchestration_service
+        - deploy
+        - documentation
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or interface you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+    validations:
+      required: false

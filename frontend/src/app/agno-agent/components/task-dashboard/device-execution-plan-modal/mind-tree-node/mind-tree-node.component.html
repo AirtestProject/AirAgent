@@ -1,0 +1,37 @@
+<div class="mind-node" [ngClass]="nodeClasses">
+  <!-- 节点本体卡片：仅当有子节点时表现为可交互按钮（a11y） -->
+  <div class="mind-node__label" [attr.role]="hasChildren ? 'button' : null" [attr.tabindex]="hasChildren ? 0 : null"
+    [attr.aria-expanded]="hasChildren ? isExpanded : null" (click)="toggleExpand($event)"
+    (keydown.enter)="toggleExpand($event)" (keydown.space)="onKeydownSpace($event)">
+    <!-- 折叠箭头：仅在有子节点时显示 -->
+    <span class="mind-node__caret" *ngIf="hasChildren" [class.mind-node__caret--collapsed]="!isExpanded"
+      aria-hidden="true">
+      <i nz-icon nzType="caret-right" nzTheme="outline"></i>
+    </span>
+
+    <!-- 业务图标（来自 node.icon） -->
+    <i class="mind-node__icon" *ngIf="node.icon" nz-icon [nzType]="node.icon" nzTheme="outline" aria-hidden="true"></i>
+
+    <!-- 主文本 + 行内 assertion（assertion 始终行内可见，断言一目了然） -->
+    <span class="mind-node__main">
+      <span class="mind-node__text">{{ node.label }}</span>
+      <span class="mind-node__assertion" *ngIf="node.assertion">
+        <i nz-icon nzType="check-square" nzTheme="outline" class="mind-node__assertion-icon" aria-hidden="true"></i>
+        <span class="mind-node__assertion-text">{{ node.assertion }}</span>
+      </span>
+    </span>
+
+    <!-- 状态徽标（仅叶子节点带 status 时显示） -->
+    <i class="mind-node__status-icon mind-node__status-icon--passed" *ngIf="node.status === 'passed'" nz-icon
+      nzType="check" nzTheme="outline" aria-label="通过"></i>
+    <i class="mind-node__status-icon mind-node__status-icon--failed" *ngIf="node.status === 'failed'" nz-icon
+      nzType="close" nzTheme="outline" aria-label="失败"></i>
+    <span class="mind-node__status-icon mind-node__status-icon--running" *ngIf="node.status === 'running'"
+      aria-label="运行中"></span>
+  </div>
+
+  <!-- 子节点容器（递归渲染） -->
+  <div class="mind-node__children" *ngIf="hasChildren && isExpanded">
+    <app-mind-tree-node *ngFor="let child of node.children; trackBy: trackById" [node]="child"></app-mind-tree-node>
+  </div>
+</div>

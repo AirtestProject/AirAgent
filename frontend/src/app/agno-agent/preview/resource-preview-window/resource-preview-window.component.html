@@ -1,0 +1,211 @@
+<ng-container *ngIf="effectiveIsOpen">
+  <div
+    *ngIf="isMobileLayout"
+    class="resource-preview-window__mask"
+    (click)="onMobileMaskClick()"
+    aria-hidden="true"
+    @fadeMask
+  ></div>
+  <div
+    class="resource-preview-window"
+    [style.width.px]="width"
+    [class.resource-preview-window--maximized]="isMaximized"
+    [class.resource-preview-window--mobile]="isMobileLayout"
+    @slideIn
+  >
+  <div class="resource-preview-window__resizer" 
+       *ngIf="!isMobileLayout"
+       [class.resource-preview-window__resizer--disabled]="isMaximized"
+       #resizer
+       (mousedown)="onResizerMouseDown($event)">
+  </div>
+  
+  <div class="resource-preview-window__header">
+    <div class="resource-preview-window__title">
+      <svg *ngIf="previewMode === 'knowledgeReview'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="resource-preview-window__title-icon">
+        <path d="M2 6C2 4.89543 2.89543 4 4 4H9.17157C9.70201 4 10.2107 4.21071 10.5858 4.58579L11.4142 5.41421C11.7893 5.78929 12.298 6 12.8284 6H20C21.1046 6 22 6.89543 22 8V18C22 19.1046 21.1046 20 20 20H4C2.89543 20 2 19.1046 2 18V6Z" fill="#F59E0B"/>
+        <path d="M2 9H22V18C22 19.1046 21.1046 20 20 20H4C2.89543 20 2 19.1046 2 18V9Z" fill="#FBBF24"/>
+      </svg>
+      <span>{{ displayTitle }}</span>
+    </div>
+    <div class="resource-preview-window__actions">
+      <button
+        *ngIf="!isMobileLayout"
+        class="resource-preview-window__action"
+        type="button"
+        (click)="toggleMaximize()"
+        [attr.aria-label]="isMaximized ? '还原预览窗口' : '最大化预览窗口'"
+      >
+        <i *ngIf="!isMaximized" class="resource-preview-window__action-icon ph ph-corners-out" aria-hidden="true"></i>
+        <i *ngIf="isMaximized" class="resource-preview-window__action-icon ph ph-corners-in" aria-hidden="true"></i>
+      </button>
+      <button 
+        class="resource-preview-window__close"
+        (click)="closePreviewByUser()"
+        aria-label="关闭预览"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  
+  <div class="resource-preview-window__content"
+    [class.resource-preview-window__content--task-tabs]="previewMode === 'taskTabs'"
+    [class.resource-preview-window__content--knowledge-review]="previewMode === 'knowledgeReview'"
+  >
+    <ng-container *ngIf="previewMode === 'taskTabs'">
+      <div class="resource-preview-window__tabs" *ngIf="taskTabs as preview">
+        <!-- 子 workflow 线性流程图（显示在 tab-list 上方） -->
+        <div class="resource-preview-window__sub-workflow-flow"
+          *ngIf="taskTabs?.subWorkflowSteps?.length"
+          (mousedown)="onSubWorkflowFlowMouseDown($event)"
+          #subWorkflowFlowRef>
+          <div class="resource-preview-window__sub-workflow-flow-inner">
+            <ng-container *ngFor="let node of taskTabs!.subWorkflowSteps; let isLast = last">
+              <div class="resource-preview-window__sub-workflow-node"
+                [class.resource-preview-window__sub-workflow-node--running]="node.status === 'running'"
+                [class.resource-preview-window__sub-workflow-node--completed]="node.status === 'completed'"
+                [class.resource-preview-window__sub-workflow-node--error]="node.status === 'error'"
+                [class.resource-preview-window__sub-workflow-node--cancelled]="node.status === 'cancelled'">
+                <span class="resource-preview-window__sub-workflow-node-icon">
+                  <svg *ngIf="node.status === 'running'" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5" />
+                  </svg>
+                  <svg *ngIf="node.status === 'completed'" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="5" fill="currentColor" opacity="0.12" />
+                    <path d="M4 6.2L5.4 7.5L8 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <svg *ngIf="node.status === 'error'" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="5" fill="currentColor" opacity="0.12" />
+                    <path d="M4.5 4.5L7.5 7.5M7.5 4.5L4.5 7.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  </svg>
+                  <svg *ngIf="node.status === 'cancelled'" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1" opacity="0.4" />
+                    <path d="M4 6H8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="resource-preview-window__sub-workflow-node-name">{{ node.stepName }}</span>
+              </div>
+              <span *ngIf="!isLast" class="resource-preview-window__sub-workflow-arrow" aria-hidden="true">→</span>
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="resource-preview-window__tab-list" #tabList
+          *ngIf="preview.tabs.length > 0"
+          (mousedown)="onTabListMouseDown($event)">
+          <button
+            *ngFor="let tab of preview.tabs"
+            class="resource-preview-window__tab"
+            [class.resource-preview-window__tab--active]="tab.id === activeTaskTabId"
+            (click)="onTabClick(tab.id)"
+            type="button"
+          >
+            <span class="resource-preview-window__tab-title">{{ tab.title }}</span>
+            <span class="resource-preview-window__tab-subtitle" *ngIf="tab.subtitle">{{ tab.subtitle }}</span>
+            <span
+              class="resource-preview-window__tab-status"
+              [class.resource-preview-window__tab-status--running]="tab.status === 'running'"
+              [class.resource-preview-window__tab-status--completed]="tab.status === 'completed'"
+              [class.resource-preview-window__tab-status--error]="tab.status === 'error'"
+              [class.resource-preview-window__tab-status--cancelled]="tab.status === 'cancelled'"
+            >
+              {{ tab.status }}
+            </span>
+          </button>
+        </div>
+
+        <div class="resource-preview-window__tab-panel" *ngIf="activeTaskTab as activeTab"
+          [attr.data-preview-tab-running]="activeTab.status === 'running' ? '1' : null">
+          <div class="resource-preview-window__tab-scrollable" #tabScrollable (scroll)="onTabScrollAreaScroll()">
+            <app-log-check-report
+              *ngIf="isReportDetailTaskTabs(); else subtaskPanel"
+              [activeTab]="activeTaskTab"
+              [activeTaskTabId]="activeTaskTabId"
+              [taskTabsOpenKey]="taskTabs?.openKey ?? 0"
+              [initialSeekTimeSec]="taskTabs?.initialSeekTimeSec ?? null"
+              [activeTaskBlocks]="activeTaskBlocks"
+              [previewMermaidOptions]="previewMermaidOptions"
+              [thinking]="taskTabs?.thinking ?? null"
+              [hasRunningTabs]="hasRunningTaskTabs()"
+            ></app-log-check-report>
+            <ng-template #subtaskPanel>
+              <app-workflow-subtask-panel
+                [activeTab]="activeTaskTab"
+                [taskTabsOpenKey]="taskTabs?.openKey ?? 0"
+                [activeTaskBlocks]="activeTaskBlocks"
+                [previewMermaidOptions]="previewMermaidOptions"
+                [thinking]="taskTabs?.thinking ?? null"
+              ></app-workflow-subtask-panel>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="previewMode === 'aiReport'">
+      <app-ai-report-preview-page
+        [groupName]="aiReport?.groupName ?? ''"
+        [datasetId]="aiReport?.datasetId ?? ''"
+        [setType]="aiReport?.setType"
+        [title]="aiReport?.title"
+        [deepLinkTaskId]="aiReport?.taskId"
+        [taskCount]="aiReport?.taskCount"
+        [algoAbnormalCount]="aiReport?.algoAbnormalCount"
+        [abnormalYCount]="aiReport?.abnormalYCount"
+        [labeledTaskCount]="aiReport?.labeledTaskCount"
+        [recall]="aiReport?.recall"
+        [falsePositiveRate]="aiReport?.falsePositiveRate"
+        [accuracy]="aiReport?.accuracy"
+      ></app-ai-report-preview-page>
+    </ng-container>
+
+    <ng-container *ngIf="previewMode === 'knowledgeDirectory'">
+      <app-knowledge-directory-preview
+        [groupName]="knowledgeDirectory?.groupName ?? ''"
+        [refreshKey]="knowledgeDirectory?.refreshKey ?? 0"
+        [initialPath]="knowledgeDirectory?.initialPath ?? ''"
+        [initialRoot]="knowledgeDirectory?.initialRoot ?? 'group'"
+      ></app-knowledge-directory-preview>
+    </ng-container>
+
+    <ng-container *ngIf="previewMode === 'knowledgeReview'">
+      <app-knowledge-review-panel
+        [reviewData]="knowledgeReview"
+      ></app-knowledge-review-panel>
+    </ng-container>
+
+    <app-resource-preview-image 
+      *ngIf="previewMode === 'file' && fileType === 'image' && file"
+      [file]="file">
+    </app-resource-preview-image>
+
+    <app-resource-preview-video 
+      *ngIf="previewMode === 'file' && fileType === 'video' && file"
+      [file]="file">
+    </app-resource-preview-video>
+
+    <app-resource-preview-txt 
+      *ngIf="previewMode === 'file' && fileType === 'text' && file"
+      [file]="file">
+    </app-resource-preview-txt>
+
+    <app-resource-preview-file-viewer
+      *ngIf="previewMode === 'file' && canPreviewWithFileViewer && file"
+      class="resource-preview-window__file-viewer"
+      [url]="file.url"
+      [filename]="file.name || 'file'"
+      [size]="file.size ?? null"
+    ></app-resource-preview-file-viewer>
+
+    <div *ngIf="previewMode === 'file' && !canPreviewWithFileViewer && (fileType === 'document' || fileType === 'other' || !fileType)" class="resource-preview-window__unsupported">
+      <p>暂不支持预览此类型的文件</p>
+      <a *ngIf="file?.url" [href]="file.url" target="_blank" class="resource-preview-window__download">
+        下载文件
+      </a>
+    </div>
+  </div>
+</div>
+</ng-container>

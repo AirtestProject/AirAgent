@@ -1,0 +1,370 @@
+<section class="monitor-config">
+
+
+  <!-- 数字员工超时设置 -->
+  <div class="monitor-config__timeout-section">
+    <div class="monitor-config__timeout-title">数字员工超时设置</div>
+    <div class="monitor-config__timeout-row">
+      <span class="monitor-config__timeout-label">通讯连接超时时间</span>
+      <nz-input-number [(ngModel)]="agentTimeoutValue" [nzMin]="1" [nzMax]="1440" [nzStep]="5" [nzPlaceHolder]="'分钟'"
+        [disabled]="agentTimeoutLoading()" class="monitor-config__timeout-input">
+      </nz-input-number>
+      <span class="monitor-config__timeout-unit">分钟</span>
+      <button type="button" class="monitor-config__timeout-save-btn"
+        [disabled]="agentTimeoutSaving() || agentTimeoutLoading()" (click)="saveAgentTimeout()">
+        {{ agentTimeoutSaving() ? '保存中…' : '更新' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- 任务处理超时设置 -->
+  <div class="monitor-config__timeout-section">
+    <div class="monitor-config__timeout-title">任务处理超时设置</div>
+    <div class="monitor-config__timeout-row">
+      <span class="monitor-config__timeout-label">任务处理超时时间（全局兜底）</span>
+      <nz-input-number [(ngModel)]="taskTimeoutValue" [nzMin]="1" [nzMax]="10080" [nzStep]="5" [nzPlaceHolder]="'分钟'"
+        [disabled]="agentTimeoutLoading()" class="monitor-config__timeout-input">
+      </nz-input-number>
+      <span class="monitor-config__timeout-unit">分钟</span>
+      <button type="button" class="monitor-config__timeout-save-btn"
+        [disabled]="taskTimeoutSaving() || agentTimeoutLoading()" (click)="saveTaskTimeout()">
+        {{ taskTimeoutSaving() ? '保存中…' : '更新' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="monitor-config__content">
+    <div class="monitor-config__section-title">数字员工离线监控</div>
+    <div class="monitor-config__toolbar">
+      <div class="monitor-config__filters">
+        <nz-select class="monitor-config__status-select" [ngModel]="selectedStatus()"
+          (ngModelChange)="selectStatus($event)">
+          <nz-option nzValue="全部状态" nzLabel="全部状态"></nz-option>
+          <nz-option *ngFor="let status of statusOptions" [nzValue]="status" [nzLabel]="status"></nz-option>
+        </nz-select>
+        <div class="monitor-config__bulk-actions">
+          <ng-container *ngIf="selectedIds().length; else selectAllAction">
+            <button type="button" class="monitor-config__ghost-btn" (click)="toggleAll()">{{ allSelected ? '取消全选' : '全选'
+              }}</button>
+            <span class="monitor-config__selected-count">已选 {{ selectedIds().length }} 个</span>
+            <button type="button" class="monitor-config__primary-outline" (click)="openConfig()">
+              <span nz-icon nzType="setting" nzTheme="outline"></span> 批量配置
+            </button>
+            <button type="button" class="monitor-config__danger-outline" (click)="batchDelete()">
+              批量删除
+            </button>
+          </ng-container>
+          <ng-template #selectAllAction>
+            <button type="button" class="monitor-config__ghost-btn" (click)="toggleAll()">全选</button>
+          </ng-template>
+        </div>
+      </div>
+      <nz-input-group class="monitor-config__search" [nzPrefix]="searchPrefix">
+        <input nz-input type="text" placeholder="搜索..." [ngModel]="searchValue()"
+          (ngModelChange)="onSearchChange($event)" />
+      </nz-input-group>
+      <ng-template #searchPrefix><span nz-icon nzType="search" nzTheme="outline"></span></ng-template>
+    </div>
+
+    <ng-template #channelTooltip let-channels>
+      <div class="monitor-config__channels-tooltip-content">
+        <div class="monitor-config__channels-tooltip-row" *ngFor="let channel of channels">
+          <span class="monitor-config__channels-tooltip-type">{{ channelTypeLabels[channel.type] }}</span>
+          <span class="monitor-config__channels-tooltip-target">{{ channel.target || '—' }}</span>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #receiverTooltip let-receivers>
+      <div class="monitor-config__channels-tooltip-content">
+        <div *ngFor="let receiver of receivers">{{ receiver }}</div>
+      </div>
+    </ng-template>
+
+    <ng-template #confirmModalTpl let-ref="modalRef">
+      <div class="agno-confirm-modal__body">
+        <h3 class="agno-confirm-modal__title">
+          <span class="agno-confirm-modal__icon" aria-hidden="true">
+            <span nz-icon [nzType]="confirmModalIcon" nzTheme="outline"></span>
+          </span>
+          {{ confirmModalTitle }}
+        </h3>
+        <p class="agno-confirm-modal__text">{{ confirmModalContent }}</p>
+        <div class="agno-confirm-modal__footer">
+          <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+            (click)="ref.close('cancel')">取消</button>
+          <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm"
+            [class.agno-confirm-modal__btn--danger]="confirmModalDanger" (click)="ref.close('confirm')">{{
+            confirmModalOkText }}</button>
+        </div>
+      </div>
+    </ng-template>
+    <div class="monitor-config__table-wrap">
+      <div *ngIf="errorText()" class="monitor-config__state monitor-config__state--error">{{ errorText() }}</div>
+      <nz-table #monitorTable class="monitor-config__nz" [nzData]="filteredConfigs()" [nzFrontPagination]="false"
+        [nzPageIndex]="pageIndex()" [nzPageSize]="pageSize()" [nzTotal]="total()" [nzShowSizeChanger]="false"
+        [nzShowPagination]="false" [nzLoading]="loading()" [nzNoResult]="emptyTpl" nzSize="middle">
+        <thead>
+          <tr>
+            <th nzWidth="42px" class="monitor-config__check-col"><button type="button" class="monitor-config__checkbox"
+                [class.monitor-config__checkbox--checked]="allSelected" (click)="toggleAll()" aria-label="全选"><span
+                  *ngIf="allSelected">✓</span></button></th>
+            <th nzWidth="180px">数字员工</th>
+            <th nzWidth="100px">监控开关</th>
+            <th nzWidth="120px">离线冷却期</th>
+            <th nzWidth="160px">重复间隔</th>
+            <th nzWidth="300px">通知渠道</th>
+            <th *ngIf="isFullscreen" nzWidth="230px">报警接收人（或群）</th>
+            <th *ngIf="isFullscreen" nzWidth="150px">更新时间</th>
+            <th nzWidth="120px">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of monitorTable.data; let even = even" [class.monitor-config__row--tinted]="even">
+            <td class="monitor-config__check-col"><button type="button" class="monitor-config__checkbox"
+                [class.monitor-config__checkbox--checked]="isSelected(item.id)" (click)="toggleSelection(item.id)"
+                [attr.aria-label]="'选择 ' + item.name"><span *ngIf="isSelected(item.id)">✓</span></button></td>
+            <td>
+              <div class="monitor-config__worker-name">{{ item.name }}</div>
+              <div class="monitor-config__worker-meta">{{ item.agentName }}·{{ item.group }}</div>
+            </td>
+            <td>
+              <span *ngIf="item.configured" class="monitor-config__status-tag"
+                [class.monitor-config__status-tag--on]="item.enabled"
+                [class.monitor-config__status-tag--off]="!item.enabled" (click)="toggleConfig(item)">
+                {{ item.enabled ? '已开启' : '未开启' }}
+              </span>
+              <span *ngIf="!item.configured"
+                class="monitor-config__status-tag monitor-config__status-tag--unset">未配置</span>
+            </td>
+            <td>{{ item.configured ? (item.cooldownMinutes + ' 分钟') : '—' }}</td>
+            <td>{{ item.configured ? item.repeatInterval : '—' }}</td>
+            <td>
+              <div class="monitor-config__channels" nz-tooltip
+                nzTooltipOverlayClassName="monitor-config__channels-tooltip"
+                [nzTooltipTitle]="item.channels.length ? channelTooltip : null"
+                [nzTooltipTitleContext]="{ $implicit: item.channels }"><span *ngFor="let summary of item.channelSummary"
+                  class="monitor-config__channel" [class.monitor-config__channel--im]="summary.type === 'im_group'"
+                  [class.monitor-config__channel--single]="summary.type === 'im_dm'"
+                  [class.monitor-config__channel--webhook]="summary.type === 'Webhook'">{{ channelTypeLabels[summary.type] }}×{{
+                  summary.count }}</span></div>
+            </td>
+            <td *ngIf="isFullscreen">
+              <div class="monitor-config__receivers" nz-tooltip
+                nzTooltipOverlayClassName="monitor-config__channels-tooltip"
+                [nzTooltipTitle]="item.receiverSummary.hidden.length ? receiverTooltip : null"
+                [nzTooltipTitleContext]="{ $implicit: item.receiverSummary.hidden }">
+                <span *ngFor="let receiver of item.receiverSummary.visible; let last = last"
+                  class="monitor-config__receiver-row">
+                  <span class="monitor-config__receiver">{{ receiver }}</span>
+                  <span *ngIf="last && item.receiverSummary.hidden.length" class="monitor-config__more">+{{
+                    item.receiverSummary.hidden.length }}</span>
+                </span>
+              </div>
+            </td>
+            <td *ngIf="isFullscreen">{{ item.configured ? item.updatedAt : '—' }}</td>
+            <td><button type="button" class="monitor-config__action-icon" aria-label="编辑"
+                (click)="openConfig(item); $event.stopPropagation()"><span nz-icon nzType="edit"
+                  nzTheme="outline"></span></button><button type="button"
+                class="monitor-config__action-icon monitor-config__action-icon--danger" aria-label="删除"
+                (click)="confirmDelete(item); $event.stopPropagation()"><span nz-icon nzType="delete"
+                  nzTheme="outline"></span></button></td>
+          </tr>
+        </tbody>
+      </nz-table>
+    </div>
+
+    <!-- 独立分页器 -->
+    <div class="monitor-config__pagination" *ngIf="total() > pageSize()">
+      <nz-pagination [nzTotal]="total()" [nzPageIndex]="pageIndex()" [nzPageSize]="pageSize()" nzSize="small"
+        [nzShowSizeChanger]="true" [nzPageSizeOptions]="[10, 20, 50]" [nzShowTotal]="totalTpl"
+        (nzPageIndexChange)="onPageIndexChange($event)" (nzPageSizeChange)="onPageSizeChange($event)">
+      </nz-pagination>
+      <ng-template #totalTpl let-total>共 {{ total }} 条</ng-template>
+    </div>
+  </div>
+
+  <!-- C 任务执行通知（页面级独立 section） -->
+  <div class="monitor-config__notify-section">
+    <div class="monitor-config__notify-section-header">
+      <span class="monitor-config__notify-section-title">自动化任务消息提醒</span>
+      <button type="button" class="monitor-config__timeout-save-btn" [disabled]="notifySaving() || notifyLoading()"
+        (click)="saveNotifyConfig()">
+        {{ notifySaving() ? '保存中…' : '保存' }}
+      </button>
+    </div>
+    <nz-spin [nzSpinning]="notifyLoading()">
+      <app-task-notify-config label="全局消息提醒总开关" [showModeSelector]="false" [(value)]="notifyConfig">
+      </app-task-notify-config>
+    </nz-spin>
+  </div>
+  <!-- 发送流水 -->
+  <div class="monitor-config__notify-section">
+    <nz-collapse [nzBordered]="false" class="monitor-config__log-collapse">
+      <nz-collapse-panel nzHeader="查看发送流水" [nzActive]="notifyLogPanelOpen()"
+        (nzActiveChange)="onNotifyLogPanelChange($event)" [nzExtra]="logPanelExtra">
+        <div class="monitor-config__log-filter">
+          <button type="button" class="monitor-config__log-filter-tag monitor-config__log-filter-tag--all"
+            [class.monitor-config__log-filter-tag--active]="notifyLogEventFilter().length === 0"
+            (click)="clearNotifyLogEventFilter()">
+            全部
+          </button>
+          <button *ngFor="let ev of NOTIFY_LOG_EVENTS" type="button" class="monitor-config__log-filter-tag"
+            [class.monitor-config__log-filter-tag--active]="notifyLogEventFilter().includes(ev.value)"
+            [attr.data-event]="ev.value" (click)="toggleNotifyLogEventFilter(ev.value)">
+            {{ ev.value }}
+          </button>
+        </div>
+        <nz-table class="monitor-config__log-table" [nzData]="filteredNotifyLogs()" [nzLoading]="notifyLogLoading()"
+          [nzFrontPagination]="false" [nzShowSizeChanger]="false" [nzNoResult]="logEmptyTpl" nzSize="small"
+          [nzScroll]="{ y: '400px' }">
+          <thead>
+            <tr>
+              <th>任务名</th>
+              <th nzWidth="110px">事件</th>
+              <th>目标</th>
+              <th nzWidth="100px">配置来源</th>
+              <th nzWidth="80px">状态</th>
+              <th nzWidth="180px">时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of filteredNotifyLogs()">
+              <td>{{ log.title}}</td>
+              <td><span class="monitor-config__log-event-tag" [attr.data-event]="log.eventType">{{ log.eventType
+                  }}</span></td>
+              <td>{{ log.target }}
+                <span *ngIf="log.targetType === 'im_group'">({{ imName }}群)</span>
+                <span *ngIf="log.targetType === 'im_user'">({{ imName }})</span>
+              </td>
+              <td>{{ log.configSource }}</td>
+              <td>
+                <span class="monitor-config__log-status"
+                  [class.monitor-config__log-status--ok]="log.status === 'success'"
+                  [class.monitor-config__log-status--fail]="log.status === 'failed'" nz-tooltip
+                  [nzTooltipTitle]="log.status === 'failed' ? log.errorMessage : null">
+                  {{ log.status === 'success' ? '成功' : log.status === 'failed' ? '失败' : log.status }}
+                </span>
+              </td>
+              <td>{{ log.sentAt | date:'MM-dd HH:mm' }}</td>
+            </tr>
+          </tbody>
+        </nz-table>
+        <ng-template #logEmptyTpl>
+          <app-agno-empty-state text="暂无发送记录" plain size="small"></app-agno-empty-state>
+        </ng-template>
+      </nz-collapse-panel>
+    </nz-collapse>
+    <ng-template #logPanelExtra></ng-template>
+  </div>
+
+</section>
+
+<ng-template #emptyTpl>
+  <app-agno-empty-state text="暂无监控配置" plain size="medium"></app-agno-empty-state>
+</ng-template>
+
+<div class="monitor-config__overlay" *ngIf="configVisible()" (click)="closeConfig()">
+  <section class="monitor-config__dialog" role="dialog" aria-modal="true" aria-label="配置监控"
+    (click)="$event.stopPropagation()">
+    <header class="monitor-config__dialog-header">
+      <div>
+        <h3>{{ batchEditing() ? '批量配置监控' : '配置监控 — ' + editingConfig()?.name }}</h3>
+        <p *ngIf="batchEditing()">已选择 {{ selectedIds().length }} 个数字员工，将统一应用以下配置</p>
+        <p *ngIf="!batchEditing()">{{ editingConfig()?.agentName }} · {{ editingConfig()?.group }}</p>
+      </div><button type="button" class="monitor-config__close" (click)="closeConfig()">×</button>
+    </header>
+    <div class="monitor-config__dialog-body">
+      <div class="monitor-config__section-title"><b>A</b><span>报警条件</span></div>
+      <label class="monitor-config__field-label">监控开关</label>
+      <div class="monitor-config__switch-row"><nz-switch [(ngModel)]="draftEnabled"
+          nzSize="small"></nz-switch><span>已开启监控</span></div>
+      <label class="monitor-config__field-label">报警类型</label><nz-select class="monitor-config__select"
+        [(ngModel)]="draftAlertType" nzDisabled><nz-option nzValue="离线" nzLabel="离线"></nz-option></nz-select>
+      <label class="monitor-config__field-label">离线冷却期</label>
+      <div class="monitor-config__number-row"><input nz-input type="number" min="0" max="1440"
+          [(ngModel)]="draftCooldown" /><span>分钟（0 = 立即报警，范围 0–1440）</span></div>
+      <label class="monitor-config__field-label">重复通知</label><nz-select class="monitor-config__select"
+        [(ngModel)]="draftRepeatInterval"><nz-option nzValue="不重复（只通知一次）" nzLabel="不重复（只通知一次）"></nz-option><nz-option
+          nzValue="每 30 分钟" nzLabel="每 30 分钟"></nz-option><nz-option nzValue="每 1 小时"
+          nzLabel="每 1 小时"></nz-option><nz-option nzValue="每 4 小时" nzLabel="每 4 小时"></nz-option><nz-option nzValue="每天"
+          nzLabel="每天"></nz-option></nz-select>
+      <div class="monitor-config__section-title monitor-config__section-title--channels"><b>B</b><span>通知渠道</span></div>
+      <p *ngIf="batchEditing()" class="monitor-config__batch-hint">批量配置将覆盖所选数字员工的原有通知渠道</p>
+
+      <div class="monitor-config__channel-row" *ngFor="let channel of draftChannels; let index = index">
+
+        <ng-container *ngIf="editingChannelIndex !== index; else channelEditForm">
+          <span class="monitor-config__channel" [class.monitor-config__channel--single]="channel.type === 'im_dm'"
+            [class.monitor-config__channel--im]="channel.type === 'im_group'"
+            [class.monitor-config__channel--webhook]="channel.type === 'Webhook'">{{ channelTypeLabels[channel.type] }}</span>
+          <span class="monitor-config__channel-target" nz-tooltip [nzTooltipTitle]="channel.target">{{ channel.target
+            }}</span>
+          <nz-switch class="monitor-config__channel-switch" [ngModel]="channel.enabled"
+            (ngModelChange)="toggleChannel(index)" nzSize="small"></nz-switch>
+          <button *ngIf="!batchEditing()" type="button" class="monitor-config__test-button"
+            (click)="testChannel(channel)">发送测试</button>
+          <button type="button" class="monitor-config__action" (click)="editChannel(index)">编辑</button>
+          <button type="button" class="monitor-config__delete-button" (click)="removeChannel(index)">删除</button>
+        </ng-container>
+
+        <ng-template #channelEditForm>
+          <nz-select [(ngModel)]="editingChannelType">
+            <nz-option *ngFor="let opt of channelTypeOptions" [nzValue]="opt.value" [nzLabel]="opt.label"></nz-option>
+          </nz-select>
+
+          <!-- Im单聊：搜索选择用户 -->
+          <ng-container *ngIf="editingChannelType === 'im_dm'; else editTargetInput">
+            <app-agno-user-search
+              displayMode="selected"
+              [selectedLabel]="editingChannelTarget"
+              [autoFocus]="true"
+              (userSelect)="editingChannelTarget = $event.email || $event.username"
+              (selectedClear)="editingChannelTarget = ''">
+            </app-agno-user-search>
+          </ng-container>
+
+          <!-- Im群 / Webhook：手动输入 -->
+          <ng-template #editTargetInput>
+            <input class="monitor-config__channel-edit-target" nz-input [(ngModel)]="editingChannelTarget" nz-tooltip
+              [nzTooltipTitle]="editingChannelTarget"
+              [placeholder]="editingChannelType === 'im_group' ? '请输入' + imName + '群号（仅数字）' : '请输入Webhook网址'" />
+          </ng-template>
+
+          <button type="button" class="monitor-config__action" (click)="saveChannelEdit()">保存</button>
+          <button type="button" class="monitor-config__delete-button" (click)="cancelEditChannel()">取消</button>
+        </ng-template>
+      </div>
+      <div class="monitor-config__add-row">
+        <nz-select [(ngModel)]="newChannelType">
+          <nz-option *ngFor="let opt of channelTypeOptions" [nzValue]="opt.value" [nzLabel]="opt.label"></nz-option>
+        </nz-select>
+
+        <!-- Im单聊：搜索选择用户 -->
+        <ng-container *ngIf="newChannelType === 'im_dm'; else newTargetInput">
+          <app-agno-user-search
+            displayMode="selected"
+            [selectedLabel]="newChannelTarget"
+            [autoFocus]="true"
+            (userSelect)="newChannelTarget = $event.email || $event.username"
+            (selectedClear)="newChannelTarget = ''">
+          </app-agno-user-search>
+        </ng-container>
+
+        <!-- Im群 / Webhook：手动输入 -->
+        <ng-template #newTargetInput>
+          <input nz-input [placeholder]="newChannelType === 'im_group' ? '请输入' + imName + '群号（仅数字）' : '请输入Webhook网址'"
+            [(ngModel)]="newChannelTarget" />
+        </ng-template>
+
+        <button type="button" (click)="addChannel()">添加</button>
+      </div>
+
+    </div>
+
+    <footer class="monitor-config__dialog-footer">
+      <button type="button" class="monitor-config__cancel" (click)="closeConfig()">取消</button>
+      <button type="button" class="monitor-config__save" (click)="saveConfig()">保存并覆盖</button>
+    </footer>
+  </section>
+</div>

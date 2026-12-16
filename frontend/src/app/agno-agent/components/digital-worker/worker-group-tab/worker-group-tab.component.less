@@ -1,0 +1,646 @@
+@import (reference) 'src/theme/breakpoints.less';
+
+/* 宿主：撑满父级滚动区，面板内部滚动 */
+:host {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.wg-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ══════════════════════════════
+   包围框（对齐 .dw-all-workers）
+   ══════════════════════════════ */
+.wg-tab__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid #e8edf3;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.wg-tab__header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 10px;
+}
+
+.wg-tab__header-bar {
+  flex-shrink: 0;
+}
+
+.wg-tab__title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+.wg-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* 主按钮（对齐 .dw-page__add-worker-btn） */
+.wg-tab__add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 7px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #759ff7;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-family: var(--agent-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 0.2s ease,
+    transform 0.12s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    background: #5d8ef5;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.45);
+  }
+}
+
+.wg-tab__body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 16px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 3px;
+  }
+}
+
+.wg-tab__body--centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wg-tab__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 0.75rem;
+}
+
+/* ── 分页（与数字员工页一致） ── */
+.wg-tab__pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 0 4px;
+}
+
+/* ── 首屏加载占位 ── */
+.wg-skeleton {
+  min-height: 7rem;
+  border: 1px solid #eef1f6;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f3f5f8 25%, #fafbfc 50%, #f3f5f8 75%);
+  background-size: 200% 100%;
+  animation: wg-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes wg-skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ══════════════════════════════
+   员工组卡片（对齐 .dw-card）
+   ══════════════════════════════ */
+.wg-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  align-items: start;
+  padding: 0.75rem;
+  overflow: hidden;
+  border: 1px solid #d7dee8;
+  border-radius: 10px;
+  background: linear-gradient(to top right, rgba(255, 255, 255, 0) 0%, rgba(117, 159, 247, 0.18) 100%), #fff;
+  box-shadow: 0 0 15.6px #d7dee8;
+  cursor: pointer;
+  transition:
+    box-shadow 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-color 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  &:hover {
+    border-color: rgba(117, 159, 247, 0.45);
+    box-shadow:
+      0 0 15.6px #d7dee8,
+      0 8px 30px rgba(117, 159, 247, 0.18);
+    transform: translateY(-3px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: rgba(117, 159, 247, 0.45);
+    box-shadow:
+      0 0 15.6px #d7dee8,
+      0 0 0 2px rgba(117, 159, 247, 0.45);
+  }
+
+  &:active {
+    transform: translateY(-1px) scale(0.995);
+    transition-duration: 0.1s;
+  }
+
+  &:hover .wg-card__actions,
+  &:focus-within .wg-card__actions {
+    opacity: 1;
+  }
+}
+
+/* 成员头像堆叠：固定宽度保证同行卡片文字列对齐 */
+.wg-card__stack {
+  display: flex;
+  align-items: center;
+  width: 6.75rem;
+  height: 44px;
+}
+
+.wg-card__stack-avatar,
+.wg-card__stack-more {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.wg-card__stack-avatar {
+  object-fit: cover;
+  background: rgba(117, 159, 247, 0.1);
+  box-shadow: 0 0 0 1px rgba(215, 222, 232, 0.9);
+
+  & + &,
+  & + .wg-card__stack-more {
+    margin-left: -8px;
+  }
+}
+
+.wg-card__stack-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(117, 159, 247, 0.14);
+  color: #759ff7;
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.wg-card__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  min-width: 0;
+}
+
+.wg-card__title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--agent-primary);
+}
+
+.wg-card__desc {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(0, 0, 0, 0.45);
+  word-break: break-word;
+}
+
+.wg-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: auto 0 0;
+  padding-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.45);
+
+  i {
+    font-size: 0.875rem;
+  }
+}
+
+/* 编辑 / 删除：桌面 hover / 聚焦显现（移动端见下方媒体查询） */
+.wg-card__actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.wg-card__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.3);
+  font-size: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.1);
+    color: #5d8ef5;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background: rgba(117, 159, 247, 0.14);
+    color: #5d8ef5;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &--danger {
+    &:hover {
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+    }
+
+    &:focus-visible {
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+    }
+  }
+}
+
+/* ══════════════════════════════
+   详情弹窗（外壳圆角等 ant 覆盖见 styles.less 的 .wg-detail-modal：弹窗挂在 overlay 下，组件内选择器不生效）
+   ══════════════════════════════ */
+.wg-detail__header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.wg-detail__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(117, 159, 247, 0.12);
+  color: #5d8ef5;
+  font-size: 1.5rem;
+}
+
+.wg-detail__head-main {
+  min-width: 0;
+}
+
+.wg-detail__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.85);
+  word-break: break-word;
+}
+
+.wg-detail__sub {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.wg-detail__desc {
+  margin: 0 0 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: rgba(0, 0, 0, 0.65);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.wg-detail__section + .wg-detail__section {
+  margin-top: 1.25rem;
+}
+
+.wg-detail__section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.65);
+
+  i {
+    font-size: 0.9375rem;
+    color: rgba(0, 0, 0, 0.35);
+  }
+}
+
+.wg-detail__more {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wg-detail__more-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.03);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.wg-detail__more-label {
+  flex-shrink: 0;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.wg-detail__more-value {
+  min-width: 0;
+  color: rgba(0, 0, 0, 0.75);
+  word-break: break-all;
+}
+
+.wg-detail__members {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-height: 40vh;
+  max-height: 40dvh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 3px;
+  }
+}
+
+.wg-detail__member {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: rgba(117, 159, 247, 0.06);
+  }
+}
+
+.wg-detail__member-avatar {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(117, 159, 247, 0.1);
+}
+
+.wg-detail__member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.wg-detail__member-category {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.wg-detail__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #eef1f6;
+}
+
+.wg-detail__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d7dee8;
+  border-radius: 8px;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 0.8125rem;
+  font-family: var(--agent-font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease;
+
+  i {
+    font-size: 0.875rem;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(117, 159, 247, 0.45);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &--close:hover {
+    border-color: rgba(0, 0, 0, 0.25);
+    background: rgba(0, 0, 0, 0.04);
+    color: rgba(0, 0, 0, 0.85);
+  }
+
+  &--edit:hover {
+    border-color: #759ff7;
+    background: rgba(117, 159, 247, 0.06);
+    color: #759ff7;
+  }
+
+  &--danger:hover {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.06);
+    color: #ef4444;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   手机端适配 ≤ @bp-mobile
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: @bp-mobile) {
+  .wg-tab__header {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .wg-tab__body {
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  /* 单列，卡片占满宽度 */
+  .wg-tab__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wg-card {
+    column-gap: 0.625rem;
+  }
+
+  /* 触屏无 hover：操作常显并放大热区 */
+  .wg-card__actions {
+    opacity: 1;
+  }
+
+  .wg-card__action,
+  .wg-tab__add-btn,
+  .wg-detail__btn {
+    min-height: 2.5rem;
+  }
+
+  .wg-card__action {
+    width: 40px;
+    height: 40px;
+  }
+
+  .wg-tab__add-btn {
+    padding: 0.5rem 1rem;
+  }
+
+  .wg-detail__members {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wg-detail__member {
+    min-height: 40px;
+  }
+
+  .wg-detail__btn {
+    flex: 1;
+  }
+
+  /* ── 分页：居中 ── */
+  .wg-tab__pagination {
+    justify-content: center;
+    padding: 0.75rem 0 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-skeleton {
+    animation: none;
+  }
+}

@@ -1,0 +1,261 @@
+<div class="prj-rules">
+  <!-- 无可访问项目空态 -->
+  <div *ngIf="!project && !loading" class="prj-rules__empty">
+    <app-agno-empty-state text="暂无可访问的项目组" size="medium"></app-agno-empty-state>
+  </div>
+
+  <ng-container *ngIf="project || loading">
+    <!-- 顶部操作栏 -->
+    <div class="prj-rules__toolbar">
+      <div class="prj-rules__toolbar-left">
+        <span class="prj-rules__label" *ngIf="project">
+          所属项目组：<strong>{{ project.name }}</strong>
+        </span>
+        <span class="prj-rules__role-hint" *ngIf="!loading && !canManage">
+          当前为只读权限，仅对应项目组管理员或超级管理员可维护项目共享规则
+        </span>
+      </div>
+
+      <button
+        *ngIf="canManage"
+        type="button"
+        class="prj-rules__add-btn"
+        [disabled]="!project?.id"
+        (click)="openCreateModal()"
+      >
+        <i class="ph ph-plus" aria-hidden="true"></i>
+        新增项目规则
+      </button>
+    </div>
+
+    <!-- 加载错误态 -->
+    <div *ngIf="!loading && loadError" class="prj-rules__error" role="alert">
+      <app-agno-empty-state text="项目共享规则加载失败" size="small"></app-agno-empty-state>
+      <button nz-button nzType="default" nzSize="small" (click)="reloadRequested.emit()">重试</button>
+    </div>
+
+    <!-- 规则表格 -->
+    <nz-spin *ngIf="!loadError" [nzSpinning]="loading">
+      <div *ngIf="rules.length > 0; else emptyRulesTpl" class="prj-rules__table-wrap">
+        <nz-table
+          #rulesTable
+          [nzData]="rules"
+          [nzFrontPagination]="false"
+          [nzShowPagination]="false"
+          nzSize="middle"
+        >
+          <thead>
+            <tr>
+              <th>自然语言感知规则</th>
+              <th nzWidth="120px">优先级</th>
+              <th nzWidth="120px">共享状态</th>
+              <th nzWidth="130px">已引用群数</th>
+              <th *ngIf="canManage" nzWidth="140px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rule of rulesTable.data; trackBy: trackByRuleId">
+              <td>
+                <div class="prj-rules__desc">{{ rule.description }}</div>
+              </td>
+              <td>
+                <span class="prj-rules__priority">{{ rule.priority }}</span>
+              </td>
+              <td>
+                <ng-container *ngIf="canManage; else readOnlyStatusTpl">
+                  <nz-switch
+                    nzSize="small"
+                    [ngModel]="rule.enabled"
+                    (ngModelChange)="onToggleRuleEnabled(rule, $event)"
+                    aria-label="切换项目共享规则启停"
+                  ></nz-switch>
+                </ng-container>
+                <ng-template #readOnlyStatusTpl>
+                  <nz-tag [nzColor]="rule.enabled ? 'success' : 'default'">
+                    {{ rule.enabled ? '已启用' : '已停用' }}
+                  </nz-tag>
+                </ng-template>
+              </td>
+              <td>
+                <span class="prj-rules__ref-count">
+                  {{ rule.referenceGroupCount ?? 0 }} 个群
+                </span>
+              </td>
+              <td *ngIf="canManage">
+                <div class="prj-rules__row-actions">
+                  <button
+                    type="button"
+                    class="prj-rules__icon-btn"
+                    aria-label="编辑"
+                    nz-tooltip
+                    nzTooltipTitle="编辑"
+                    (click)="openEditModal(rule)"
+                  >
+                    <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="prj-rules__icon-btn prj-rules__icon-btn--danger"
+                    aria-label="删除"
+                    nz-tooltip
+                    nzTooltipTitle="删除"
+                    [disabled]="impactLoading()"
+                    (click)="openDeleteConfirm(rule)"
+                  >
+                    <i class="ph ph-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
+      </div>
+
+      <ng-template #emptyRulesTpl>
+        <div class="prj-rules__empty" *ngIf="!loading">
+          <app-agno-empty-state
+            [text]="
+              canManage
+                ? '当前项目暂无共享感知规则，点击右上角「新增项目规则」创建'
+                : '当前项目暂无共享感知规则'
+            "
+            size="medium"
+          ></app-agno-empty-state>
+        </div>
+      </ng-template>
+    </nz-spin>
+  </ng-container>
+</div>
+
+<!-- 新增 / 编辑项目规则模态框 -->
+<nz-modal
+  [nzVisible]="formModalVisible()"
+  [nzTitle]="editingRule() ? '编辑项目共享规则' : '新增项目共享规则'"
+  [nzFooter]="null"
+  [nzWidth]="520"
+  [nzCentered]="true"
+  [nzMaskClosable]="false"
+  nzClassName="prj-rule-form-modal"
+  (nzOnCancel)="requestCloseFormModal()"
+>
+  <ng-container *nzModalContent>
+    <div class="prj-rule-form">
+      <div
+        *ngIf="editingRule() as editing"
+        class="prj-rule-form__impact-banner"
+        role="status"
+      >
+        当前规则已被 <strong>{{ editing.referenceGroupCount ?? 0 }}</strong> 个群引用；保存修改后将在所有仍绑定群的下一次感知评估中实时生效。
+      </div>
+
+      <div class="prj-rule-form__field">
+        <label class="prj-rule-form__label">自然语言规则描述</label>
+        <textarea
+          nz-input
+          class="prj-rule-form__textarea"
+          rows="3"
+          [(ngModel)]="formDescription"
+          placeholder="请输入自然语言感知规则，例如：当群成员反馈客户端崩溃或报错堆栈时主动介入排查"
+        ></textarea>
+      </div>
+
+      <div class="prj-rule-form__row">
+        <div class="prj-rule-form__field">
+          <label class="prj-rule-form__label">优先级（0–999，数字越大越优先）</label>
+          <div class="prj-rule-form__priority-line">
+            <nz-input-number
+              class="prj-rule-form__priority-input"
+              [(ngModel)]="formPriority"
+              [nzMin]="0"
+              [nzMax]="999"
+              [nzStep]="1"
+            ></nz-input-number>
+            <span class="prj-rule-form__hint">同优先级按创建先后顺序选取</span>
+          </div>
+        </div>
+
+        <div class="prj-rule-form__field">
+          <label class="prj-rule-form__label">共享启用状态</label>
+          <div>
+            <nz-switch [(ngModel)]="formEnabled" nzSize="small"></nz-switch>
+          </div>
+        </div>
+      </div>
+
+      <div class="prj-rule-form__footer">
+        <button type="button" class="prj-rule-form__btn-cancel" (click)="requestCloseFormModal()">取消</button>
+        <button
+          type="button"
+          class="prj-rule-form__btn-save"
+          [disabled]="!formDescription.trim() || formSubmitting()"
+          (click)="submitRuleForm()"
+        >
+          <span *ngIf="formSubmitting()" nz-icon nzType="loading" nzTheme="outline"></span>
+          保存
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</nz-modal>
+
+<!-- 删除项目规则影响范围确认框（统一 agno-confirm-modal 规范） -->
+<ng-template #deleteImpactConfirmTpl>
+  <div class="agno-confirm-modal__body" *ngIf="deleteImpact() as impact">
+    <h3 class="agno-confirm-modal__title">确认删除此项目共享规则？</h3>
+    <p class="agno-confirm-modal__text">
+      <ng-container *ngIf="impact.referencingGroupCount > 0; else zeroRefTextTpl">
+        该规则当前正被 <strong>{{ impact.referencingGroupCount }}</strong> 个群引用。确认删除后将立即解除全部群引用（不影响各群自有规则）：
+      </ng-container>
+      <ng-template #zeroRefTextTpl>
+        该规则当前被 <strong>0</strong> 个群引用。确认后将删除该共享规则（不影响各群自有规则）。
+      </ng-template>
+    </p>
+    <ul class="prj-delete-impact-list" *ngIf="impact.referencingGroups.length > 0">
+      <li *ngFor="let g of impact.referencingGroups">
+        {{ g.name || g.imSessionId }}（{{ g.imSessionId }}）
+      </li>
+    </ul>
+    <div class="agno-confirm-modal__footer">
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        [disabled]="deleteSubmitting()"
+        (click)="cancelDeleteRule()"
+      >
+        取消
+      </button>
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        [disabled]="deleteSubmitting()"
+        (click)="confirmDeleteRule()"
+      >
+        确认删除
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- 放弃表单未保存编辑确认框 -->
+<ng-template #discardFormConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <h3 class="agno-confirm-modal__title">放弃未保存的项目规则编辑？</h3>
+    <p class="agno-confirm-modal__text">关闭弹窗将丢弃当前未保存的修改内容，是否确认放弃？</p>
+    <div class="agno-confirm-modal__footer">
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="cancelDiscardForm()"
+      >
+        继续编辑
+      </button>
+      <button
+        type="button"
+        class="agno-confirm-modal__btn agno-confirm-modal__btn--confirm agno-confirm-modal__btn--danger"
+        (click)="confirmDiscardForm()"
+      >
+        放弃
+      </button>
+    </div>
+  </div>
+</ng-template>

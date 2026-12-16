@@ -1,0 +1,42 @@
+﻿daphne==4.2.1
+django==4.2.23
+django-celery-beat==2.8.1
+django-filter==25.1
+djangorestframework==3.16.0
+python-dotenv==1.2.3
+setuptools==79.0.1
+celery==5.5.3
+channels==4.3.2
+channels-redis==4.3.0
+drf-yasg==1.21.7
+minio==7.2.20
+kubernetes==36.0.0
+openai==2.28.0
+opensandbox==0.1.9
+pika==1.4.1
+cryptography==44.0.0
+pycryptodome==3.23.0
+pydash==8.0.5
+psycopg2==2.9.9
+python-jose==3.3.0
+pytz==2023.3
+redis==6.4.0
+requests==2.32.5
+social-auth-app-django==5.2.0
+# social-auth-app-django 5.2.0 仍从 social_core.exceptions 导入 MissingBackend，
+# 而 social-auth-core 5.0.0+ 重写了异常体系（MissingBackend 等被移除），
+# 不锁版本会解析到 7.x 并在 import 阶段直接 ImportError。
+social-auth-core==4.8.0
+urllib3==2.4.0
+uvicorn==0.35.0
+websockets==16.0.0
+httpx==0.28.1
+boto3==1.38.0
+openpyxl==3.1.5
+# Django 并行测试 runner (--parallel=N) 依赖 tblib 才能把失败用例的 traceback
+# pickle 回主进程；缺它时一旦有失败用例就会以 "cannot pickle 'traceback' object"
+# 崩掉整个并行 pool。仅测试用途，不影响运行时。
+tblib==3.2.2
+
+# 多进程（uvicorn --workers N / celery）安全的文件轮转 handler，见 aiplatform/settings.py 的 LOGGING
+concurrent-log-handler==0.9.31

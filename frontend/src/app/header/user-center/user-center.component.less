@@ -1,0 +1,97 @@
+.app-header {
+  background: var(--app-bg-elevated);
+  border-bottom: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.app-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 28px;
+}
+
+.app-header__logo {
+  text-decoration: none;
+  color: var(--app-text);
+  transition: opacity 0.2s var(--app-ease);
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
+.app-header__logo-text {
+  font-family: var(--app-font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-header__btn-login {
+  font-family: var(--app-font-body) !important;
+  font-weight: 500 !important;
+  padding: 8px 20px !important;
+  border-radius: var(--app-radius) !important;
+  border: 1px solid var(--app-border) !important;
+  color: var(--app-accent) !important;
+  background: transparent !important;
+  transition: color 0.2s var(--app-ease), border-color 0.2s var(--app-ease), background 0.2s var(--app-ease) !important;
+  &:hover {
+    color: var(--app-accent-hover) !important;
+    border-color: var(--app-accent) !important;
+    background: rgba(45, 74, 62, 0.06) !important;
+  }
+}
+
+.app-header__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--app-radius);
+  color: var(--app-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.2s var(--app-ease);
+  &:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.app-header__name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-header__chevron {
+  font-size: 12px;
+  opacity: 0.6;
+  transition: transform 0.2s var(--app-ease);
+}
+
+.app-header__user:hover .app-header__chevron {
+  transform: rotate(180deg);
+}
+
+::ng-deep .app-header__dropdown.ant-dropdown {
+  .ant-dropdown-menu {
+    border-radius: var(--app-radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    padding: 6px;
+  }
+  .ant-dropdown-menu-item {
+    border-radius: 6px;
+    transition: background 0.15s var(--app-ease);
+  }
+}

@@ -1,0 +1,109 @@
+<div class="agno-changelog">
+  <div class="agno-changelog__header-wrap">
+    <div class="agno-changelog__header">
+      <h3>
+        <img class="agno-changelog__title-mark" src="assets/homepage/Star.png" alt="" aria-hidden="true" />
+        更新日志
+      </h3>
+      <p>我们持续进行功能和体验的升级，在这里可以查看平台的最新动态。如有更多问题，请联系我们。</p>
+    </div>
+    <!-- 管理员专属操作区 -->
+    <div class="agno-changelog__admin-bar" *ngIf="isSysAdmin">
+      <button type="button" nz-button nzType="primary" class="agno-changelog__create-btn" (click)="openCreateNote()">
+        <span nz-icon nzType="plus" nzTheme="outline"></span>
+        新建
+      </button>
+    </div>
+  </div>
+
+  <div class="agno-changelog__content">
+    <!-- 加载中 -->
+    <div class="agno-changelog__loading" *ngIf="changelogLoading">
+      <nz-spin nzSimple [nzSize]="'default'"></nz-spin>
+    </div>
+
+    <!-- 加载失败 -->
+    <div class="agno-changelog__error-state" *ngIf="!changelogLoading && changelogLoadError">
+      <span nz-icon nzType="wifi" nzTheme="outline" style="font-size:28px; color: var(--agent-muted);"></span>
+      <span>加载失败</span>
+      <button type="button" nz-button nzType="link" (click)="loadChangelog()">点击重试</button>
+    </div>
+
+    <!-- 空状态 -->
+    <app-agno-empty-state *ngIf="!changelogLoading && !changelogLoadError && changelogList.length === 0"
+      text="暂无更新记录" size="medium"></app-agno-empty-state>
+
+    <!-- 列表 -->
+    <div class="agno-changelog__list" *ngIf="!changelogLoading && !changelogLoadError && changelogList.length > 0">
+      <div class="agno-changelog__version" *ngFor="let log of changelogList">
+        <div class="agno-changelog__version-header">
+          <span class="agno-changelog__version-dot">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="12" r="12" fill="currentColor" />
+              <path d="M7.5 12.5l3 3 6-6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round" fill="none" />
+            </svg>
+          </span>
+          <span class="agno-changelog__version-tag">{{ log.version }}</span>
+          <!-- 管理员：状态徽标 + 操作栏 -->
+          <ng-container *ngIf="isSysAdmin">
+            <span class="agno-changelog__status-badge" [class.agno-changelog__status-badge--draft]="!log.released"
+              [class.agno-changelog__status-badge--published]="log.released">
+              {{ log.released ? '已发布' : '草稿' }}
+            </span>
+            <div class="agno-changelog__version-actions">
+              <button type="button" nz-button nzType="link" nzSize="small" class="agno-changelog__action-btn"
+                (click)="openEditNote(log)">
+                <span nz-icon nzType="edit" nzTheme="outline"></span>
+                编辑
+              </button>
+              <button type="button" nz-button nzType="link" nzSize="small" class="agno-changelog__action-btn"
+                *ngIf="!log.released" (click)="publishNote(log)">
+                <span nz-icon nzType="cloud-upload" nzTheme="outline"></span>
+                发布
+              </button>
+              <button type="button" nz-button nzType="link" nzSize="small"
+                class="agno-changelog__action-btn agno-changelog__action-btn--warn" *ngIf="log.released"
+                (click)="unpublishNote(log)">
+                <span nz-icon nzType="download" nzTheme="outline"></span>
+                下架
+              </button>
+              <button type="button" nz-button nzType="link" nzSize="small"
+                class="agno-changelog__action-btn agno-changelog__action-btn--danger"
+                (click)="confirmDeleteNote(log, deleteConfirmTpl)">
+                <span nz-icon nzType="delete" nzTheme="outline"></span>
+                删除
+              </button>
+            </div>
+          </ng-container>
+        </div>
+        <div class="agno-changelog__version-meta">
+          <span class="agno-changelog__version-date">{{ log.releaseDate }}</span>
+          <span class="agno-changelog__version-title" *ngIf="log.platform">{{ log.platform }}</span>
+        </div>
+        <!-- 富文本内容 -->
+        <div class="agno-changelog__version-body" [innerHTML]="sanitizeHtml(log.content)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗模板（agno-confirm-modal 全局规范） -->
+<ng-template #deleteConfirmTpl>
+  <div class="agno-confirm-modal__body">
+    <div class="agno-confirm-modal__icon agno-confirm-modal__icon--danger">
+      <span nz-icon nzType="delete" nzTheme="outline"></span>
+    </div>
+    <div class="agno-confirm-modal__title">确认删除此版本日志？</div>
+    <div class="agno-confirm-modal__footer">
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--cancel"
+        (click)="deleteConfirmModalRef?.close()">
+        取消
+      </button>
+      <button type="button" class="agno-confirm-modal__btn agno-confirm-modal__btn--danger"
+        (click)="executeDeleteNote(deleteConfirmModalRef?.getConfig()?.nzData)">
+        确认删除
+      </button>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,191 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.data-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--agent-bg);
+
+  &__header {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 6px 0 18px;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--agent-font-body);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--agent-primary);
+    flex-shrink: 0;
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--agent-muted);
+  }
+
+  // Pill segmented tabs — primary near-black on active
+  &__nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--agent-surface-subtle);
+    border: 1px solid var(--agent-border-light);
+    border-radius: 999px;
+  }
+
+  &__role-select {
+    width: 200px;
+    flex-shrink: 0;
+  }
+
+  &__tab {
+    padding: 7px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--agent-text-secondary);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    transition:
+      color 0.18s ease,
+      background 0.18s ease,
+      transform 0.18s ease;
+
+    &:hover:not(.data-dashboard__tab--active) {
+      color: var(--agent-primary);
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &--active {
+      background: var(--agent-primary);
+      color: #ffffff;
+      font-weight: 500;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 20px 6px 20px 18px;
+  }
+
+  &__placeholder {
+    height: 100%;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--agent-border-light);
+    border-radius: 12px;
+    background: var(--agent-bg-secondary);
+  }
+}
+
+// ============ 角色 nz-select pill 化 ============
+:host ::ng-deep .data-dashboard__role-select {
+  .ant-select-selector {
+    border-radius: 999px !important;
+    padding: 0 16px !important;
+    height: 32px !important;
+    border-color: var(--agent-border) !important;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .ant-select-selection-item,
+  .ant-select-selection-placeholder {
+    line-height: 30px !important;
+    font-size: 13px;
+    color: var(--agent-primary);
+  }
+
+  .ant-select-arrow {
+    color: var(--agent-muted);
+  }
+
+  &.ant-select-focused .ant-select-selector,
+  &:hover .ant-select-selector {
+    border-color: var(--agent-accent) !important;
+  }
+
+  &.ant-select-focused .ant-select-selector {
+    box-shadow: var(--agent-focus-ring) !important;
+  }
+}
+
+// ============ 部门级联 pill 化（复用角色下拉风格） ============
+:host ::ng-deep .data-dashboard__scope-cascader {
+  width: 250px;
+  flex-shrink: 0;
+
+  .ant-select-selector {
+    border-radius: 999px !important;
+    padding: 0 16px !important;
+    height: 32px !important;
+    border-color: var(--agent-border) !important;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .ant-select-selection-item,
+  .ant-select-selection-placeholder {
+    line-height: 30px !important;
+    font-size: 13px;
+    color: var(--agent-primary);
+  }
+
+  .ant-select-selection-search-input {
+    height: 30px !important;
+  }
+
+  .ant-select-arrow,
+  .ant-select-clear {
+    color: var(--agent-muted);
+  }
+
+  &.ant-select-focused .ant-select-selector,
+  &:hover .ant-select-selector {
+    border-color: var(--agent-accent) !important;
+  }
+
+  &.ant-select-focused .ant-select-selector {
+    box-shadow: var(--agent-focus-ring) !important;
+  }
+}

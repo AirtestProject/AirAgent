@@ -1,0 +1,184 @@
+<div class="agno-redmine-config">
+  <header class="agno-redmine-config__top">
+    <div class="agno-redmine-config__intro">
+      <p class="agno-redmine-config__desc">
+        「系统管理」Redmine人员同步也在此处配置。
+      </p>
+    </div>
+    <span class="agno-redmine-config__badge" *ngIf="configSaved"
+      [class.agno-redmine-config__badge--ready]="defaultsConfigured">
+      <i class="ph ph-check-circle" aria-hidden="true"></i>
+      {{ defaultsConfigured ? '已配置 · 含默认字段' : '已保存基础配置' }}
+    </span>
+  </header>
+
+  <div class="agno-redmine-config__body">
+    <div *ngIf="loading" class="agno-redmine-config__loading">
+      <nz-spin nzSimple></nz-spin>
+      <span>加载配置中…</span>
+    </div>
+
+    <section class="agno-redmine-config__card" *ngIf="!loading">
+      <form class="agno-redmine-config__form" [formGroup]="form" (ngSubmit)="saveConfig()">
+        <div class="agno-redmine-config__field">
+          <label class="agno-redmine-config__label" for="redmine-host">
+            Redmine域名<span class="agno-redmine-config__required" aria-hidden="true">*</span>
+          </label>
+          <input id="redmine-host" class="agno-redmine-config__input" nz-input formControlName="host"
+            placeholder="例如 redmine.example.com" (blur)="onHostBlur()"
+            [class.agno-redmine-config__input--error]="form.controls.host.dirty && form.controls.host.invalid" />
+          <p class="agno-redmine-config__error" *ngIf="form.controls.host.dirty && form.controls.host.invalid">
+            请输入Redmine域名
+          </p>
+        </div>
+
+        <div class="agno-redmine-config__group">
+          <div class="agno-redmine-config__group-head">
+            <h3 class="agno-redmine-config__group-title">BUG单项目</h3>
+            <span class="agno-redmine-config__count">已配置 {{ bugProjects.length }} 组</span>
+          </div>
+          <p class="agno-redmine-config__group-desc">每组登记一个 BUG 单项目及其跟踪标签、对应需求看板，并可单独填写该组的提单默认字段。</p>
+
+          <div formArrayName="bugProjects" class="agno-redmine-config__rows">
+            <div class="agno-redmine-config__row agno-redmine-config__row--bug"
+              *ngFor="let row of bugProjects.controls; let i = index" [formGroupName]="i">
+              <div class="agno-redmine-config__field">
+                <label class="agno-redmine-config__label" [for]="'redmine-project-' + i">
+                  项目名称<span class="agno-redmine-config__required" aria-hidden="true">*</span>
+                </label>
+                <input [id]="'redmine-project-' + i" class="agno-redmine-config__input" nz-input #projectInput
+                  formControlName="project" [nzAutocomplete]="projectAuto" placeholder="输入或选择Redmine项目名称"
+                  (input)="onOptionInput('project', i, projectInput.value)" (focus)="onOptionInput('project', i, projectInput.value)"
+                  (blur)="onBugProjectBlur(i)"
+                  [class.agno-redmine-config__input--error]="row.controls.project.dirty && row.controls.project.invalid" />
+                <nz-autocomplete [nzDataSource]="optionRows.project[i]" #projectAuto></nz-autocomplete>
+                <p class="agno-redmine-config__error" *ngIf="row.controls.project.dirty && row.controls.project.invalid">
+                  请输入项目名称
+                </p>
+              </div>
+
+              <div class="agno-redmine-config__field">
+                <label class="agno-redmine-config__label" [for]="'redmine-tracker-' + i">
+                  跟踪标签<span class="agno-redmine-config__required" aria-hidden="true">*</span>
+                </label>
+                <nz-select [id]="'redmine-tracker-' + i" class="agno-redmine-config__input" formControlName="tracker"
+                  nzShowSearch nzAllowClear [nzLoading]="bugRowStates[i].trackerLoading"
+                  [nzPlaceHolder]="bugRowStates[i].options.length ? '请选择跟踪标签' : '请先填写域名与项目名称'"
+                  [class.agno-redmine-config__input--error]="row.controls.tracker.dirty && row.controls.tracker.invalid">
+                  <nz-option *ngFor="let t of bugRowStates[i].options" [nzLabel]="t.name" [nzValue]="t.name"></nz-option>
+                </nz-select>
+                <p class="agno-redmine-config__error" *ngIf="row.controls.tracker.dirty && row.controls.tracker.invalid">
+                  请输入跟踪标签
+                </p>
+              </div>
+
+              <div class="agno-redmine-config__field">
+                <label class="agno-redmine-config__label" [for]="'redmine-board-' + i">对应需求看板</label>
+                <input
+                  nz-input
+                  #boardInput
+                  [id]="'redmine-board-' + i"
+                  class="agno-redmine-config__input"
+                  formControlName="issueProject"
+                  [nzAutocomplete]="boardAuto"
+                  [placeholder]="projectOptions.length ? '输入或选择需求看板' : '请先填写Redmine域名'"
+                  (input)="onOptionInput('board', i, boardInput.value)"
+                  (focus)="onOptionInput('board', i, boardInput.value)"
+                />
+                <nz-autocomplete [nzDataSource]="optionRows.board[i]" #boardAuto></nz-autocomplete>
+              </div>
+
+              <button type="button" class="agno-redmine-config__row-defaults"
+                [disabled]="bugRowStates[i].fieldsLoading" title="填写本组提单默认字段，只对当前这组生效"
+                (click)="openDefaultFields(i)">
+                <nz-spin *ngIf="bugRowStates[i].fieldsLoading" nzSimple nzSize="small"></nz-spin>
+                <i *ngIf="!bugRowStates[i].fieldsLoading" class="ph ph-sliders-horizontal" aria-hidden="true"></i>
+                <span>
+                  {{ bugRowStates[i].fieldsLoading ? '加载…' : (bugRowStates[i].hasDefaults ? '编辑默认字段' : '填写默认字段') }}
+                </span>
+              </button>
+
+              <button type="button" class="agno-redmine-config__row-remove" [disabled]="bugProjects.length <= 1"
+                [attr.aria-label]="'删除第 ' + (i + 1) + ' 组 BUG 单项目'"
+                [attr.title]="bugProjects.length <= 1 ? '至少保留一组' : '删除'"
+                (click)="removeBugProject(i)">
+                <i class="ph ph-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="agno-redmine-config__add" (click)="addBugProject()">
+            <i class="ph ph-plus" aria-hidden="true"></i>
+            <span>添加 BUG 单项目</span>
+          </button>
+        </div>
+
+        <div class="agno-redmine-config__group">
+          <div class="agno-redmine-config__group-head">
+            <h3 class="agno-redmine-config__group-title">需求单项目</h3>
+            <span class="agno-redmine-config__count">已配置 {{ pipelineProjects.length }} 个项目</span>
+          </div>
+          <p class="agno-redmine-config__group-desc">每个项目单独登记对应管线的Redmine字段名，需求单将按此匹配；同名项目不可重复。</p>
+
+          <div formArrayName="pipelineProjects" class="agno-redmine-config__rows">
+            <div class="agno-redmine-config__row" *ngFor="let row of pipelineProjects.controls; let i = index"
+              [formGroupName]="i">
+              <div class="agno-redmine-config__field">
+                <label class="agno-redmine-config__label" [for]="'redmine-pipeline-project-' + i">
+                  项目名称<span class="agno-redmine-config__required" aria-hidden="true">*</span>
+                </label>
+                <input [id]="'redmine-pipeline-project-' + i" class="agno-redmine-config__input" nz-input
+                  #pipelineProjectInput formControlName="project" [nzAutocomplete]="pipelineProjectAuto"
+                  placeholder="输入或选择需求单Redmine项目名称"
+                  (input)="onOptionInput('pipeline', i, pipelineProjectInput.value)"
+                  (focus)="onOptionInput('pipeline', i, pipelineProjectInput.value)"
+                  [class.agno-redmine-config__input--error]="(row.controls.project.dirty && row.controls.project.invalid) || duplicateProjectRows.has(i)" />
+                <nz-autocomplete [nzDataSource]="optionRows.pipeline[i]" #pipelineProjectAuto></nz-autocomplete>
+                <p class="agno-redmine-config__error" *ngIf="row.controls.project.dirty && row.controls.project.invalid">
+                  请输入项目名称
+                </p>
+                <p class="agno-redmine-config__error" *ngIf="duplicateProjectRows.has(i) && !row.controls.project.invalid">
+                  项目名称不可重复
+                </p>
+              </div>
+
+              <div class="agno-redmine-config__field">
+                <label class="agno-redmine-config__label" [for]="'redmine-pipeline-name-' + i">
+                  管线的Redmine字段名<span class="agno-redmine-config__required" aria-hidden="true">*</span>
+                </label>
+                <input [id]="'redmine-pipeline-name-' + i" class="agno-redmine-config__input" nz-input
+                  formControlName="pipelineName" placeholder="请输入管线的Redmine字段名"
+                  [class.agno-redmine-config__input--error]="row.controls.pipelineName.dirty && row.controls.pipelineName.invalid" />
+                <p class="agno-redmine-config__error"
+                  *ngIf="row.controls.pipelineName.dirty && row.controls.pipelineName.invalid">
+                  请输入管线的Redmine字段名
+                </p>
+              </div>
+
+              <button type="button" class="agno-redmine-config__row-remove" [disabled]="pipelineProjects.length <= 1"
+                [attr.aria-label]="'删除第 ' + (i + 1) + ' 个需求单项目'"
+                [attr.title]="pipelineProjects.length <= 1 ? '至少保留一个项目' : '删除'"
+                (click)="removePipelineProject(i)">
+                <i class="ph ph-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="agno-redmine-config__add" (click)="addPipelineProject()">
+            <i class="ph ph-plus" aria-hidden="true"></i>
+            <span>添加需求单项目</span>
+          </button>
+        </div>
+
+        <div class="agno-redmine-config__actions">
+          <button type="submit" class="agno-redmine-config__btn agno-redmine-config__btn--primary"
+            [disabled]="saving">
+            <nz-spin *ngIf="saving" nzSimple nzSize="small"></nz-spin>
+            <i *ngIf="!saving" class="ph ph-floppy-disk" aria-hidden="true"></i>
+            <span>{{ saving ? '保存中…' : '保存配置' }}</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>

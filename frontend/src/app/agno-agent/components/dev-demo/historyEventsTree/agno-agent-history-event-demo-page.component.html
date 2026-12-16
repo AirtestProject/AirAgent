@@ -1,0 +1,69 @@
+<div class="history-event-demo-page">
+  <div class="history-event-demo-page__header">
+    <button type="button" class="history-event-demo-page__back" (click)="backToChat()">
+      返回会话
+    </button>
+    <div class="history-event-demo-page__title">消息事件树</div>
+    <div class="history-event-demo-page__meta">
+      <span>session: {{ sessionId || '-' }}</span>
+      <span>run: {{ runId || '-' }}</span>
+    </div>
+  </div>
+
+  <div *ngIf="missingData" class="history-event-demo-page__empty">
+    未找到该 run 的历史数据，请先从会话列表加载历史消息后再进入。
+  </div>
+
+  <div *ngIf="!missingData && treeRoot as root" class="event-tree">
+    <ng-container *ngTemplateOutlet="treeNodeTpl; context: { $implicit: root, depth: 0 }"></ng-container>
+  </div>
+
+  <ng-template #treeNodeTpl let-node let-depth="depth">
+    <div
+      class="event-tree__item"
+      [class.event-tree__item--child]="depth > 0"
+      [style.--parent-branch-left.px]="(depth - 1) * 16 + 9"
+    >
+      <div class="event-tree__node" [style.paddingLeft.px]="depth * 16">
+        <span
+          *ngIf="depth > 0"
+          class="event-tree__connector"
+          [style.left.px]="(depth - 1) * 16 + 9"
+        ></span>
+        <button
+          *ngIf="node.children.length > 0"
+          type="button"
+          class="event-tree__toggle"
+          (click)="toggleNode(node)"
+        >
+          {{ node.expanded ? '-' : '+' }}
+        </button>
+        <span *ngIf="node.children.length === 0" class="event-tree__leaf-gap"></span>
+        <span
+          class="event-tree__label"
+          [class.event-tree__label--clickable]="!!node.event"
+          (click)="node.event && openEventDetail(node)"
+          [attr.title]="node.event ? '点击查看详情' : null"
+        >{{ node.label }}</span>
+      </div>
+
+      <div *ngIf="node.expanded" class="event-tree__children">
+        <ng-container *ngFor="let child of node.children; trackBy: trackByNode">
+          <ng-container *ngTemplateOutlet="treeNodeTpl; context: { $implicit: child, depth: depth + 1 }"></ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </ng-template>
+
+  <nz-modal
+    [nzVisible]="detailVisible"
+    nzTitle="事件原始消息"
+    [nzFooter]="null"
+    [nzWidth]="840"
+    (nzOnCancel)="closeEventDetail()"
+  >
+    <ng-container *nzModalContent>
+      <pre class="history-event-demo-page__json">{{ selectedEventJson || '(空)' }}</pre>
+    </ng-container>
+  </nz-modal>
+</div>

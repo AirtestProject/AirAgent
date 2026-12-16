@@ -1,0 +1,120 @@
+<!--
+  创建 Im 澄清群弹窗（digital-workers 设计语言：#759FF7 accent、8px 控件、12px 卡片）
+  仅成员选择：顶部动态 tag（可删）+ 下方多选列表；当前用户置顶且锁定。
+  打开后按 Im-group → redmine-ticket → group_user 顺序解析成员来源。
+-->
+
+<!-- 加载视图 -->
+<div *ngIf="view === 'loading'" class="im-modal__body im-modal__loading">
+  <span class="im-modal__loading-spinner" aria-hidden="true"></span>
+  <span class="im-modal__loading-text">正在获取群信息…</span>
+</div>
+
+<!-- 成员选择视图 -->
+<div *ngIf="view === 'form'" class="im-modal__body">
+  <div class="im-modal__form">
+    <!-- 需求管理系统 URL（可编辑）+ 刷新按钮 -->
+    <div class="im-modal__field">
+      <label class="im-modal__label">Redmine工单 URL</label>
+      <div class="im-modal__url-row">
+        <input nz-input class="im-modal__url-input" placeholder="请输入Redmine工单 URL"
+          [(ngModel)]="urlValue" [disabled]="creating" />
+        <button type="button" class="im-modal__refresh-btn" title="点击刷新相关人员"
+          nz-tooltip nzTooltipTitle="点击刷新相关人员" [disabled]="!canRefresh" (click)="refresh()">
+          <span *ngIf="refreshing" class="im-modal__refresh-spinner" aria-hidden="true"></span>
+          <svg *ngIf="!refreshing" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 4v6h-6"></path>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 群成员（多选） -->
+    <div class="im-modal__field">
+      <div class="im-modal__label-row">
+        <label class="im-modal__label">群成员</label>
+        <span class="im-modal__label-count" *ngIf="selectedMembers.length">已选 {{ selectedMembers.length }} 人</span>
+      </div>
+
+      <!-- 选中人员 tag（可删除） -->
+      <div class="im-modal__chips" *ngIf="selectedMembers.length > 0">
+        <span class="im-modal__chip" *ngFor="let m of selectedMembers; trackBy: trackByMember"
+          [class.im-modal__chip--locked]="m.locked">
+          <span class="im-modal__chip-name">{{ m.name }}</span>
+          <button *ngIf="!m.locked" type="button" class="im-modal__chip-x"
+            (click)="removeMember(m)" aria-label="移除">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </span>
+      </div>
+
+      <!-- 成员列表 -->
+      <div class="im-modal__members">
+        <div class="im-modal__member" *ngFor="let m of members; trackBy: trackByMember"
+          [class.im-modal__member--locked]="m.locked">
+          <label nz-checkbox [nzChecked]="m.selected" [nzDisabled]="m.locked || creating"
+            (nzCheckedChange)="toggleMember(m)">
+            <span class="im-modal__member-name">{{ m.name }}</span>
+            <span class="im-modal__member-email" *ngIf="m.email">{{ m.email }}</span>
+          </label>
+          <span class="im-modal__member-tag" *ngIf="m.isCurrentUser">我</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- footer -->
+  <div class="im-modal__footer">
+    <button nz-button class="im-modal__btn im-modal__btn--cancel" (click)="close()"
+      [disabled]="creating">取消</button>
+    <button nz-button nzType="primary" class="im-modal__btn im-modal__btn--confirm"
+      (click)="confirm()" [disabled]="!canCreate" [nzLoading]="creating">确认创建</button>
+  </div>
+</div>
+
+<!-- 成功视图 -->
+<div *ngIf="view === 'success'" class="im-modal__body im-modal__success">
+  <div class="im-modal__success-icon" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="9 12 11 14 15 9"></polyline>
+    </svg>
+  </div>
+  <div class="im-modal__success-title">已成功创建{{ imName }}群</div>
+  <div class="im-modal__success-text" *ngIf="successGroupId">群号为 {{ successGroupId }}</div>
+  <div class="im-modal__footer im-modal__footer--center">
+    <button nz-button nzType="primary" class="im-modal__btn" (click)="close()">知道了</button>
+  </div>
+</div>
+
+<!-- 群已存在视图 -->
+<div *ngIf="view === 'group-exists'" class="im-modal__body im-modal__exists">
+  <div class="im-modal__exists-icon" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+      <circle cx="9" cy="7" r="4"></circle>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+    </svg>
+  </div>
+  <div class="im-modal__exists-title">该会话已创建 {{ imName }} 群</div>
+  <div class="im-modal__exists-row" *ngIf="existingGroup?.groupName">
+    <span class="im-modal__exists-label">群名称</span>
+    <span class="im-modal__exists-value">{{ existingGroup?.groupName }}</span>
+  </div>
+  <div class="im-modal__exists-row" *ngIf="existingGroup?.imGroupId">
+    <span class="im-modal__exists-label">群号</span>
+    <span class="im-modal__exists-value">{{ existingGroup?.imGroupId }}</span>
+  </div>
+  <div class="im-modal__footer im-modal__footer--center">
+    <button *ngIf="canOpenIm" nz-button nzType="primary" class="im-modal__btn" (click)="gotoImGroup()">前往 {{ imName }} 群</button>
+  </div>
+</div>
