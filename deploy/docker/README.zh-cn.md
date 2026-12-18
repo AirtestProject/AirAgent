@@ -93,7 +93,7 @@ GitHub OAuth App 的回调路径为 `/social/complete/github/`。本机默认端
 
 使用文件功能时，在 `envs/backend.env` 中保留 `STORAGE_TYPE=s3`，并设置 `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`、`S3_BUCKET_NAME` 和存储服务对应的 `S3_REGION`。存储桶可以提前创建。`S3_BASE_PATH` 和 `S3_PREFIX` 可按存储布局填写。
 
-`S3_ENDPOINT` 使用完整的 HTTP 或 HTTPS 地址。后端容器需要能访问该地址。网页直传文件时，浏览器也需要能访问该地址，存储桶的 CORS 设置需要允许 QA Agent 的网页来源。只体验文字对话时，S3 参数可以留空。
+`S3_ENDPOINT` 使用完整的 HTTP 或 HTTPS 地址。后端容器需要能访问该地址。网页直传文件时，浏览器也需要能访问该地址，存储桶的 CORS 设置需要允许 AirAgent 的网页来源。只体验文字对话时，S3 参数可以留空。
 
 ## 启动与日常操作
 
@@ -103,7 +103,7 @@ docker compose up -d --wait
 docker compose ps
 ```
 
-浏览器通过配置好的 nginx 地址访问 QA Agent。对外提供服务时，可以在前置代理配置 HTTPS，并通过防火墙限制 nginx 入口的访问范围。数据库、Redis 和 Consul 由 Compose 网络提供给应用。
+浏览器通过配置好的 nginx 地址访问 AirAgent。对外提供服务时，可以在前置代理配置 HTTPS，并通过防火墙限制 nginx 入口的访问范围。数据库、Redis 和 Consul 由 Compose 网络提供给应用。
 
 修改环境变量或更换镜像后，再运行 `docker compose up -d --wait`，让 Compose 应用新配置。日常停机可以使用 `docker compose down`，数据继续保存在命名卷里。升级前可备份 PostgreSQL 和独立部署的对象存储。`docker compose down -v` 会删除 Compose 的数据卷。
 

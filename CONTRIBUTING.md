@@ -1,6 +1,6 @@
-# Contributing to QA Agent
+# Contributing to AirAgent
 
-Thank you for helping improve QA Agent. This guide describes the contribution
+Thank you for helping improve AirAgent. This guide describes the contribution
 workflow and the rules that keep the public repository independent of any private
 environment.
 

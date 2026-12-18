@@ -2,7 +2,7 @@
 
 [English](configuration.md) · [快速开始](getting-started.zh-cn.md) · [Docker Compose 部署](../deploy/docker/README.zh-cn.md)
 
-这份文档面向使用公开版 QA Agent 的部署者。环境变量表以公开 Compose 模板为准，前端配置和应用 YAML 以公开源码为准。使用登录、文件上传或链路追踪等功能时，可以直接查对应的配置项。
+这份文档面向使用公开版 AirAgent 的部署者。环境变量表以公开 Compose 模板为准，前端配置和应用 YAML 以公开源码为准。使用登录、文件上传或链路追踪等功能时，可以直接查对应的配置项。
 
 ## 配置文件放在哪里
 

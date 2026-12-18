@@ -1,6 +1,6 @@
 # Architecture
 
-QA Agent is organized as three self-contained components in one repository. They
+AirAgent is organized as three self-contained components in one repository. They
 communicate through APIs and do not share code.
 
 ```text

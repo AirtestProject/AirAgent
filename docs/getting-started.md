@@ -2,7 +2,7 @@
 
 [简体中文](getting-started.zh-cn.md)
 
-The full-stack Compose setup in `deploy/docker` runs QA Agent on a single host.
+The full-stack Compose setup in `deploy/docker` runs AirAgent on a single host.
 It starts the application, PostgreSQL, Redis, and Consul. nginx serves the web
 interface and forwards API requests.
 

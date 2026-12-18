@@ -1,6 +1,6 @@
 # Examples
 
-Minimal, runnable examples that show how to use QA Agent without deploying the full
+Minimal, runnable examples that show how to use AirAgent without deploying the full
 web application.
 
 - [Digital workers](digital_workers/README.md) — three standalone Agno agents

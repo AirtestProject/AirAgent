@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-This is the public QA Agent monorepo. Everything committed here may be published;
+This is the public AirAgent monorepo. Everything committed here may be published;
 never add internal-only information.
 
 ## Layout

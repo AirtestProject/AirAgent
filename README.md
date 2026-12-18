@@ -1,10 +1,10 @@
-# QA Agent
+# AirAgent
 
 [简体中文](README.zh-cn.md)
 
-**QA-Agent was originally developed for game testing, but it can be used in any scenario that requires multiple agents to work together.**
+**AirAgent was originally developed for game testing, but it can be used in any scenario that requires multiple agents to work together.**
 
-QA Agent is an open-source platform for building and running multi-agent workflows.
+AirAgent is an open-source platform for building and running AirAgent workflows.
 A web frontend and backend manage sessions, tasks, and human-in-the-loop (HITL)
 runs; an orchestration service plans work, calls agents and tools, and streams
 progress over Server-Sent Events (SSE).
@@ -38,7 +38,7 @@ sibling component. `deploy/`, `docs/`, and `examples/` hold product-level resour
 
 ## Quick start
 
-The full-stack Compose setup in `deploy/docker` runs QA Agent on a single host.
+The full-stack Compose setup in `deploy/docker` runs AirAgent on a single host.
 It uses one application image and starts PostgreSQL, Redis, and Consul alongside
 it. The first browser run uses GitHub OAuth and an OpenAI-compatible model
 provider. [Getting started](docs/getting-started.md) ·
@@ -72,7 +72,7 @@ provider. [Getting started](docs/getting-started.md) ·
 In a QA workflow, a requirements worker identifies what to verify, a test design
 worker turns those findings into test cases, an execution worker runs the cases,
 and a results analysis worker uses the outcomes to prepare a test report for
-review. QA Agent coordinates the handoffs within a single run.
+review. AirAgent coordinates the handoffs within a single run.
 
 ## Documentation
 

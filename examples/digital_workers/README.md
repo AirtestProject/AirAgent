@@ -37,7 +37,7 @@ Server-Sent Events: the execution step is an agent step, so its tool calls and
 content reach the caller while it runs. Set `stream` to `false` to wait for the
 final result only. All four workers accept natural-language input.
 
-## Register with QA Agent
+## Register with AirAgent
 
 See [Register the demo workers](../README.md#register-the-demo-workers) to add
 all four workers to the `_demo` project with the registration script.
