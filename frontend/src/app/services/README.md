@@ -5,7 +5,7 @@
 | Folder | Scope |
 |--------|--------|
 | `core/` | HTTP, WebSocket, user / role, global state, IM, plugin bridge, S3 |
-| `chat/` | Chat state, WS stream, input, multi-agent API, context queue |
+| `chat/` | Chat state, WS stream, input, AirAgent API, context queue |
 | `data-dashboard/` | Data dashboard HTTP / WS / group switch |
 | `task-dashboard/` | Task dashboard + TestAgent execution |
 | `digital-worker/` | Digital worker API / state / WS |

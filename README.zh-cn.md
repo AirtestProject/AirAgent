@@ -1,10 +1,10 @@
-# QA Agent
+# AirAgent
 
 [English](README.md) · [快速开始](docs/getting-started.zh-cn.md) · [Docker Compose 部署](deploy/docker/README.zh-cn.md)
 
-**QA-Agent平台适用于任何需要多Agent协作的场景，它源于游戏测试，但不限于游戏测试。**
+**AirAgent 平台适用于任何需要多Agent协作的场景，它源于游戏测试，但不限于游戏测试。**
 
-QA Agent 是一个面向质量保障的开源多智能体平台。你可以在网页里发起测试任务，让智能体分步执行，并实时查看进度和结果。需要人工确认时，任务可以暂停，等你处理后再继续。
+AirAgent 是一个面向质量保障的开源多智能体平台。你可以在网页里发起测试任务，让智能体分步执行，并实时查看进度和结果。需要人工确认时，任务可以暂停，等你处理后再继续。
 
 ## 演示
 
@@ -45,7 +45,7 @@ https://github.com/user-attachments/assets/75fe19ac-7624-4fe2-a4cd-aa879680c493
 - **需要人工输入或确认时暂停。** 某个步骤需要输入或审批时，任务会暂停，等你处理后再继续。
 - **派生会话，尝试不同做法。** 把已完成会话的对话历史复制成独立分支，从那里继续。
 
-QA 场景中，需求分析员工梳理需要验证的内容，用例设计员工把它转化为测试用例，执行员工运行用例，结果分析员工根据执行结果整理测试报告供评审。QA Agent 在一次任务里协调这些交接。
+QA 场景中，需求分析员工梳理需要验证的内容，用例设计员工把它转化为测试用例，执行员工运行用例，结果分析员工根据执行结果整理测试报告供评审。AirAgent 在一次任务里协调这些交接。
 
 ## 参与贡献
 
@@ -55,4 +55,4 @@ QA 场景中，需求分析员工梳理需要验证的内容，用例设计员�
 
 ## 开源许可证
 
-QA Agent 采用 Apache License 2.0。第三方依赖和随项目分发的资源继续适用各自的许可证。[LICENSE](LICENSE) · [NOTICE](NOTICE) · [第三方许可](THIRD-PARTY-NOTICES)
+AirAgent 采用 Apache License 2.0。第三方依赖和随项目分发的资源继续适用各自的许可证。[LICENSE](LICENSE) · [NOTICE](NOTICE) · [第三方许可](THIRD-PARTY-NOTICES)

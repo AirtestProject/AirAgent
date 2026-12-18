@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-QA Agent is pre-1.0. Security fixes are provided for the latest published minor
+AirAgent is pre-1.0. Security fixes are provided for the latest published minor
 release only; older releases are not maintained.
 
 ## Reporting a vulnerability

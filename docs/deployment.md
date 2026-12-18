@@ -1,6 +1,6 @@
 # Deployment
 
-The full-stack Compose setup runs QA Agent on a single host for evaluation and
+The full-stack Compose setup runs AirAgent on a single host for evaluation and
 self-hosting. [Getting started](getting-started.md) walks through the first browser
 run. The [Chinese Compose guide](../deploy/docker/README.zh-cn.md) covers the
 deployment settings and common startup issues.

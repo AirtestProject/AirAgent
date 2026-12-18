@@ -1,6 +1,6 @@
 # 快速开始
 
-这份指南使用 `deploy/docker/compose.yaml` 在本机启动 QA Agent，并在网页里完成一次文字任务。全栈配置会同时启动 PostgreSQL、Redis 和 Consul。
+这份指南使用 `deploy/docker/compose.yaml` 在本机启动 AirAgent，并在网页里完成一次文字任务。全栈配置会同时启动 PostgreSQL、Redis 和 Consul。
 
 ## 准备工作
 
