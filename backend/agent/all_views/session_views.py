@@ -56,6 +56,7 @@ from django.core.cache import cache
 from agent.utils.signing import build_keypair
 
 TITLE_LOCK_CACHE_KEY = "chat_session_title_locked:{session_id}"
+TITLE_MAX_LENGTH = 255
 
 
 logger = logging.getLogger(__name__)
@@ -495,6 +496,8 @@ class ChatSessionViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
                 data={'error': 'session_id and title are required'}
                 )
+        # 标题字段为 varchar(255)，在写库前统一截断，避免异常输出触发数据库错误。
+        title = title[:TITLE_MAX_LENGTH]
         # bugagent robot 不允许覆盖调用方在创建会话时显式传入的标题
         if request.user.username == "bugagent_robot":
             try:

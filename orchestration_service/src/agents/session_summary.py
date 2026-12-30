@@ -11,16 +11,19 @@
 from __future__ import annotations
 
 from agno.agent import Agent
+from agno.run.base import RunStatus
+from agno.utils.log import log_warning
 
 from billing.models import TITLE_AGENT_SCOPE
 from billing.service import record_run_usage
 from configuration import get_active_config
-from model_provider import ModelProvider, ModelSpec
+from models import build_title_model
 
 
 _TITLE_AGENT_ID = "session_title_agent"
 _DESCRIPTION = "你是一个会话标题生成器，根据对话内容生成简洁的中文会话标题。"
 _NO_TITLE_SENTINEL = "NO_TITLE"
+_TITLE_MAX_LENGTH = 255
 
 # 标题长度按"字符权重"计：每个汉字算 2，数字/英文字母/符号算 1，总权重不超过 24。
 # 这样既能容纳主题描述（汉字），又能完整保留单号等关键标识（字母+数字），
@@ -60,16 +63,24 @@ def _normalize_session_title(title: str) -> str | None:
     Returns:
         清洗后的标题；为空时返回 None。
 
-    说明：不做任何截断。长度上限已在提示词中通过字符权重约束（见
-    ``_TITLE_MAX_WEIGHT``），由模型自行遵守；此处若再硬截断，可能错误切掉
-    单号末尾的数字或主题汉字，反而丢失要保留的关键信息。
+    说明：模型输出仍需经过长度兜底，避免异常输出越过数据库字段边界。长度上限已在提示词中通过字符权重约束（见
+    ``_TITLE_MAX_WEIGHT``），代码仍会在保存前执行 255 字符的最终兜底。
     """
     normalized = title.strip().strip("\"'“”‘’")
     if not normalized:
         return None
     if normalized.upper() == _NO_TITLE_SENTINEL:
         return None
-    return normalized
+    return normalized[:_TITLE_MAX_LENGTH]
+
+
+def _title_from_run_result(result: object) -> str | None:
+    """只从成功的 Agno 运行结果提取标题，拒绝错误文本。"""
+    status = getattr(result, "status", None)
+    if status != RunStatus.completed:
+        log_warning(f"session_title_generation_not_completed, status={status}")
+        return None
+    return _normalize_session_title(getattr(result, "content", None) or "")
 
 
 def build_session_title_agent() -> Agent:
@@ -83,9 +94,7 @@ def build_session_title_agent() -> Agent:
         name="SessionTitleAgent",
         description=_DESCRIPTION,
         instructions=_INSTRUCTIONS,
-        model=ModelProvider.get_model(
-            ModelSpec(id="deepseek-flash", max_tokens=100, disable_thinking=True),
-        ),
+        model=build_title_model(),
         structured_outputs=False,
         use_instruction_tags=True,
         retries=0,
@@ -168,14 +177,14 @@ async def generate_session_title(
         生成的标题字符串；若 LLM 判断该轮回复主要是在表达失败、报错、超时
         或未实际完成任务，则返回 None。
     """
-    agent = build_session_title_agent()
-    worker_context = _build_direct_worker_context(direct_worker_info)
-    prompt = (
-        f"{worker_context}"
-        f"用户输入：{user_input}\n\n"
-        f"助手回复：{assistant_response}"
-    )
     try:
+        agent = build_session_title_agent()
+        worker_context = _build_direct_worker_context(direct_worker_info)
+        prompt = (
+            f"{worker_context}"
+            f"用户输入：{user_input}\n\n"
+            f"助手回复：{assistant_response}"
+        )
         # 透传主会话 session_id：标题 Agent 无 db、无状态，但若不传 session_id，
         # agno 的 _initialize_session(None) 会现场生成随机 UUID 并作为本次 run 的
         # session_id，被 AgnoInstrumentor 上报到 langfuse 后会形成一个与主会话完全
@@ -187,7 +196,7 @@ async def generate_session_title(
             workflow_run_id=workflow_run_id,
             real_user_id=real_user_id,
         )
-        return _normalize_session_title(result.content or "")
+        return _title_from_run_result(result)
     except Exception:
         return None
 
@@ -212,10 +221,10 @@ async def generate_temporary_session_title(
     Returns:
         生成的临时标题；失败时返回 None。
     """
-    agent = build_session_title_agent()
-    worker_context = _build_direct_worker_context(direct_worker_info)
-    prompt = f"{worker_context}用户输入：{user_input}"
     try:
+        agent = build_session_title_agent()
+        worker_context = _build_direct_worker_context(direct_worker_info)
+        prompt = f"{worker_context}用户输入：{user_input}"
         # 同 generate_session_title：透传主会话 session_id 供 langfuse 归组，
         # 避免首轮临时标题在 langfuse 上产生与主会话无关的随机 session。
         result = await agent.arun(prompt, stream=False, session_id=session_id)
@@ -225,6 +234,6 @@ async def generate_temporary_session_title(
             workflow_run_id=workflow_run_id,
             real_user_id=real_user_id,
         )
-        return _normalize_session_title(result.content or "")
+        return _title_from_run_result(result)
     except Exception:
         return None

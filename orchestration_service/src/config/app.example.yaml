@@ -35,6 +35,8 @@ models:
       delay_between_retries: 5
     # 轻量模型角色：上游模型标识与最大输出 token 数。
     flash: {upstream_id: deepseek-flash, max_tokens: 4096}
+    # 会话标题模型角色，可通过 TITLE_LLM_MODEL_NAME 覆盖上游模型标识。
+    title: {upstream_id: deepseek-flash, max_tokens: 100, disable_thinking: true}
     # 视觉模型角色：上游模型标识与最大输出 token 数。
     vision: {upstream_id: gpt-6-luna, max_tokens: 16384}
 sandbox:

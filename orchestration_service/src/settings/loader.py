@@ -46,6 +46,9 @@ def _non_negative_int(raw: str) -> int:
 ENV_OVERRIDES: dict[tuple[str, ...], EnvOverride] = {
     ("models", "roles", "main", "upstream_id"): EnvOverride("LLM_MODEL_NAME"),
     ("models", "roles", "fallback", "upstream_id"): EnvOverride("FALLBACK_LLM_MODEL_NAME"),
+    ("models", "roles", "title", "upstream_id"): EnvOverride(
+        "TITLE_LLM_MODEL_NAME", parse=str.strip, skip_empty=True,
+    ),
 }
 
 SANDBOX_ENV = {
