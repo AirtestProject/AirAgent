@@ -3,7 +3,7 @@
 
 - 网页端 ``model`` 属性（``SesssionExtraDataResponse.model``）对应的模型按
   ``model_id`` 预注册，运行期由 :func:`resolve_model` 解析成全新实例；
-- 主模型 / 兜底 / 轻量 / 视觉等角色是模块级实例（形态与改造前一致），
+- 主模型 / 兜底 / 轻量 / 标题 / 视觉等角色是模块级实例（形态与改造前一致），
   ``configuration.ModelConfiguration`` 直接引用它们。
 
 模型实现类默认使用 :class:`~model_provider.openai_compatible.OpenAICompatible`：
@@ -16,12 +16,16 @@ Claude / Gemini 的网关差异适配（显式缓存、思考链签名回显）�
 """
 
 import importlib
+import logging
 
 from agno.models.base import Model
 from model_provider import ModelProvider, ModelSpec, UnknownModelError
 from agent_mailbox.response_stream import register_mailbox_hook
 from settings import get_settings
 from settings.schema import ModelRole
+
+
+logger = logging.getLogger("agno.service")
 
 
 register_mailbox_hook()
@@ -63,6 +67,22 @@ llm_model = _build_role(_model_settings.roles.main, "main")
 fallback_llm_model = _build_role(_model_settings.roles.fallback, "fallback")
 flash_llm_model = _build_role(_model_settings.roles.flash, "flash")
 vlm_model = _build_role(_model_settings.roles.vision, "vision")
+try:
+    _title_model_role = _model_settings.roles.title
+    _title_model_role_name = "title"
+    _build_role(_title_model_role, _title_model_role_name)
+except Exception as exc:
+    logger.warning(
+        "会话标题模型构造失败，回退到主模型 llm_model，error_type=%s",
+        type(exc).__name__,
+    )
+    _title_model_role = _model_settings.roles.main
+    _title_model_role_name = "main"
+
+
+def build_title_model() -> Model:
+    """按启动期校验后的角色配置创建独立的标题模型实例。"""
+    return _build_role(_title_model_role, _title_model_role_name)
 
 dev_llm_model = llm_model
 dev_vlm_model = vlm_model

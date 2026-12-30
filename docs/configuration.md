@@ -27,7 +27,7 @@ and image settings from `deploy/docker/.env`.
 | --- | --- | --- |
 | `OPENAI_API_KEY` | for model calls | Credential for the model provider |
 | `OPENAI_BASE_URL` | when using a custom endpoint | OpenAI-compatible endpoint. The template points to `https://api.openai.com/v1`. |
-| `LLM_MODEL_NAME`, `FALLBACK_LLM_MODEL_NAME` | when the provider uses different model IDs | Primary and fallback model IDs. Both can point to the same model. |
+| `LLM_MODEL_NAME`, `FALLBACK_LLM_MODEL_NAME`, `TITLE_LLM_MODEL_NAME` | when the provider uses different model IDs | Primary, fallback, and session-title model IDs. |
 | `QA_AGENT_VERSION` | no | Image tag; defaults to `latest` for local use |
 
 The production-shaped Compose stack splits deployment values across

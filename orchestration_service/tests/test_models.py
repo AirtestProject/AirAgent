@@ -126,6 +126,28 @@ def test_role_models() -> None:
     assert models.dev_vlm_model is models.vlm_model
 
 
+def test_title_agent_uses_configured_title_role() -> None:
+    """标题 Agent 使用 title 角色的默认模型和输出上限。"""
+    from agents.session_summary import build_session_title_agent
+
+    title_model = build_session_title_agent().model
+
+    assert title_model.id == "deepseek-flash"
+    assert title_model.max_tokens == 100
+    assert title_model.disable_thinking is True
+    assert title_model is not models.llm_model
+
+
+def test_title_agents_use_independent_model_instances() -> None:
+    """标题 Agent 之间不共享有状态模型实例。"""
+    from agents.session_summary import build_session_title_agent
+
+    first = build_session_title_agent().model
+    second = build_session_title_agent().model
+
+    assert first is not second
+
+
 def test_deepseek_models_disable_native_structured_outputs() -> None:
     """deepseek 系列关闭原生 json_schema 结构化输出。"""
     assert models.flash_llm_model.supports_native_structured_outputs is False

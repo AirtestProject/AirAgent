@@ -131,7 +131,7 @@ Compose 用同一镜像运行 `full` 和 `session-read-only` 两个编排容器�
 | `orchestration.env` | `JSON_CODEC` | `orjson`。选择会话读取等路径的 JSON 编码器，可设为 `stdlib` 使用 Python 标准库。 |
 | `orchestration.env` | `GRACEFUL_SHUTDOWN_ENABLED` | `false`。单机 Compose 由 Uvicorn 处理退出等待。需要启用应用层停机等待时，还需检查容器的停止宽限时间。 |
 | `orchestration-full.env` | `OPENAI_API_KEY`、`OPENAI_BASE_URL` | 模型服务的密钥和兼容 OpenAI API 的地址。模板地址为 `https://api.openai.com/v1`。 |
-| `orchestration-full.env` | `LLM_MODEL_NAME`、`FALLBACK_LLM_MODEL_NAME` | 覆盖 YAML 中的主模型和备用模型 ID。填写所选服务支持的模型 ID。其他模型角色由 YAML 配置。 |
+| `orchestration-full.env` | `LLM_MODEL_NAME`、`FALLBACK_LLM_MODEL_NAME`、`TITLE_LLM_MODEL_NAME` | 覆盖 YAML 中的主模型、备用模型和会话标题模型 ID。填写所选服务支持的模型 ID。其他模型角色由 YAML 配置。 |
 | `orchestration-full.env` | `ENABLE_TRACING` | `false`，控制链路追踪。启用时同时填写 `LANGFUSE_*`。 |
 | `orchestration-full.env` | `LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` | Langfuse 的地址和项目密钥，用于接收编排服务的运行追踪。 |
 | `orchestration-full.env` | `DIGITAL_WORKER_FERNET_KEY` | 默认留空。使用数字员工签名认证时，与后端的 `TOKEN_SIGNING_MASTER_KEY` 使用同一个值。 |
@@ -142,7 +142,7 @@ Compose 用同一镜像运行 `full` 和 `session-read-only` 两个编排容器�
 
 | YAML 配置项 | 用途与常用环境变量 |
 | --- | --- |
-| `models.catalog`、`models.roles` | `catalog` 定义可选模型、服务端 ID、输出 token 上限及别名。`roles` 为 `main`、`fallback`、`flash` 和 `vision` 分配模型，也可调整重试。`LLM_MODEL_NAME` 和 `FALLBACK_LLM_MODEL_NAME` 只覆盖主模型和备用模型的 `upstream_id`。 |
+| `models.catalog`、`models.roles` | `catalog` 定义可选模型、服务端 ID、输出 token 上限及别名。`roles` 为 `main`、`fallback`、`flash`、`title` 和 `vision` 分配模型，也可调整重试。`LLM_MODEL_NAME`、`FALLBACK_LLM_MODEL_NAME` 和 `TITLE_LLM_MODEL_NAME` 分别覆盖主模型、备用模型和会话标题模型的 `upstream_id`。 |
 | `hitl` | 人工确认的等待时长、清理间隔和清理锁时长。`HITL_MAX_WAIT_SECONDS`、`HITL_REAPER_INTERVAL_SECONDS`、`HITL_REAPER_LOCK_TTL_SECONDS` 对应这三项。 |
 | `agent_mailbox` | 会话邮箱的内容大小、消息配额、每批处理上限、领取超时和会话有效期。字段有 `AGENT_MAILBOX_` 环境变量，例如 `max_content_bytes` 对应 `AGENT_MAILBOX_MAX_CONTENT_BYTES`。 |
 | `http.platform`、`http.digital_worker` | 平台请求的连接和请求超时、重试次数与退避时间，远程数字员工的读取超时。使用 `HTTP_CONNECT_TIMEOUT`、`HTTP_TIMEOUT`、`HTTP_RETRY_MAX_ATTEMPTS`、`HTTP_RETRY_BACKOFF` 和 `DIGITAL_WORKER_HTTPX_READ_TIMEOUT` 覆盖。 |

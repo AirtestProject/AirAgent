@@ -91,7 +91,7 @@ class ModelRole(SettingsSection):
 
 
 class ModelRoles(SettingsSection):
-    """主模型、兜底、轻量与视觉角色。"""
+    """主模型、兜底、轻量、标题与视觉角色。"""
 
     main: ModelRole = Field(default_factory=lambda: ModelRole(
         upstream_id="deepseek-flash", max_tokens=32768,
@@ -103,6 +103,10 @@ class ModelRoles(SettingsSection):
     ))
     flash: ModelRole = Field(default_factory=lambda: ModelRole(
         upstream_id="deepseek-flash", max_tokens=4096,
+    ))
+    title: ModelRole = Field(default_factory=lambda: ModelRole(
+        upstream_id="deepseek-flash", max_tokens=100,
+        disable_thinking=True,
     ))
     vision: ModelRole = Field(default_factory=lambda: ModelRole(
         upstream_id="gpt-6-luna", max_tokens=16384,

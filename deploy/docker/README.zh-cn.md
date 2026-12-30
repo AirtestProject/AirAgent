@@ -45,7 +45,7 @@ NGINX_HTTP_PORT=80
 | `envs/databases.env` | 设置 `POSTGRES_PASSWORD` 并同步 `PGDB_URL`。模板提供数据库名、用户名和服务地址。使用自带的 PostgreSQL 和 Redis 时，其余值可以保留。 |
 | `envs/platform-auth.env` | 填入 `AGENT_TOKEN`，长度为 1 到 40 个字符，且无空白字符。保留 `WEB_PLATFORM_TOKEN=${AGENT_TOKEN}`，两边会收到同一个服务间令牌。 |
 | `envs/backend.env` | 设置 `SECRET_KEY`。按实际访问地址填写 `ALLOWED_HOSTS`、`CSRF_TRUSTED_ORIGINS` 和 `LOCAL_HOST`。网页登录需要 GitHub OAuth 配置，文件功能需要 S3 配置。 |
-| `envs/orchestration-full.env` | 设置 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`LLM_MODEL_NAME` 和 `FALLBACK_LLM_MODEL_NAME`。端点和模型 ID 以模型服务提供的值为准。追踪默认关闭，使用 Langfuse 时再启用 `ENABLE_TRACING` 并填写 `LANGFUSE_*`。 |
+| `envs/orchestration-full.env` | 设置 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`LLM_MODEL_NAME`、`FALLBACK_LLM_MODEL_NAME` 和可选的 `TITLE_LLM_MODEL_NAME`。端点和模型 ID 以模型服务提供的值为准。追踪默认关闭，使用 Langfuse 时再启用 `ENABLE_TRACING` 并填写 `LANGFUSE_*`。 |
 | `envs/orchestration.env` | `WEB_PLATFORM_BASE_URL=http://nginx` 供编排服务在容器内调用后端。`APP_CONFIG_FILE` 留空会使用镜像里的默认配置。自定义配置文件需要挂载到相关容器，并填写容器内的绝对路径。 |
 | `envs/common.env` | 可按需要修改 `TZ`。部署时可以保留 `ENV=prod` 和 `PYTHONUNBUFFERED=1`。 |
 
